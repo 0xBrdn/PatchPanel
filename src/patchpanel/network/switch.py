@@ -6,6 +6,7 @@ from types import MappingProxyType
 
 from patchpanel.addresses import normalize_mac
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
+from patchpanel.network.port_security import PortSecurity
 from patchpanel.packets.frame import EthernetFrame
 
 
@@ -33,6 +34,7 @@ class PortVlans:
 
 
 _DEFAULT_ACCESS = PortVlans()
+_DEFAULT_SECURITY = PortSecurity()
 
 
 class StpState(StrEnum):
@@ -50,6 +52,7 @@ class Switch:
         self._table: dict[tuple[int, str], MacEntry] = {}
         self._vlans = {1: "default"}
         self._port_vlans: dict[str, PortVlans] = {}
+        self._port_security: dict[str, PortSecurity] = {}
         self._blocked_ports: set[str] = set()
 
     @property
@@ -68,6 +71,14 @@ class Switch:
     def port_vlans(self, port_id: str) -> PortVlans:
         self._port(port_id)
         return self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+
+    def port_security(self, port_id: str) -> PortSecurity:
+        self._port(port_id)
+        return self._port_security.get(port_id, _DEFAULT_SECURITY)
+
+    def set_port_security(self, port_id: str, config: PortSecurity) -> None:
+        self._port(port_id)
+        self._port_security[port_id] = config
 
     def access_vlan(self, port_id: str) -> int | None:
         """Return the port's access VLAN, or None for a trunk."""
