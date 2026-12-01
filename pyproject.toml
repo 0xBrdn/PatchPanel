@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "patchpanel"
-version = "0.1.0"
+dynamic = ["version"]
 description = "A 2D sandbox for physical network infrastructure and cybersecurity."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -13,3 +13,6 @@ license = "LicenseRef-PatchPanel-Player"
 [project.optional-dependencies]
 ui = ["pygame"]
 test = ["pytest"]
+
+[tool.setuptools.dynamic]
+version = {attr = "patchpanel.__version__"}
