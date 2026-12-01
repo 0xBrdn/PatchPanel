@@ -28,3 +28,24 @@ def show_interfaces_status(switch: Switch) -> str:
             "trunk" if vlan is None else str(vlan), str(port.speed_mbps),
         ))
     return _table(rows)
+
+
+def show_vlan_brief(switch: Switch) -> str:
+    members: dict[int, list[str]] = {vlan: [] for vlan in switch.vlans}
+    for port in switch.device.interfaces:
+        vlan = switch.access_vlan(port.id)
+        if vlan is not None:
+            members[vlan].append(port.id)
+    rows = [("VLAN", "Name", "Status", "Ports")]
+    for vlan, name in sorted(switch.vlans.items()):
+        rows.append((str(vlan), name, "active", ", ".join(members[vlan])))
+    return _table(rows)
+
+
+def show_mac_address_table(switch: Switch) -> str:
+    rows = [("Vlan", "Mac Address", "Type", "Ports")]
+    for (vlan, mac), entry in sorted(switch.mac_table.items()):
+        digits = mac.replace(":", "")
+        dotted = f"{digits[:4]}.{digits[4:8]}.{digits[8:]}"
+        rows.append((str(vlan), dotted, "DYNAMIC", entry.port_id))
+    return _table(rows)

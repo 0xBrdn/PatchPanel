@@ -3,7 +3,12 @@ from dataclasses import dataclass
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import match_command
 from patchpanel.cli.ios.prompt import render_prompt
-from patchpanel.cli.ios.show import show_interfaces_status, show_ip_interface_brief
+from patchpanel.cli.ios.show import (
+    show_interfaces_status,
+    show_ip_interface_brief,
+    show_mac_address_table,
+    show_vlan_brief,
+)
 from patchpanel.network.switch import Switch
 
 
@@ -11,6 +16,8 @@ _SUBMODE_EXITS: dict[str, IosMode | None] = {"exit": IosMode.CONFIG, "end": IosM
 _SHOW = {
     "show interfaces status": show_interfaces_status,
     "show ip interface brief": show_ip_interface_brief,
+    "show mac address-table": show_mac_address_table,
+    "show vlan brief": show_vlan_brief,
 }
 _TRANSITIONS: dict[IosMode, dict[str, IosMode | None]] = {
     IosMode.USER: {"enable": IosMode.PRIV, "exit": None},
