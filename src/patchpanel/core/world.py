@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -40,8 +41,27 @@ class WallJack:
 
 
 @dataclass
+class NetworkInterface:
+    id: str
+    speed_mbps: int
+    mac_address: str | None = None
+    admin_up: bool = True
+    link_up: bool = False
+
+    def __post_init__(self) -> None:
+        if self.speed_mbps <= 0:
+            raise ValueError("Interface speed must be positive")
+        if self.mac_address is not None:
+            mac = self.mac_address.lower()
+            if not re.fullmatch(r"[0-9a-f]{2}([:-])[0-9a-f]{2}(?:\1[0-9a-f]{2}){4}", mac):
+                raise ValueError(f"Invalid MAC address: {self.mac_address}")
+            self.mac_address = mac.replace("-", ":")
+
+
+@dataclass
 class PhysicalDevice:
     id: str
     kind: str
     room_id: str
     rack_id: str | None = None
+    interfaces: list[NetworkInterface] = field(default_factory=list)
