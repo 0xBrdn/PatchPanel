@@ -38,6 +38,7 @@ class IosSession:
     switch: Switch | None = None
     cabling: Cabling | None = None
     selected_interface: NetworkInterface | None = field(default=None, init=False)
+    selected_vlan: int | None = field(default=None, init=False)
 
     @property
     def prompt(self) -> str:
@@ -51,20 +52,40 @@ class IosSession:
             command = " ".join(match_command(line, (*transitions, *_SHOW)))
             if command in _SHOW:
                 return _SHOW[command](self.switch)
+        elif self.switch is not None and self.mode is IosMode.CONFIG_VLAN and self.selected_vlan is not None:
+            tokens = match_command(line, (*transitions, "name <name>"))
+            if tokens[0] == "name":
+                self.switch.add_vlan(self.selected_vlan, tokens[1])
+                return None
+            command = tokens[0]
         elif self.switch is not None and self.mode in (IosMode.CONFIG, IosMode.CONFIG_IF):
             ports = {port.id.lower(): port for port in self.switch.device.interfaces}
             commands = [*transitions, *(f"interface {name}" for name in ports)]
+            if self.mode is IosMode.CONFIG:
+                commands.append("vlan <id>")
             if self.selected_interface is not None:
-                commands.extend(("shutdown", "no shutdown"))
+                commands.extend(("shutdown", "no shutdown", "switchport mode access", "switchport access vlan <id>"))
             words = tokenize(line)
             if len(words) == 2 and "interface".startswith(words[0].lower()):
                 line = complete_line(line.rstrip(), ["interface <interface>"], ports)
             tokens = match_command(line, commands)
+            if tokens[0] == "vlan":
+                vlan = _vlan_id(tokens[1])
+                if vlan not in self.switch.vlans:
+                    self.switch.add_vlan(vlan, f"VLAN{vlan:04d}")
+                self.selected_vlan = vlan
+                self.mode = IosMode.CONFIG_VLAN
+                return None
             if tokens[0] == "interface":
                 self.selected_interface = ports[tokens[1]]
                 self.mode = IosMode.CONFIG_IF
                 return None
             command = " ".join(tokens)
+            if tokens[0] == "switchport" and self.selected_interface is not None:
+                port_id = self.selected_interface.id
+                vlan = _vlan_id(tokens[-1]) if tokens[1] == "access" else self.switch.access_vlan(port_id) or 1
+                self.switch.set_access_vlan(port_id, vlan)
+                return None
             if command in ("shutdown", "no shutdown") and self.selected_interface is not None:
                 admin_up = command == "no shutdown"
                 if self.cabling is None:
@@ -77,4 +98,11 @@ class IosSession:
             command = " ".join(match_command(line, transitions))
         self.mode = transitions[command]
         self.selected_interface = None
+        self.selected_vlan = None
         return None
+
+
+def _vlan_id(token: str) -> int:
+    if not token.isascii() or not token.isdecimal() or not 1 <= int(token) <= 4094:
+        raise ValueError("VLAN ID must be between 1 and 4094")
+    return int(token)
