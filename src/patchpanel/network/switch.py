@@ -16,7 +16,7 @@ class MacEntry:
 
 
 @dataclass(frozen=True)
-class _PortVlans:
+class PortVlans:
     trunk: bool = False
     access_vlan: int = 1
     native_vlan: int = 1
@@ -32,7 +32,7 @@ class _PortVlans:
         return vlan_id == self.access_vlan
 
 
-_DEFAULT_ACCESS = _PortVlans()
+_DEFAULT_ACCESS = PortVlans()
 
 
 class StpState(StrEnum):
@@ -44,11 +44,12 @@ class Switch:
     def __init__(self, device: PhysicalDevice, aging_seconds: float = 300) -> None:
         if not isfinite(aging_seconds) or aging_seconds <= 0:
             raise ValueError("MAC aging time must be finite and positive")
+        self.startup_config: str | None = None
         self.device = device
         self.aging_seconds = aging_seconds
         self._table: dict[tuple[int, str], MacEntry] = {}
         self._vlans = {1: "default"}
-        self._port_vlans: dict[str, _PortVlans] = {}
+        self._port_vlans: dict[str, PortVlans] = {}
         self._blocked_ports: set[str] = set()
 
     @property
@@ -64,10 +65,13 @@ class Switch:
             raise ValueError("VLAN ID must be between 1 and 4094")
         self._vlans[vlan_id] = name
 
+    def port_vlans(self, port_id: str) -> PortVlans:
+        self._port(port_id)
+        return self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+
     def access_vlan(self, port_id: str) -> int | None:
         """Return the port's access VLAN, or None for a trunk."""
-        self._port(port_id)
-        config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+        config = self.port_vlans(port_id)
         return None if config.trunk else config.access_vlan
 
     def set_access_vlan(self, port_id: str, vlan_id: int) -> None:
@@ -98,7 +102,7 @@ class Switch:
         config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
         self._set_port_vlans(port_id, replace(config, trunk=True, native_vlan=native_vlan, trunk_allowed=allowed))
 
-    def _set_port_vlans(self, port_id: str, config: _PortVlans) -> None:
+    def _set_port_vlans(self, port_id: str, config: PortVlans) -> None:
         old = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
         if old != config:
             if old.trunk or config.trunk or old.access_vlan != config.access_vlan:
