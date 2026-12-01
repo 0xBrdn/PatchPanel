@@ -9,7 +9,7 @@ description = "A 2D sandbox for physical network infrastructure and cybersecurit
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
-dependencies = ["PyYAML>=6"]
+dependencies = ["PyYAML>=6", "msgspec>=0.19"]
 
 [project.optional-dependencies]
 ui = ["pygame"]
