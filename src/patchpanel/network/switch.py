@@ -49,6 +49,10 @@ class Switch:
     def vlans(self) -> Mapping[int, str]:
         return MappingProxyType(self._vlans)
 
+    @property
+    def mac_table(self) -> Mapping[tuple[int, str], MacEntry]:
+        return MappingProxyType(self._table)
+
     def add_vlan(self, vlan_id: int, name: str) -> None:
         if not 1 <= vlan_id <= 4094:
             raise ValueError("VLAN ID must be between 1 and 4094")
