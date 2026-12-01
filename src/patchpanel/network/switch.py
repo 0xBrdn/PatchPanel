@@ -6,7 +6,7 @@ from types import MappingProxyType
 
 from patchpanel.addresses import normalize_mac
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
-from patchpanel.network.port_security import PortSecurity
+from patchpanel.network.port_security import PortSecurity, ViolationMode
 from patchpanel.packets.frame import EthernetFrame
 
 
@@ -53,6 +53,9 @@ class Switch:
         self._vlans = {1: "default"}
         self._port_vlans: dict[str, PortVlans] = {}
         self._port_security: dict[str, PortSecurity] = {}
+        self._sticky: dict[tuple[int, str], str] = {}
+        self._err_disabled: set[str] = set()
+        self._violations: dict[str, int] = {}
         self._blocked_ports: set[str] = set()
 
     @property
@@ -78,7 +81,22 @@ class Switch:
 
     def set_port_security(self, port_id: str, config: PortSecurity) -> None:
         self._port(port_id)
+        previous = self._port_security.get(port_id, _DEFAULT_SECURITY)
+        if config.enabled != previous.enabled:
+            self._forget_port(port_id)
+        if not config.enabled or not config.sticky:
+            self._sticky = {key: owner for key, owner in self._sticky.items() if owner != port_id}
         self._port_security[port_id] = config
+
+    def is_err_disabled(self, port_id: str) -> bool:
+        return port_id in self._err_disabled
+
+    def violation_count(self, port_id: str) -> int:
+        return self._violations.get(port_id, 0)
+
+    def clear_err_disabled(self, port_id: str) -> None:
+        self._port(port_id)
+        self._err_disabled.discard(port_id)
 
     def access_vlan(self, port_id: str) -> int | None:
         """Return the port's access VLAN, or None for a trunk."""
@@ -136,12 +154,12 @@ class Switch:
             self._blocked_ports.discard(port_id)
 
     def _can_forward(self, port: NetworkInterface) -> bool:
-        return port.admin_up and port.link_up and port.id not in self._blocked_ports
+        return port.admin_up and port.link_up and port.id not in self._blocked_ports and not self.is_err_disabled(port.id)
 
     def age(self, now: float) -> None:
         self._table = {
             key: entry for key, entry in self._table.items()
-            if now - entry.last_seen < self.aging_seconds
+            if self._sticky.get(key) == entry.port_id or now - entry.last_seen < self.aging_seconds
         }
 
     def _port(self, port_id: str) -> NetworkInterface:
@@ -152,7 +170,7 @@ class Switch:
 
     def learn(self, frame: EthernetFrame, port_id: str, now: float) -> None:
         self._port(port_id)
-        if port_id in self._blocked_ports:
+        if port_id in self._blocked_ports or self.is_err_disabled(port_id):
             return
         config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
         vlan_id = frame.vlan_id or config.untagged_vlan
@@ -160,12 +178,32 @@ class Switch:
             return
         self._learn_source(frame, port_id, now, vlan_id)
 
-    def _learn_source(self, frame: EthernetFrame, port_id: str, now: float, vlan_id: int) -> None:
+    def _learn_source(self, frame: EthernetFrame, port_id: str, now: float, vlan_id: int) -> bool:
         self.age(now)
         mac = frame.source_mac
+        security = self._port_security.get(port_id, _DEFAULT_SECURITY)
         if mac == "00:00:00:00:00:00" or int(mac[:2], 16) & 1:
-            return
-        self._table[vlan_id, mac] = MacEntry(port_id, now)
+            return not security.enabled
+        key = (vlan_id, mac)
+        entry = self._table.get(key)
+        owner = self._sticky.get(key)
+        if owner is None and entry and self._port_security.get(entry.port_id, _DEFAULT_SECURITY).enabled:
+            owner = entry.port_id
+        if not security.enabled and owner not in (None, port_id):
+            return False
+        if security.enabled:
+            known = {address for (_, address), entry in self._table.items() if entry.port_id == port_id}
+            known.update(address for (_, address), owner in self._sticky.items() if owner == port_id)
+            if owner not in (None, port_id) or (mac not in known and len(known) >= security.max_mac):
+                self._violations[port_id] = self.violation_count(port_id) + 1
+                if security.violation_mode is ViolationMode.SHUTDOWN:
+                    self._err_disabled.add(port_id)
+                    self._forget_port(port_id)
+                return False
+            if security.sticky:
+                self._sticky[key] = port_id
+        self._table[key] = MacEntry(port_id, now)
+        return True
 
     def forward(self, frame: EthernetFrame, ingress_id: str, now: float) -> tuple[str, ...]:
         """Return the egress ports for a frame received on ingress_id."""
@@ -181,7 +219,8 @@ class Switch:
         vlan_id = frame.vlan_id or config.untagged_vlan
         if vlan_id not in self._vlans or not config.carries(vlan_id):
             return {}
-        self._learn_source(frame, ingress_id, now, vlan_id)
+        if not self._learn_source(frame, ingress_id, now, vlan_id):
+            return {}
         destination = self._table.get((vlan_id, frame.destination_mac))
         outgoing = {}
         for port in self.device.interfaces:
