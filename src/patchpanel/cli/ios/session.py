@@ -64,7 +64,10 @@ class IosSession:
             if self.mode is IosMode.CONFIG:
                 commands.append("vlan <id>")
             if self.selected_interface is not None:
-                commands.extend(("shutdown", "no shutdown", "switchport mode access", "switchport access vlan <id>"))
+                commands.extend((
+                    "shutdown", "no shutdown", "switchport mode access", "switchport mode trunk",
+                    "switchport access vlan <id>", "switchport trunk allowed vlan <list>",
+                ))
             words = tokenize(line)
             if len(words) == 2 and "interface".startswith(words[0].lower()):
                 line = complete_line(line.rstrip(), ["interface <interface>"], ports)
@@ -83,8 +86,12 @@ class IosSession:
             command = " ".join(tokens)
             if tokens[0] == "switchport" and self.selected_interface is not None:
                 port_id = self.selected_interface.id
-                vlan = _vlan_id(tokens[-1]) if tokens[1] == "access" else self.switch.access_vlan(port_id) or 1
-                self.switch.set_access_vlan(port_id, vlan)
+                if tokens[1] == "mode":
+                    self.switch.set_trunk_mode(port_id, tokens[-1] == "trunk")
+                elif tokens[1] == "trunk":
+                    self.switch.set_trunk_allowed(port_id, _vlan_list(tokens[-1]))
+                else:
+                    self.switch.set_access_vlan(port_id, _vlan_id(tokens[-1]))
                 return None
             if command in ("shutdown", "no shutdown") and self.selected_interface is not None:
                 admin_up = command == "no shutdown"
@@ -106,3 +113,19 @@ def _vlan_id(token: str) -> int:
     if not token.isascii() or not token.isdecimal() or not 1 <= int(token) <= 4094:
         raise ValueError("VLAN ID must be between 1 and 4094")
     return int(token)
+
+
+def _vlan_list(token: str) -> frozenset[int] | None:
+    if token.lower() == "all":
+        return None
+    if token.lower() == "none":
+        return frozenset()
+    vlans: set[int] = set()
+    for item in token.split(","):
+        first, dash, last = item.partition("-")
+        start = _vlan_id(first)
+        end = _vlan_id(last) if dash else start
+        if end < start:
+            raise ValueError(f"Descending VLAN range: {item}")
+        vlans.update(range(start, end + 1))
+    return frozenset(vlans)
