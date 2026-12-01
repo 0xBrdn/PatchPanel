@@ -32,7 +32,10 @@ def _resolve_prefix(
     for index, word in enumerate(re.finditer(r"\S+", line)):
         token = word.group().lower()
         keywords = {command[index] for command in candidates if len(command) > index}
-        if token not in keywords:
+        parameter = next((key for key in keywords if key.startswith("<") and key.endswith(">")), None)
+        if parameter is not None and len(keywords) == 1:
+            token = parameter
+        elif token not in keywords:
             matches = sorted(word for word in keywords if word.startswith(token))
             if not matches:
                 offset = word.start()
@@ -44,7 +47,7 @@ def _resolve_prefix(
             if len(matches) > 1:
                 raise ValueError(f"Ambiguous keyword {token}: {', '.join(matches)}")
             token = matches[0]
-        resolved.append(token)
+        resolved.append(word.group() if token == parameter else token)
         candidates = [cmd for cmd in candidates if len(cmd) > index and cmd[index] == token]
 
     return tuple(resolved), candidates
@@ -53,7 +56,7 @@ def _resolve_prefix(
 def match_command(line: str, commands: Iterable[str]) -> tuple[str, ...]:
     """Resolve each keyword against the commands available in the current mode."""
     command, candidates = _resolve_prefix(line, commands)
-    if not command or command not in candidates:
+    if not command or not any(len(candidate) == len(command) for candidate in candidates):
         raise IncompleteCommand()
     return command
 
@@ -75,7 +78,7 @@ def resolve_help(line: str, commands: Iterable[str]) -> tuple[str, ...]:
         command[index] for command in candidates
         if len(command) > index and command[index].startswith(partial.lower())
     })
-    if not partial and resolved and resolved in candidates:
+    if not partial and resolved and any(len(candidate) == index for candidate in candidates):
         keywords.append("<cr>")
     return tuple(keywords)
 
