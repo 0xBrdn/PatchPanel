@@ -3,6 +3,7 @@ from ipaddress import IPv4Address
 
 from patchpanel.addresses import normalize_mac
 from patchpanel.packets.arp import ArpReply, ArpRequest
+from patchpanel.packets.dhcp import DhcpMessage
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest
 
 
@@ -15,7 +16,7 @@ class L2Payload:
 class L4Payload:
     source_port: int
     destination_port: int
-    data: bytes = b""
+    data: bytes | DhcpMessage = b""
 
     def __post_init__(self) -> None:
         if not (0 <= self.source_port <= 65535 and 0 <= self.destination_port <= 65535):
