@@ -1,0 +1,46 @@
+from dataclasses import dataclass
+from ipaddress import IPv4Address
+
+from patchpanel.addresses import normalize_mac
+
+
+@dataclass(frozen=True)
+class L2Payload:
+    data: bytes = b""
+
+
+@dataclass(frozen=True)
+class L4Payload:
+    source_port: int
+    destination_port: int
+    data: bytes = b""
+
+    def __post_init__(self) -> None:
+        if not (0 <= self.source_port <= 65535 and 0 <= self.destination_port <= 65535):
+            raise ValueError("Transport ports must be between 0 and 65535")
+
+
+@dataclass(frozen=True)
+class L3Payload:
+    source_ip: IPv4Address
+    destination_ip: IPv4Address
+    protocol: int
+    payload: L4Payload | bytes
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.protocol <= 255:
+            raise ValueError("IP protocol must be between 0 and 255")
+
+
+@dataclass(frozen=True)
+class EthernetFrame:
+    source_mac: str
+    destination_mac: str
+    ethertype: int
+    payload: L2Payload | L3Payload
+
+    def __post_init__(self) -> None:
+        if not 0x0600 <= self.ethertype <= 0xFFFF:
+            raise ValueError("EtherType must be between 0x0600 and 0xFFFF")
+        object.__setattr__(self, "source_mac", normalize_mac(self.source_mac))
+        object.__setattr__(self, "destination_mac", normalize_mac(self.destination_mac))
