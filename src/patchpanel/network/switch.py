@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from math import isfinite
 from types import MappingProxyType
@@ -14,6 +14,20 @@ class MacEntry:
     last_seen: float
 
 
+@dataclass(frozen=True)
+class _PortVlans:
+    untagged_vlan: int = 1
+    trunk_allowed: frozenset[int] | None = None
+
+    def carries(self, vlan_id: int) -> bool:
+        if self.trunk_allowed is None:
+            return vlan_id == self.untagged_vlan
+        return vlan_id in self.trunk_allowed
+
+
+_DEFAULT_ACCESS = _PortVlans()
+
+
 class Switch:
     def __init__(self, device: PhysicalDevice, aging_seconds: float = 300) -> None:
         if not isfinite(aging_seconds) or aging_seconds <= 0:
@@ -22,7 +36,7 @@ class Switch:
         self.aging_seconds = aging_seconds
         self._table: dict[tuple[int, str], MacEntry] = {}
         self._vlans = {1: "default"}
-        self._access_vlans: dict[str, int] = {}
+        self._port_vlans: dict[str, _PortVlans] = {}
 
     @property
     def vlans(self) -> Mapping[int, str]:
@@ -37,9 +51,20 @@ class Switch:
         self._port(port_id)
         if vlan_id not in self._vlans:
             raise ValueError(f"Unknown VLAN: {vlan_id}")
-        if self._access_vlans.get(port_id, 1) != vlan_id:
+        self._set_port_vlans(port_id, _PortVlans(vlan_id))
+
+    def set_trunk(self, port_id: str, allowed_vlans: Iterable[int], native_vlan: int = 1) -> None:
+        self._port(port_id)
+        allowed = frozenset(allowed_vlans)
+        unknown = (allowed | {native_vlan}) - self._vlans.keys()
+        if unknown:
+            raise ValueError(f"Unknown VLAN: {min(unknown)}")
+        self._set_port_vlans(port_id, _PortVlans(native_vlan, allowed))
+
+    def _set_port_vlans(self, port_id: str, config: _PortVlans) -> None:
+        if self._port_vlans.get(port_id, _DEFAULT_ACCESS) != config:
             self._table = {key: entry for key, entry in self._table.items() if entry.port_id != port_id}
-            self._access_vlans[port_id] = vlan_id
+            self._port_vlans[port_id] = config
 
     def age(self, now: float) -> None:
         self._table = {
@@ -55,7 +80,10 @@ class Switch:
 
     def learn(self, frame: EthernetFrame, port_id: str, now: float) -> None:
         self._port(port_id)
-        vlan_id = frame.vlan_id or self._access_vlans.get(port_id, 1)
+        config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+        vlan_id = frame.vlan_id or config.untagged_vlan
+        if config.trunk_allowed is not None and not config.carries(vlan_id):
+            return
         self._learn_source(frame, port_id, now, vlan_id)
 
     def _learn_source(self, frame: EthernetFrame, port_id: str, now: float, vlan_id: int) -> None:
@@ -71,19 +99,27 @@ class Switch:
 
     def forward_frames(self, frame: EthernetFrame, ingress_id: str, now: float) -> dict[str, EthernetFrame]:
         ingress = self._port(ingress_id)
-        if not ingress.admin_up or not ingress.link_up or frame.vlan_id not in (None, 0):
+        config = self._port_vlans.get(ingress_id, _DEFAULT_ACCESS)
+        if not ingress.admin_up or not ingress.link_up:
             return {}
-
-        vlan_id = self._access_vlans.get(ingress_id, 1)
+        if frame.vlan_id and config.trunk_allowed is None:
+            return {}
+        vlan_id = frame.vlan_id or config.untagged_vlan
+        if not config.carries(vlan_id):
+            return {}
         self._learn_source(frame, ingress_id, now, vlan_id)
         destination = self._table.get((vlan_id, frame.destination_mac))
-        untagged = frame if frame.vlan_id is None else replace(frame, vlan_id=None)
-        return {
-            port.id: untagged for port in self.device.interfaces
-            if port.id != ingress_id and port.admin_up and port.link_up
-            and self._access_vlans.get(port.id, 1) == vlan_id
-            and (destination is None or port.id == destination.port_id)
-        }
+        outgoing = {}
+        for port in self.device.interfaces:
+            if port.id == ingress_id or not port.admin_up or not port.link_up:
+                continue
+            if destination is not None and port.id != destination.port_id:
+                continue
+            egress = self._port_vlans.get(port.id, _DEFAULT_ACCESS)
+            if egress.carries(vlan_id):
+                tag = None if vlan_id == egress.untagged_vlan else vlan_id
+                outgoing[port.id] = frame if tag == frame.vlan_id else replace(frame, vlan_id=tag)
+        return outgoing
 
     def lookup(self, mac: str, now: float, vlan_id: int | None = None) -> str | None:
         self.age(now)
