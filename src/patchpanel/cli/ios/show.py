@@ -49,3 +49,24 @@ def show_mac_address_table(switch: Switch) -> str:
         dotted = f"{digits[:4]}.{digits[4:8]}.{digits[8:]}"
         rows.append((str(vlan), dotted, "DYNAMIC", entry.port_id))
     return _table(rows)
+
+
+def running_config(switch: Switch, hostname: str) -> str:
+    lines = [f"hostname {hostname}"]
+    for vlan, name in sorted(switch.vlans.items()):
+        lines.extend(("!", f"vlan {vlan}", f" name {name}"))
+    for port in switch.device.interfaces:
+        config = switch.port_vlans(port.id)
+        lines.extend(("!", f"interface {port.id}"))
+        if config.access_vlan != 1:
+            lines.append(f" switchport access vlan {config.access_vlan}")
+        if config.native_vlan != 1:
+            lines.append(f" switchport trunk native vlan {config.native_vlan}")
+        if config.trunk_allowed is not None:
+            allowed = ",".join(str(vlan) for vlan in sorted(config.trunk_allowed))
+            lines.append(f" switchport trunk allowed vlan {allowed or 'none'}")
+        lines.append(" switchport mode trunk" if config.trunk else " switchport mode access")
+        if not port.admin_up:
+            lines.append(" shutdown")
+    lines.append("end")
+    return "\n".join(lines)
