@@ -1,13 +1,9 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from patchpanel.core.events import CablePlugged, CableUnplugged, EventBus, LinkStateChanged
+from patchpanel.core.events import PortRef as PortRef
 from patchpanel.core.world import PatchPanel, PhysicalDevice, WallJack
-
-
-@dataclass(frozen=True)
-class PortRef:
-    owner_id: str
-    port_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -22,7 +18,9 @@ class Cabling:
         devices: Iterable[PhysicalDevice] = (),
         wall_jacks: Iterable[WallJack] = (),
         panels: Iterable[PatchPanel] = (),
+        events: EventBus | None = None,
     ) -> None:
+        self.events = events if events is not None else EventBus()
         self._connections: dict[PortRef, EthernetCable] = {}
         self._interfaces = {
             PortRef(device.id, interface.id): interface
@@ -42,30 +40,38 @@ class Cabling:
         if len(self.ports_for(cable)) == 2:
             raise ValueError(f"Both ends of cable {cable.id} are plugged in")
         self._connections[port] = cable
-        self._refresh_links()
+        self._refresh_links(CablePlugged(cable.id, port))
 
     def unplug(self, cable: EthernetCable, port: PortRef) -> None:
         if self._connections.get(port) != cable:
             raise ValueError(f"Cable {cable.id} is not plugged into {port}")
         del self._connections[port]
-        self._refresh_links()
+        self._refresh_links(CableUnplugged(cable.id, port))
 
     def set_wall_jack_admin_up(self, jack_id: str, admin_up: bool) -> None:
         self._wall_jacks[jack_id].admin_up = admin_up
         self._refresh_links()
 
-    def _refresh_links(self) -> None:
+    def _refresh_links(self, cause: CablePlugged | CableUnplugged | None = None) -> None:
+        changes: list[LinkStateChanged] = []
         disabled = {PortRef(jack.id) for jack in self._wall_jacks.values() if not jack.admin_up}
         for port, interface in self._interfaces.items():
             path = self.trace_path(port)
             peer = self._interfaces.get(path[-1])
-            interface.link_up = (
+            link_up = (
                 len(path) > 1
                 and interface.admin_up
                 and peer is not None
                 and peer.admin_up
                 and disabled.isdisjoint(path)
             )
+            if interface.link_up != link_up:
+                interface.link_up = link_up
+                changes.append(LinkStateChanged(port, link_up))
+        if cause is not None:
+            self.events.publish(cause)
+        for change in changes:
+            self.events.publish(change)
 
     @staticmethod
     def _rear_wiring(panels: Iterable[PatchPanel]) -> dict[PortRef, PortRef]:
