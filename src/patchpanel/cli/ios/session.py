@@ -115,11 +115,14 @@ class IosSession:
                 return None
             if command in ("shutdown", "no shutdown") and self.selected_interface is not None:
                 admin_up = command == "no shutdown"
+                recovering = admin_up and not self.selected_interface.admin_up
                 if self.cabling is None:
                     self.selected_interface.admin_up = admin_up
                 else:
                     port = PortRef(self.switch.device.id, self.selected_interface.id)
                     self.cabling.set_interface_admin_up(port, admin_up)
+                if recovering:
+                    self.switch.clear_err_disabled(self.selected_interface.id)
                 return None
         else:
             command = " ".join(match_command(line, transitions))

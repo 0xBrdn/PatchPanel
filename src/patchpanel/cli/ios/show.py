@@ -12,7 +12,7 @@ def _table(rows: list[tuple[str, ...]]) -> str:
 def show_ip_interface_brief(switch: Switch) -> str:
     rows = [("Interface", "IP-Address", "OK?", "Method", "Status", "Protocol")]
     for port in switch.device.interfaces:
-        protocol = "up" if port.admin_up and port.link_up else "down"
+        protocol = "up" if port.admin_up and port.link_up and not switch.is_err_disabled(port.id) else "down"
         status = protocol if port.admin_up else "administratively down"
         rows.append((port.id, "unassigned", "YES", "unset", status, protocol))
     return _table(rows)
@@ -22,6 +22,8 @@ def show_interfaces_status(switch: Switch) -> str:
     rows = [("Port", "Status", "Vlan", "Speed")]
     for port in switch.device.interfaces:
         status = "connected" if port.link_up else "notconnect"
+        if switch.is_err_disabled(port.id):
+            status = "err-disabled"
         vlan = switch.access_vlan(port.id)
         rows.append((
             port.id, status if port.admin_up else "disabled",
