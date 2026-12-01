@@ -1,0 +1,24 @@
+from dataclasses import dataclass
+from typing import ClassVar
+
+
+@dataclass(frozen=True)
+class _IcmpEcho:
+    code: ClassVar[int] = 0
+    identifier: int
+    sequence: int
+    data: bytes = b""
+
+    def __post_init__(self) -> None:
+        if not (0 <= self.identifier <= 65535 and 0 <= self.sequence <= 65535):
+            raise ValueError("Echo identifier and sequence must be between 0 and 65535")
+
+
+@dataclass(frozen=True)
+class IcmpEchoRequest(_IcmpEcho):
+    type: ClassVar[int] = 8
+
+
+@dataclass(frozen=True)
+class IcmpEchoReply(_IcmpEcho):
+    type: ClassVar[int] = 0
