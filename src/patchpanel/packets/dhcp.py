@@ -26,6 +26,8 @@ class _LeaseMessage(DhcpMessage):
     server_id: IPv4Address
     client_ip: IPv4Address
     lease_seconds: int
+    gateway: IPv4Address | None = None
+    dns_servers: tuple[IPv4Address, ...] = ()
 
     def __post_init__(self) -> None:
         super().__post_init__()
