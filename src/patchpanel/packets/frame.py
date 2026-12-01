@@ -1,9 +1,12 @@
 from dataclasses import dataclass
+from enum import IntFlag
 from ipaddress import IPv4Address
+from typing import ClassVar
 
 from patchpanel.addresses import normalize_mac
 from patchpanel.packets.arp import ArpReply, ArpRequest
 from patchpanel.packets.dhcp import DhcpMessage
+from patchpanel.packets.dns import DnsQuery, DnsResponse
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest
 
 
@@ -16,11 +19,40 @@ class L2Payload:
 class L4Payload:
     source_port: int
     destination_port: int
-    data: bytes | DhcpMessage = b""
+    data: bytes | DhcpMessage | DnsQuery | DnsResponse = b""
 
     def __post_init__(self) -> None:
         if not (0 <= self.source_port <= 65535 and 0 <= self.destination_port <= 65535):
             raise ValueError("Transport ports must be between 0 and 65535")
+
+
+class TcpFlag(IntFlag):
+    FIN = 0x01
+    SYN = 0x02
+    RST = 0x04
+    PSH = 0x08
+    ACK = 0x10
+    URG = 0x20
+    ECE = 0x40
+    CWR = 0x80
+
+
+@dataclass(frozen=True)
+class TcpSegment(L4Payload):
+    protocol: ClassVar[int] = 6
+    sequence: int = 0
+    acknowledgment: int = 0
+    flags: TcpFlag = TcpFlag(0)
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if not (0 <= self.sequence <= 0xFFFFFFFF and 0 <= self.acknowledgment <= 0xFFFFFFFF):
+            raise ValueError("TCP sequence and acknowledgment numbers must fit in 32 bits")
+
+
+@dataclass(frozen=True)
+class UdpDatagram(L4Payload):
+    protocol: ClassVar[int] = 17
 
 
 @dataclass(frozen=True)
@@ -33,6 +65,8 @@ class L3Payload:
     def __post_init__(self) -> None:
         if not 0 <= self.protocol <= 255:
             raise ValueError("IP protocol must be between 0 and 255")
+        if isinstance(self.payload, (TcpSegment, UdpDatagram)) and self.payload.protocol != self.protocol:
+            raise ValueError("IP protocol does not match the transport payload")
 
 
 @dataclass(frozen=True)
