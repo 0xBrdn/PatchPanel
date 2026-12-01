@@ -24,8 +24,9 @@ def tokenize(line: str) -> tuple[str, ...]:
     return tuple(line.split())
 
 
-def match_command(line: str, commands: Iterable[str]) -> tuple[str, ...]:
-    """Resolve each keyword against the commands available in the current mode."""
+def _resolve_prefix(
+    line: str, commands: Iterable[str]
+) -> tuple[tuple[str, ...], list[tuple[str, ...]]]:
     candidates = [tokenize(command.lower()) for command in commands]
     resolved: list[str] = []
     for index, word in enumerate(re.finditer(r"\S+", line)):
@@ -46,7 +47,31 @@ def match_command(line: str, commands: Iterable[str]) -> tuple[str, ...]:
         resolved.append(token)
         candidates = [cmd for cmd in candidates if len(cmd) > index and cmd[index] == token]
 
-    command = tuple(resolved)
+    return tuple(resolved), candidates
+
+
+def match_command(line: str, commands: Iterable[str]) -> tuple[str, ...]:
+    """Resolve each keyword against the commands available in the current mode."""
+    command, candidates = _resolve_prefix(line, commands)
     if not command or command not in candidates:
         raise IncompleteCommand()
     return command
+
+
+def resolve_help(line: str, commands: Iterable[str]) -> tuple[str, ...]:
+    """List matching keywords for an IOS input line ending in '?'."""
+    if not line.endswith("?"):
+        raise ValueError("Help input must end with '?'")
+    text = line[:-1]
+    words = tokenize(text)
+    partial = words[-1] if words and not text[-1].isspace() else ""
+    context = text.removesuffix(partial) if partial else text
+    resolved, candidates = _resolve_prefix(context, commands)
+    index = len(resolved)
+    keywords = sorted({
+        command[index] for command in candidates
+        if len(command) > index and command[index].startswith(partial.lower())
+    })
+    if not partial and resolved and resolved in candidates:
+        keywords.append("<cr>")
+    return tuple(keywords)
