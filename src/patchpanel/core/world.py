@@ -38,6 +38,7 @@ class Rack:
 class WallJack:
     id: str
     room_id: str
+    admin_up: bool = True
 
 
 @dataclass
