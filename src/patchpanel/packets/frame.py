@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from ipaddress import IPv4Address
 
 from patchpanel.addresses import normalize_mac
+from patchpanel.packets.arp import ArpReply, ArpRequest
+from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest
 
 
 @dataclass(frozen=True)
@@ -25,7 +27,7 @@ class L3Payload:
     source_ip: IPv4Address
     destination_ip: IPv4Address
     protocol: int
-    payload: L4Payload | bytes
+    payload: L4Payload | IcmpEchoRequest | IcmpEchoReply | bytes
 
     def __post_init__(self) -> None:
         if not 0 <= self.protocol <= 255:
@@ -37,7 +39,7 @@ class EthernetFrame:
     source_mac: str
     destination_mac: str
     ethertype: int
-    payload: L2Payload | L3Payload
+    payload: L2Payload | L3Payload | ArpRequest | ArpReply
 
     def __post_init__(self) -> None:
         if not 0x0600 <= self.ethertype <= 0xFFFF:
