@@ -4,6 +4,7 @@ from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import complete_line, match_command, tokenize
 from patchpanel.cli.ios.prompt import render_prompt
 from patchpanel.cli.ios.show import (
+    running_config,
     show_interfaces_status,
     show_ip_interface_brief,
     show_mac_address_table,
@@ -15,6 +16,7 @@ from patchpanel.core.world import NetworkInterface
 
 
 _SUBMODE_EXITS: dict[str, IosMode | None] = {"exit": IosMode.CONFIG, "end": IosMode.PRIV}
+_CONFIG_FILES = ("show running-config", "copy running-config startup-config")
 _SHOW = {
     "show interfaces status": show_interfaces_status,
     "show ip interface brief": show_ip_interface_brief,
@@ -49,7 +51,13 @@ class IosSession:
             raise RuntimeError("IOS session is closed")
         transitions = _TRANSITIONS[self.mode]
         if self.switch is not None and self.mode in (IosMode.USER, IosMode.PRIV):
-            command = " ".join(match_command(line, (*transitions, *_SHOW)))
+            config_commands = _CONFIG_FILES if self.mode is IosMode.PRIV else ()
+            command = " ".join(match_command(line, (*transitions, *_SHOW, *config_commands)))
+            if command == "show running-config":
+                return running_config(self.switch, self.hostname)
+            if command == "copy running-config startup-config":
+                self.switch.startup_config = running_config(self.switch, self.hostname)
+                return "[OK]"
             if command in _SHOW:
                 return _SHOW[command](self.switch)
         elif self.switch is not None and self.mode is IosMode.CONFIG_VLAN and self.selected_vlan is not None:
