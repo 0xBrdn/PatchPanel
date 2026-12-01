@@ -58,14 +58,17 @@ def match_command(line: str, commands: Iterable[str]) -> tuple[str, ...]:
     return command
 
 
+def _split_partial(text: str) -> tuple[str, str]:
+    words = tokenize(text)
+    partial = words[-1] if words and not text[-1].isspace() else ""
+    return text.removesuffix(partial), partial
+
+
 def resolve_help(line: str, commands: Iterable[str]) -> tuple[str, ...]:
     """List matching keywords for an IOS input line ending in '?'."""
     if not line.endswith("?"):
         raise ValueError("Help input must end with '?'")
-    text = line[:-1]
-    words = tokenize(text)
-    partial = words[-1] if words and not text[-1].isspace() else ""
-    context = text.removesuffix(partial) if partial else text
+    context, partial = _split_partial(line[:-1])
     resolved, candidates = _resolve_prefix(context, commands)
     index = len(resolved)
     keywords = sorted({
@@ -75,3 +78,37 @@ def resolve_help(line: str, commands: Iterable[str]) -> tuple[str, ...]:
     if not partial and resolved and resolved in candidates:
         keywords.append("<cr>")
     return tuple(keywords)
+
+
+def complete_line(line: str, commands: Iterable[str], interfaces: Iterable[str] = ()) -> str:
+    """Complete the final token. Use <interface> in commands that accept a port name."""
+    context, partial = _split_partial(line)
+    names = {name.lower(): name for name in interfaces}
+    expanded: list[str] = []
+    for command in commands:
+        tokens = tokenize(command)
+        if "<interface>" in tokens and names:
+            for name in names.values():
+                expanded.append(" ".join(name if token == "<interface>" else token for token in tokens))
+        else:
+            expanded.append(command)
+
+    try:
+        choices = resolve_help(context + "?", expanded)
+    except ValueError:
+        return line
+    keyword = partial.lower()
+    short_port = re.fullmatch(r"([a-z-]+)([0-9][0-9/.:]*)", keyword)
+    matches = {choice for choice in choices if choice not in ("<cr>", "<interface>") and choice.startswith(keyword)}
+    if short_port:
+        for choice in choices:
+            port = re.fullmatch(r"([a-z-]+)([0-9][0-9/.:]*)", choice)
+            if choice in names and port and port[1].startswith(short_port[1]) and port[2] == short_port[2]:
+                matches.add(choice)
+    if keyword in matches:
+        selected = keyword
+    elif len(matches) == 1:
+        selected = matches.pop()
+    else:
+        return line
+    return context + names.get(selected, selected) + " "
