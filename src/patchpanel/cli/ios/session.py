@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
+from ipaddress import IPv4Address
 
+from patchpanel.cli.ios.diagnostics import Ipv4Diagnostics
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import complete_line, match_command, tokenize
 from patchpanel.cli.ios.prompt import render_prompt
@@ -39,6 +41,7 @@ class IosSession:
     mode: IosMode | None = IosMode.USER
     switch: Switch | None = None
     cabling: Cabling | None = None
+    diagnostics: Ipv4Diagnostics = field(default_factory=Ipv4Diagnostics)
     selected_interface: NetworkInterface | None = field(default=None, init=False)
     selected_vlan: int | None = field(default=None, init=False)
 
@@ -51,8 +54,17 @@ class IosSession:
             raise RuntimeError("IOS session is closed")
         transitions = _TRANSITIONS[self.mode]
         if self.switch is not None and self.mode in (IosMode.USER, IosMode.PRIV):
-            config_commands = _CONFIG_FILES if self.mode is IosMode.PRIV else ()
-            command = " ".join(match_command(line, (*transitions, *_SHOW, *config_commands)))
+            privileged = (*_CONFIG_FILES, "show arp", "show ip route", "ping <address>")
+            commands = (*transitions, *_SHOW, *(privileged if self.mode is IosMode.PRIV else ()))
+            tokens = match_command(line, commands)
+            command = " ".join(tokens)
+            if command == "show arp":
+                return self.diagnostics.show_arp()
+            if command == "show ip route":
+                return self.diagnostics.show_routes()
+            if tokens[0] == "ping":
+                target = IPv4Address(tokens[1])
+                return self.diagnostics.ping(target)
             if command == "show running-config":
                 return running_config(self.switch, self.hostname)
             if command == "copy running-config startup-config":
