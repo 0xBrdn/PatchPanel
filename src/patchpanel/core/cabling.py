@@ -1,4 +1,7 @@
+from collections.abc import Iterable
 from dataclasses import dataclass
+
+from patchpanel.core.world import PatchPanel
 
 
 @dataclass(frozen=True)
@@ -30,3 +33,29 @@ class Cabling:
         if self._connections.get(port) != cable:
             raise ValueError(f"Cable {cable.id} is not plugged into {port}")
         del self._connections[port]
+
+    def trace_path(self, interface: PortRef, panels: Iterable[PatchPanel]) -> tuple[PortRef, ...]:
+        """Follow wiring from a device interface to the last reachable port."""
+        rear_links: dict[PortRef, PortRef] = {}
+        for panel in panels:
+            for front_id, jack_id in panel.wall_jack_by_front_port.items():
+                if jack_id is None:
+                    continue
+                jack = PortRef(jack_id)
+                front = PortRef(panel.id, front_id)
+                if jack in rear_links or front in rear_links:
+                    raise ValueError(f"Ambiguous rear wiring between {jack} and {front}")
+                rear_links[jack] = front
+                rear_links[front] = jack
+
+        path = [interface]
+        while (cable := self._connections.get(path[-1])) is not None:
+            peer = next((port for port in self.ports_for(cable) if port != path[-1]), None)
+            if peer is None or peer in path:
+                break
+            path.append(peer)
+            rear = rear_links.get(peer)
+            if rear is None or rear in path:
+                break
+            path.append(rear)
+        return tuple(path)
