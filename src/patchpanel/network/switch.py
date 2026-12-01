@@ -54,6 +54,12 @@ class Switch:
             raise ValueError("VLAN ID must be between 1 and 4094")
         self._vlans[vlan_id] = name
 
+    def access_vlan(self, port_id: str) -> int | None:
+        """Return the port's access VLAN, or None for a trunk."""
+        self._port(port_id)
+        config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+        return config.untagged_vlan if config.trunk_allowed is None else None
+
     def set_access_vlan(self, port_id: str, vlan_id: int) -> None:
         self._port(port_id)
         if vlan_id not in self._vlans:
