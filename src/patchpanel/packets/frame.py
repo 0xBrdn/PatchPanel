@@ -75,9 +75,12 @@ class EthernetFrame:
     destination_mac: str
     ethertype: int
     payload: L2Payload | L3Payload | ArpRequest | ArpReply
+    vlan_id: int | None = None
 
     def __post_init__(self) -> None:
         if not 0x0600 <= self.ethertype <= 0xFFFF:
             raise ValueError("EtherType must be between 0x0600 and 0xFFFF")
+        if self.vlan_id is not None and not 0 <= self.vlan_id <= 4094:
+            raise ValueError("VLAN ID must be between 0 and 4094")
         object.__setattr__(self, "source_mac", normalize_mac(self.source_mac))
         object.__setattr__(self, "destination_mac", normalize_mac(self.destination_mac))
