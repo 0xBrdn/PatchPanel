@@ -17,13 +17,19 @@ class MacEntry:
 
 @dataclass(frozen=True)
 class _PortVlans:
-    untagged_vlan: int = 1
+    trunk: bool = False
+    access_vlan: int = 1
+    native_vlan: int = 1
     trunk_allowed: frozenset[int] | None = None
 
+    @property
+    def untagged_vlan(self) -> int:
+        return self.native_vlan if self.trunk else self.access_vlan
+
     def carries(self, vlan_id: int) -> bool:
-        if self.trunk_allowed is None:
-            return vlan_id == self.untagged_vlan
-        return vlan_id in self.trunk_allowed
+        if self.trunk:
+            return self.trunk_allowed is None or vlan_id in self.trunk_allowed
+        return vlan_id == self.access_vlan
 
 
 _DEFAULT_ACCESS = _PortVlans()
@@ -62,13 +68,26 @@ class Switch:
         """Return the port's access VLAN, or None for a trunk."""
         self._port(port_id)
         config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
-        return config.untagged_vlan if config.trunk_allowed is None else None
+        return None if config.trunk else config.access_vlan
 
     def set_access_vlan(self, port_id: str, vlan_id: int) -> None:
         self._port(port_id)
         if vlan_id not in self._vlans:
             raise ValueError(f"Unknown VLAN: {vlan_id}")
-        self._set_port_vlans(port_id, _PortVlans(vlan_id))
+        config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+        self._set_port_vlans(port_id, replace(config, trunk=False, access_vlan=vlan_id))
+
+    def set_trunk_mode(self, port_id: str, enabled: bool) -> None:
+        self._port(port_id)
+        config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+        self._set_port_vlans(port_id, replace(config, trunk=enabled))
+
+    def set_trunk_allowed(self, port_id: str, vlans: frozenset[int] | None) -> None:
+        self._port(port_id)
+        if vlans is not None and (unknown := vlans - self._vlans.keys()):
+            raise ValueError(f"Unknown VLAN: {min(unknown)}")
+        config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+        self._set_port_vlans(port_id, replace(config, trunk_allowed=vlans))
 
     def set_trunk(self, port_id: str, allowed_vlans: Iterable[int], native_vlan: int = 1) -> None:
         self._port(port_id)
@@ -76,11 +95,14 @@ class Switch:
         unknown = (allowed | {native_vlan}) - self._vlans.keys()
         if unknown:
             raise ValueError(f"Unknown VLAN: {min(unknown)}")
-        self._set_port_vlans(port_id, _PortVlans(native_vlan, allowed))
+        config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+        self._set_port_vlans(port_id, replace(config, trunk=True, native_vlan=native_vlan, trunk_allowed=allowed))
 
     def _set_port_vlans(self, port_id: str, config: _PortVlans) -> None:
-        if self._port_vlans.get(port_id, _DEFAULT_ACCESS) != config:
-            self._forget_port(port_id)
+        old = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+        if old != config:
+            if old.trunk or config.trunk or old.access_vlan != config.access_vlan:
+                self._forget_port(port_id)
             self._port_vlans[port_id] = config
 
     def _forget_port(self, port_id: str) -> None:
@@ -119,7 +141,7 @@ class Switch:
             return
         config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
         vlan_id = frame.vlan_id or config.untagged_vlan
-        if config.trunk_allowed is not None and not config.carries(vlan_id):
+        if config.trunk and (vlan_id not in self._vlans or not config.carries(vlan_id)):
             return
         self._learn_source(frame, port_id, now, vlan_id)
 
@@ -139,10 +161,10 @@ class Switch:
         config = self._port_vlans.get(ingress_id, _DEFAULT_ACCESS)
         if not self._can_forward(ingress):
             return {}
-        if frame.vlan_id and config.trunk_allowed is None:
+        if frame.vlan_id and not config.trunk:
             return {}
         vlan_id = frame.vlan_id or config.untagged_vlan
-        if not config.carries(vlan_id):
+        if vlan_id not in self._vlans or not config.carries(vlan_id):
             return {}
         self._learn_source(frame, ingress_id, now, vlan_id)
         destination = self._table.get((vlan_id, frame.destination_mac))
