@@ -55,6 +55,10 @@ class Cabling:
         self._wall_jacks[jack_id].admin_up = admin_up
         self._refresh_links()
 
+    def set_interface_admin_up(self, port: PortRef, admin_up: bool) -> None:
+        self._interfaces[port].admin_up = admin_up
+        self._refresh_links()
+
     def _refresh_links(self, cause: CablePlugged | CableUnplugged | None = None) -> None:
         changes: list[LinkStateChanged] = []
         disabled = {PortRef(jack.id) for jack in self._wall_jacks.values() if not jack.admin_up}
