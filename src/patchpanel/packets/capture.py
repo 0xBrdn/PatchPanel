@@ -2,6 +2,7 @@ from collections import deque
 from dataclasses import dataclass
 
 from patchpanel.core.events import PortRef
+from patchpanel.packets.filter import PacketFilter
 from patchpanel.packets.frame import EthernetFrame
 
 
@@ -28,5 +29,7 @@ class CaptureBuffer:
         if interface == self._interface:
             self._frames.append(CapturedFrame(interface, frame))
 
-    def snapshot(self) -> tuple[CapturedFrame, ...]:
-        return tuple(self._frames)
+    def snapshot(self, packet_filter: PacketFilter | None = None) -> tuple[CapturedFrame, ...]:
+        if packet_filter is None:
+            return tuple(self._frames)
+        return tuple(entry for entry in self._frames if packet_filter.matches(entry.frame))
