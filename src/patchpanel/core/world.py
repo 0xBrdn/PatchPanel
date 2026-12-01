@@ -1,6 +1,6 @@
-import re
 from dataclasses import dataclass, field
 
+from patchpanel.addresses import normalize_mac
 from patchpanel.core.events import DoorAccessed, EventBus
 
 
@@ -67,10 +67,7 @@ class NetworkInterface:
         if self.speed_mbps <= 0:
             raise ValueError("Interface speed must be positive")
         if self.mac_address is not None:
-            mac = self.mac_address.lower()
-            if not re.fullmatch(r"[0-9a-f]{2}([:-])[0-9a-f]{2}(?:\1[0-9a-f]{2}){4}", mac):
-                raise ValueError(f"Invalid MAC address: {self.mac_address}")
-            self.mac_address = mac.replace("-", ":")
+            self.mac_address = normalize_mac(self.mac_address)
 
 
 @dataclass
