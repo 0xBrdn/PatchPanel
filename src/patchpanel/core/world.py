@@ -41,6 +41,13 @@ class WallJack:
 
 
 @dataclass
+class PatchPanel:
+    id: str
+    rack_id: str
+    wall_jack_by_front_port: dict[str, str | None]
+
+
+@dataclass
 class NetworkInterface:
     id: str
     speed_mbps: int
