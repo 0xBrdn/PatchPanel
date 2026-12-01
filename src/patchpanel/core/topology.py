@@ -1,0 +1,144 @@
+from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
+
+import msgspec
+import yaml
+
+from patchpanel.core.actor import Actor, Badge, RogueImplant
+from patchpanel.core.cabling import Cabling, EthernetCable, PortRef
+from patchpanel.core.loader import SchemaError, load_yaml
+from patchpanel.core.world import Door, PatchPanel, PhysicalDevice, Rack, Room, WallJack
+
+
+@dataclass
+class _Fixtures:
+    rooms: list[Room]
+    doors: list[Door] = field(default_factory=list)
+    racks: list[Rack] = field(default_factory=list)
+    wall_jacks: list[WallJack] = field(default_factory=list)
+    panels: list[PatchPanel] = field(default_factory=list)
+    devices: list[PhysicalDevice] = field(default_factory=list)
+
+
+@dataclass
+class World(_Fixtures):
+    actors: list[Actor] = field(default_factory=list)
+    cables: list[EthernetCable] = field(default_factory=list)
+    cabling: Cabling = field(init=False, compare=False)
+
+    def __post_init__(self) -> None:
+        self.cabling = Cabling(devices=self.devices, panels=self.panels, wall_jacks=self.wall_jacks)
+
+
+@dataclass
+class _CableRecord:
+    id: str
+    ports: list[PortRef] = field(default_factory=list)
+
+
+_ITEM_TYPES = {"badge": Badge, "cable": EthernetCable, "implant": RogueImplant}
+_ITEM_TAGS = {cls: tag for tag, cls in _ITEM_TYPES.items()}
+
+
+@dataclass
+class _ActorRecord:
+    id: str
+    room_id: str
+    position: tuple[int, int]
+    inventory: list[dict[str, object]] = field(default_factory=list)
+
+    def actor(self) -> Actor:
+        actor = Actor(self.id, self.room_id, self.position)
+        for record in self.inventory:
+            tag = record.get("type")
+            if not isinstance(tag, str) or tag not in _ITEM_TYPES:
+                raise ValueError(f"Unknown inventory item type on actor {self.id}: {tag}")
+            actor.inventory.append(msgspec.convert(record, _ITEM_TYPES[tag]))
+        return actor
+
+
+@dataclass
+class _Topology(_Fixtures):
+    actors: list[_ActorRecord] = field(default_factory=list)
+    cables: list[_CableRecord] = field(default_factory=list)
+
+
+def _unique(values: list[str], category: str) -> set[str]:
+    result = set(values)
+    if len(result) != len(values):
+        raise ValueError(f"Duplicate {category} ID")
+    return result
+
+
+def _validate_references(data: _Topology) -> set[PortRef]:
+    rooms = _unique([room.id for room in data.rooms], "room")
+    racks = _unique([rack.id for rack in data.racks], "rack")
+    jacks = {jack.id for jack in data.wall_jacks}
+    _unique([owner.id for owner in [*data.devices, *data.panels, *data.wall_jacks]], "port owner")
+    _unique([door.id for door in data.doors], "door")
+    _unique([actor.id for actor in data.actors], "actor")
+    _unique([cable.id for cable in data.cables], "cable")
+
+    used_rooms = {obj.room_id for obj in [*data.racks, *data.wall_jacks, *data.devices, *data.actors]}
+    for door in data.doors:
+        used_rooms.update((door.room_a_id, door.room_b_id))
+    if missing := used_rooms - rooms:
+        raise ValueError(f"Unknown rooms: {sorted(missing)}")
+
+    ports = {PortRef(jack) for jack in jacks}
+    for panel in data.panels:
+        if panel.rack_id not in racks:
+            raise ValueError(f"Unknown rack on panel {panel.id}: {panel.rack_id}")
+        for front, jack in panel.wall_jack_by_front_port.items():
+            if jack is not None and jack not in jacks:
+                raise ValueError(f"Unknown wall jack on panel {panel.id}: {jack}")
+            ports.add(PortRef(panel.id, front))
+    for device in data.devices:
+        if device.rack_id is not None and device.rack_id not in racks:
+            raise ValueError(f"Unknown rack on device {device.id}: {device.rack_id}")
+        names = _unique([interface.id for interface in device.interfaces], f"{device.id} interface")
+        ports.update(PortRef(device.id, name) for name in names)
+    return ports
+
+
+def load_world(path: Path) -> World:
+    raw = load_yaml(path)
+    try:
+        if unknown := raw.keys() - {f.name for f in fields(_Topology)}:
+            raise ValueError(f"Unknown topology sections: {sorted(unknown)}")
+        data = msgspec.convert(raw, _Topology)
+        ports = _validate_references(data)
+        world = World(
+            data.rooms, data.doors, data.racks, data.wall_jacks, data.panels, data.devices,
+            actors=[record.actor() for record in data.actors],
+        )
+        for record in data.cables:
+            cable = EthernetCable(record.id)
+            world.cables.append(cable)
+            for port in record.ports:
+                if port not in ports:
+                    raise ValueError(f"Unknown port on cable {record.id}: {port}")
+                world.cabling.plug(cable, port)
+    except ValueError as error:
+        raise SchemaError(f"{path}: {error}") from error
+    return world
+
+
+def save_world(world: World, path: Path) -> None:
+    data = {
+        f.name: [asdict(item) for item in getattr(world, f.name)]
+        for f in fields(_Fixtures)
+    }
+    data["actors"] = [
+        {
+            **asdict(actor),
+            "inventory": [{"type": _ITEM_TAGS[type(item)], **asdict(item)} for item in actor.inventory],
+        }
+        for actor in world.actors
+    ]
+    cables = dict.fromkeys([*world.cables, *world.cabling.connected_cables()])
+    data["cables"] = [
+        {"id": cable.id, "ports": [asdict(port) for port in world.cabling.ports_for(cable)]}
+        for cable in cables
+    ]
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
