@@ -1,5 +1,6 @@
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
+from enum import StrEnum
 from math import isfinite
 from types import MappingProxyType
 
@@ -28,6 +29,11 @@ class _PortVlans:
 _DEFAULT_ACCESS = _PortVlans()
 
 
+class StpState(StrEnum):
+    FORWARDING = "forwarding"
+    BLOCKING = "blocking"
+
+
 class Switch:
     def __init__(self, device: PhysicalDevice, aging_seconds: float = 300) -> None:
         if not isfinite(aging_seconds) or aging_seconds <= 0:
@@ -37,6 +43,7 @@ class Switch:
         self._table: dict[tuple[int, str], MacEntry] = {}
         self._vlans = {1: "default"}
         self._port_vlans: dict[str, _PortVlans] = {}
+        self._blocked_ports: set[str] = set()
 
     @property
     def vlans(self) -> Mapping[int, str]:
@@ -63,8 +70,26 @@ class Switch:
 
     def _set_port_vlans(self, port_id: str, config: _PortVlans) -> None:
         if self._port_vlans.get(port_id, _DEFAULT_ACCESS) != config:
-            self._table = {key: entry for key, entry in self._table.items() if entry.port_id != port_id}
+            self._forget_port(port_id)
             self._port_vlans[port_id] = config
+
+    def _forget_port(self, port_id: str) -> None:
+        self._table = {key: entry for key, entry in self._table.items() if entry.port_id != port_id}
+
+    def stp_state(self, port_id: str) -> StpState:
+        self._port(port_id)
+        return StpState.BLOCKING if port_id in self._blocked_ports else StpState.FORWARDING
+
+    def set_stp_state(self, port_id: str, state: StpState) -> None:
+        self._port(port_id)
+        if StpState(state) is StpState.BLOCKING:
+            self._blocked_ports.add(port_id)
+            self._forget_port(port_id)
+        else:
+            self._blocked_ports.discard(port_id)
+
+    def _can_forward(self, port: NetworkInterface) -> bool:
+        return port.admin_up and port.link_up and port.id not in self._blocked_ports
 
     def age(self, now: float) -> None:
         self._table = {
@@ -80,6 +105,8 @@ class Switch:
 
     def learn(self, frame: EthernetFrame, port_id: str, now: float) -> None:
         self._port(port_id)
+        if port_id in self._blocked_ports:
+            return
         config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
         vlan_id = frame.vlan_id or config.untagged_vlan
         if config.trunk_allowed is not None and not config.carries(vlan_id):
@@ -100,7 +127,7 @@ class Switch:
     def forward_frames(self, frame: EthernetFrame, ingress_id: str, now: float) -> dict[str, EthernetFrame]:
         ingress = self._port(ingress_id)
         config = self._port_vlans.get(ingress_id, _DEFAULT_ACCESS)
-        if not ingress.admin_up or not ingress.link_up:
+        if not self._can_forward(ingress):
             return {}
         if frame.vlan_id and config.trunk_allowed is None:
             return {}
@@ -111,7 +138,7 @@ class Switch:
         destination = self._table.get((vlan_id, frame.destination_mac))
         outgoing = {}
         for port in self.device.interfaces:
-            if port.id == ingress_id or not port.admin_up or not port.link_up:
+            if port.id == ingress_id or not self._can_forward(port):
                 continue
             if destination is not None and port.id != destination.port_id:
                 continue
