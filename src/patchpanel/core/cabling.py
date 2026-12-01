@@ -34,6 +34,9 @@ class Cabling:
     def ports_for(self, cable: EthernetCable) -> tuple[PortRef, ...]:
         return tuple(port for port, attached in self._connections.items() if attached == cable)
 
+    def connected_cables(self) -> tuple[EthernetCable, ...]:
+        return tuple(dict.fromkeys(self._connections.values()))
+
     def plug(self, cable: EthernetCable, port: PortRef) -> None:
         if port in self._connections:
             raise ValueError(f"Port is occupied: {port}")
