@@ -1,6 +1,8 @@
 import re
 from dataclasses import dataclass, field
 
+from patchpanel.core.events import DoorAccessed, EventBus
+
 
 @dataclass
 class Room:
@@ -26,6 +28,11 @@ class Door:
         return not self.locked or (
             badge_level is not None and badge_level >= self.required_badge_level
         )
+
+    def attempt_access(self, events: EventBus, badge_level: int | None = None) -> bool:
+        granted = self.allows_access(badge_level)
+        events.publish(DoorAccessed(self.id, granted))
+        return granted
 
 
 @dataclass
