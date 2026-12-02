@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from collections import deque
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
@@ -26,6 +29,62 @@ class Router:
         self._addresses: dict[str, IPv4Interface] = {}
         self._subinterfaces: dict[str, Subinterface] = {}
         self._static_routes: dict[IPv4Network, IPv4Address] = {}
+        self.ospf_area: IPv4Address | None = None
+        self._ospf_links: set[tuple[str, Router, str]] = set()
+
+    def set_ospf_area(self, area: IPv4Address | str | int | None) -> None:
+        self.ospf_area = None if area is None else IPv4Address(area)
+
+    def connect_ospf(self, port_id: str, peer: Router, peer_port: str) -> None:
+        """Declare two interfaces on the same simulated link."""
+        if self is peer:
+            raise ValueError("An OSPF link requires two routers")
+        for router, port in ((self, port_id), (peer, peer_port)):
+            if port not in router._subinterfaces:
+                router._physical_port(port)
+        self._ospf_links.add((port_id, peer, peer_port))
+        peer._ospf_links.add((peer_port, self, port_id))
+
+    def disconnect_ospf(self, port_id: str, peer: Router, peer_port: str) -> None:
+        self._ospf_links.discard((port_id, peer, peer_port))
+        peer._ospf_links.discard((peer_port, self, port_id))
+
+    @property
+    def ospf_neighbors(self) -> tuple[tuple[str, Router, IPv4Address], ...]:
+        if self.ospf_area is None:
+            return ()
+        connected = self.connected_routes
+        neighbors = []
+        for port_id, peer, peer_port in self._ospf_links:
+            local = self._addresses.get(port_id)
+            remote = peer._addresses.get(peer_port)
+            if peer.ospf_area != self.ospf_area or local is None or remote is None:
+                continue
+            if local.network != remote.network or local.ip == remote.ip:
+                continue
+            if connected.get(local.network) == port_id and peer.connected_routes.get(remote.network) == peer_port:
+                neighbors.append((port_id, peer, remote.ip))
+        return tuple(sorted(neighbors, key=lambda neighbor: (neighbor[0], neighbor[2], neighbor[1].device.id)))
+
+    @property
+    def ospf_routes(self) -> dict[IPv4Network, Route]:
+        """Compute unit-cost paths from the current single-area link state."""
+        local = self.connected_routes
+        routes: dict[IPv4Network, Route] = {}
+        pending = deque(self.ospf_neighbors)
+        visited = {self}
+        while pending:
+            port_id, peer, next_hop = pending.popleft()
+            if peer in visited:
+                continue
+            visited.add(peer)
+            for network in peer.connected_routes:
+                if network not in local and network not in routes:
+                    routes[network] = Route(network, port_id, next_hop)
+            for _, neighbor, _ in peer.ospf_neighbors:
+                if neighbor not in visited:
+                    pending.append((port_id, neighbor, next_hop))
+        return routes
 
     @property
     def static_routes(self) -> Mapping[IPv4Network, IPv4Address]:
@@ -42,14 +101,19 @@ class Router:
         """Select the longest active prefix, preferring connected routes on a tie."""
         address = IPv4Address(destination)
         connected = self.connected_routes
-        prefixes = (network for network in connected.keys() | self._static_routes.keys() if address in network)
+        learned = self.ospf_routes
+        networks = connected.keys() | self._static_routes.keys() | learned.keys()
+        prefixes = (network for network in networks if address in network)
         for network in sorted(prefixes, key=lambda prefix: prefix.prefixlen, reverse=True):
             if network in connected:
                 return Route(network, connected[network], address)
-            gateway = self._static_routes[network]
-            for subnet, port_id in connected.items():
-                if gateway in subnet and gateway != self._addresses[port_id].ip:
-                    return Route(network, port_id, gateway)
+            gateway = self._static_routes.get(network)
+            if gateway is not None:
+                for subnet, port_id in connected.items():
+                    if gateway in subnet and gateway != self._addresses[port_id].ip:
+                        return Route(network, port_id, gateway)
+            if network in learned:
+                return learned[network]
         return None
 
     def forward(self, packet: L3Payload) -> tuple[Route, L3Payload] | None:
