@@ -1,5 +1,4 @@
 from ipaddress import IPv4Network
-from itertools import chain
 
 from patchpanel.cli.linux.parser import Command, CommandResult
 from patchpanel.cli.linux.state import ShellState
@@ -47,8 +46,7 @@ def ss(state: ShellState, command: Command, stdin: str) -> CommandResult:
     header = "Netid State Recv-Q Send-Q Local Address:Port Peer Address:Port"
     lines = [header + (" Process" if "p" in flags else "")]
     protocols = flags & {"t", "u"}
-    active_services = (service.listeners for service in state.services.values() if service.active)
-    for listener in chain(state.listeners, chain.from_iterable(active_services)):
+    for listener in state.active_listeners():
         if "l" not in flags or (protocols and listener.protocol[0] not in protocols):
             continue
         status = "LISTEN" if listener.protocol == "tcp" else "UNCONN"

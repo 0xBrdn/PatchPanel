@@ -68,13 +68,14 @@ class LinuxShell:
             from patchpanel.cli.linux.diagnostics import dig, nslookup, ping, traceroute
             from patchpanel.cli.linux.filesystem import COMMANDS
             from patchpanel.cli.linux.network import ip, ss
+            from patchpanel.cli.linux.netscan import netscan
             from patchpanel.cli.linux.services import journalctl, systemctl
             from patchpanel.cli.linux.tcpdump import tcpdump
             from patchpanel.cli.linux.wpa import wpa_cli
 
             commands = {**COMMANDS, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
                         "dig": dig, "nslookup": nslookup, "systemctl": systemctl, "journalctl": journalctl,
-                        "tcpdump": tcpdump, "wpa_cli": wpa_cli}
+                        "tcpdump": tcpdump, "wpa_cli": wpa_cli, "netscan": netscan, "nmap": netscan}
         self.state = state
         self.commands = dict(commands)
         self.last_exit_code = 0
