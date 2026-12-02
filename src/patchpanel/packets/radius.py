@@ -5,15 +5,19 @@ from dataclasses import dataclass
 from typing import ClassVar, Self
 
 
-def _signed_fields(code: int, identifier: int, nonce: bytes, secret: bytes) -> tuple[bytes, bytes]:
+def _signed_fields(
+    code: int, identifier: int, nonce: bytes, secret: bytes, attributes: bytes = b""
+) -> tuple[bytes, bytes]:
     if not 0 <= identifier <= 255:
         raise ValueError("RADIUS identifier must be between 0 and 255")
     if len(nonce) != 16:
         raise ValueError("Request authenticator must be 16 bytes")
     if not secret:
         raise ValueError("Shared secret must contain at least one byte")
-    # 20-byte RADIUS header followed by the 18-byte Message-Authenticator attribute.
-    prefix = bytes((code, identifier, 0, 38)) + nonce + bytes((80, 18))
+    length = 38 + len(attributes)
+    if length > 4096:
+        raise ValueError("RADIUS packet exceeds 4096 bytes")
+    prefix = bytes((code, identifier)) + length.to_bytes(2) + nonce + attributes + bytes((80, 18))
     signature = hmac.digest(secret, prefix + bytes(16), "md5")
     authenticator = nonce if code == 1 else hashlib.md5(prefix + signature + secret).digest()
     return authenticator, signature
@@ -30,13 +34,15 @@ class RadiusPacket:
 @dataclass(frozen=True)
 class AccessRequest(RadiusPacket):
     code = 1
+    attributes: bytes = b""
 
     @classmethod
-    def create(cls, identifier: int, secret: bytes) -> Self:
-        return cls(identifier, *_signed_fields(cls.code, identifier, secrets.token_bytes(16), secret))
+    def create(cls, identifier: int, secret: bytes, attributes: bytes = b"") -> Self:
+        fields = _signed_fields(cls.code, identifier, secrets.token_bytes(16), secret, attributes)
+        return cls(identifier, *fields, attributes)
 
     def validates(self, secret: bytes) -> bool:
-        _, signature = _signed_fields(self.code, self.identifier, self.authenticator, secret)
+        _, signature = _signed_fields(self.code, self.identifier, self.authenticator, secret, self.attributes)
         return hmac.compare_digest(self.message_authenticator, signature)
 
 
