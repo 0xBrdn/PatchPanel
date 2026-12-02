@@ -1,3 +1,4 @@
+from patchpanel.cli.ios.routing import global_config, interface_config
 from patchpanel.cli.ios.port_security import security_config_lines
 from patchpanel.network.switch import Switch
 
@@ -12,10 +13,16 @@ def _table(rows: list[tuple[str, ...]]) -> str:
 
 def show_ip_interface_brief(switch: Switch) -> str:
     rows = [("Interface", "IP-Address", "OK?", "Method", "Status", "Protocol")]
-    for port in switch.device.interfaces:
+    ports = {port.id: port for port in switch.device.interfaces}
+    interfaces = {**ports, **{name: ports[sub.parent_id] for name, sub in switch.routing.subinterfaces.items()}}
+    for name, port in interfaces.items():
         protocol = "up" if port.admin_up and port.link_up and not switch.is_err_disabled(port.id) else "down"
         status = protocol if port.admin_up else "administratively down"
-        rows.append((port.id, "unassigned", "YES", "unset", status, protocol))
+        address = switch.routing.addresses.get(name)
+        rows.append((
+            name, str(address.ip) if address else "unassigned", "YES",
+            "manual" if address else "unset", status, protocol,
+        ))
     return _table(rows)
 
 
@@ -65,7 +72,7 @@ def show_dot1x_all(switch: Switch) -> str:
 
 
 def running_config(switch: Switch, hostname: str) -> str:
-    lines = [f"hostname {hostname}"]
+    lines = [f"hostname {hostname}", *global_config(switch.routing)]
     if switch.system_auth_control:
         lines.append("dot1x system-auth-control")
     for vlan, name in sorted(switch.vlans.items()):
@@ -73,6 +80,7 @@ def running_config(switch: Switch, hostname: str) -> str:
     for port in switch.device.interfaces:
         config = switch.port_vlans(port.id)
         lines.extend(("!", f"interface {port.id}"))
+        lines.extend(interface_config(switch.routing, port.id))
         if config.access_vlan != 1:
             lines.append(f" switchport access vlan {config.access_vlan}")
         if config.native_vlan != 1:
@@ -88,5 +96,8 @@ def running_config(switch: Switch, hostname: str) -> str:
             lines.append(" mab")
         if not port.admin_up:
             lines.append(" shutdown")
+    for name, config in switch.routing.subinterfaces.items():
+        lines.extend(("!", f"interface {name}", f" encapsulation dot1Q {config.vlan_id}"))
+        lines.extend(interface_config(switch.routing, name))
     lines.append("end")
     return "\n".join(lines)

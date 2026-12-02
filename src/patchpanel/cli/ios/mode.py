@@ -8,3 +8,4 @@ class IosMode(StrEnum):
     CONFIG_IF = "config-if"
     CONFIG_VLAN = "config-vlan"
     CONFIG_ROUTER = "config-router"
+    CONFIG_VRF = "config-vrf"
