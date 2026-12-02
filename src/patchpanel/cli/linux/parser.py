@@ -69,9 +69,11 @@ class LinuxShell:
             from patchpanel.cli.linux.filesystem import COMMANDS
             from patchpanel.cli.linux.network import ip, ss
             from patchpanel.cli.linux.services import journalctl, systemctl
+            from patchpanel.cli.linux.tcpdump import tcpdump
 
             commands = {**COMMANDS, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
-                        "dig": dig, "nslookup": nslookup, "systemctl": systemctl, "journalctl": journalctl}
+                        "dig": dig, "nslookup": nslookup, "systemctl": systemctl, "journalctl": journalctl,
+                        "tcpdump": tcpdump}
         self.state = state
         self.commands = dict(commands)
         self.last_exit_code = 0
