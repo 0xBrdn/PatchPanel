@@ -11,6 +11,7 @@ from patchpanel.network.port_security import PortSecurity, ViolationMode
 from patchpanel.network.radius import RadiusServer
 from patchpanel.packets.eapol import EAPOL_ETHERTYPE
 from patchpanel.packets.frame import EthernetFrame
+from patchpanel.packets.radius import AccessAccept, AccessReject, AccessRequest
 
 
 @dataclass(frozen=True)
@@ -66,6 +67,7 @@ class Switch:
         self._violations: dict[str, int] = {}
         self._blocked_ports: set[str] = set()
         self._dot1x: dict[str, Dot1xState] = {}
+        self._session_vlans: dict[str, int] = {}
         self._mab: dict[str, MabSession] = {}
         self.on_eapol: Callable[[str, EthernetFrame], None] | None = None
 
@@ -80,6 +82,8 @@ class Switch:
             self._forget_port(port_id)
         elif not enabled:
             self.disable_mab(port_id)
+            if self._session_vlans.pop(port_id, None) is not None:
+                self._forget_port(port_id)
             self._dot1x.pop(port_id, None)
 
     def set_dot1x_state(self, port_id: str, state: Dot1xState) -> None:
@@ -88,8 +92,31 @@ class Switch:
         self._dot1x[port_id] = Dot1xState(state)
         if (session := self._mab.get(port_id)) and not session.supplicant_present:
             session.reset()
-        if self._dot1x[port_id] is Dot1xState.UNAUTHORIZED:
+        previous_vlan = self._session_vlans.pop(port_id, None)
+        if previous_vlan is not None or self._dot1x[port_id] is Dot1xState.UNAUTHORIZED:
             self._forget_port(port_id)
+
+    def _authorize_vlan(self, port_id: str, vlan_id: int | None) -> bool:
+        if vlan_id is not None:
+            if vlan_id not in self._vlans or self.port_vlans(port_id).trunk:
+                return False
+            self._session_vlans[port_id] = vlan_id
+        self._dot1x[port_id] = Dot1xState.AUTHORIZED
+        return True
+
+    def apply_radius_reply(
+        self, port_id: str, request: AccessRequest, reply: AccessAccept | AccessReject | None, secret: bytes
+    ) -> bool:
+        self.set_dot1x_state(port_id, Dot1xState.UNAUTHORIZED)
+        return (
+            isinstance(reply, AccessAccept)
+            and reply.validates(request, secret)
+            and self._authorize_vlan(port_id, reply.vlan_id)
+        )
+
+    def _advance_mab_session(self, port_id: str, session: MabSession, now: float) -> None:
+        if session.expire(now):
+            session.accepted = self._authorize_vlan(port_id, session.vlan_id)
 
     def configure_mab(self, port_id: str, server: RadiusServer, secret: bytes, timeout: float = 30) -> None:
         if self.dot1x_state(port_id) is None:
@@ -110,8 +137,8 @@ class Switch:
                 if session.accepted:
                     self.set_dot1x_state(port_id, Dot1xState.UNAUTHORIZED)
                 session.reset()
-            elif session.expire(now):
-                self._dot1x[port_id] = Dot1xState.AUTHORIZED
+            else:
+                self._advance_mab_session(port_id, session, now)
 
     @property
     def vlans(self) -> Mapping[int, str]:
@@ -129,6 +156,12 @@ class Switch:
     def port_vlans(self, port_id: str) -> PortVlans:
         self._port(port_id)
         return self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+
+    def _effective_vlans(self, port_id: str) -> PortVlans:
+        config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
+        if port_id in self._session_vlans:
+            return replace(config, access_vlan=self._session_vlans[port_id])
+        return config
 
     def port_security(self, port_id: str) -> PortSecurity:
         self._port(port_id)
@@ -156,7 +189,7 @@ class Switch:
     def access_vlan(self, port_id: str) -> int | None:
         """Return the port's access VLAN, or None for a trunk."""
         config = self.port_vlans(port_id)
-        return None if config.trunk else config.access_vlan
+        return None if config.trunk else self._session_vlans.get(port_id, config.access_vlan)
 
     def set_access_vlan(self, port_id: str, vlan_id: int) -> None:
         self._port(port_id)
@@ -189,6 +222,8 @@ class Switch:
     def _set_port_vlans(self, port_id: str, config: PortVlans) -> None:
         old = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
         if old != config:
+            if config.trunk and port_id in self._session_vlans:
+                self.set_dot1x_state(port_id, Dot1xState.UNAUTHORIZED)
             if old.trunk or config.trunk or old.access_vlan != config.access_vlan:
                 self._forget_port(port_id)
             self._port_vlans[port_id] = config
@@ -235,7 +270,9 @@ class Switch:
         ):
             return
         config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
-        vlan_id = frame.vlan_id or config.untagged_vlan
+        if frame.vlan_id and port_id in self._session_vlans:
+            return
+        vlan_id = frame.vlan_id or self._session_vlans.get(port_id, config.untagged_vlan)
         if config.trunk and (vlan_id not in self._vlans or not config.carries(vlan_id)):
             return
         self._learn_source(frame, port_id, now, vlan_id)
@@ -300,10 +337,10 @@ class Switch:
                     self.set_dot1x_state(ingress_id, Dot1xState.UNAUTHORIZED)
                 if self._dot1x[ingress_id] is Dot1xState.UNAUTHORIZED:
                     session.observe(mac, now)
-                    if session.expire(now):
-                        self._dot1x[ingress_id] = Dot1xState.AUTHORIZED
+                    self._advance_mab_session(ingress_id, session, now)
             if self._dot1x[ingress_id] is Dot1xState.UNAUTHORIZED:
                 return {}
+        vlan_id = self._session_vlans.get(ingress_id, vlan_id)
         if not self._learn_source(frame, ingress_id, now, vlan_id):
             return {}
         destination = self._table.get((vlan_id, frame.destination_mac))
@@ -315,7 +352,7 @@ class Switch:
                 continue
             if destination is not None and port.id != destination.port_id:
                 continue
-            egress = self._port_vlans.get(port.id, _DEFAULT_ACCESS)
+            egress = self._effective_vlans(port.id)
             if egress.carries(vlan_id):
                 tag = None if vlan_id == egress.untagged_vlan else vlan_id
                 outgoing[port.id] = frame if tag == frame.vlan_id else replace(frame, vlan_id=tag)

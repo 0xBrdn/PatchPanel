@@ -14,6 +14,7 @@ class MabSession:
     mac: str | None = field(default=None, init=False)
     deadline: float | None = field(default=None, init=False)
     accepted: bool = field(default=False, init=False)
+    vlan_id: int | None = field(default=None, init=False)
     supplicant_present: bool = field(default=False, init=False)
 
     def __post_init__(self) -> None:
@@ -23,6 +24,7 @@ class MabSession:
             raise ValueError("MAB requires a RADIUS shared secret")
 
     def reset(self) -> None:
+        self.vlan_id = None
         self.mac = self.deadline = None
         self.accepted = self.supplicant_present = False
 
@@ -39,4 +41,5 @@ class MabSession:
         request = mab_request(randbelow(256), self.secret, self.mac)
         reply = self.server.authenticate(request)
         self.accepted = isinstance(reply, AccessAccept) and reply.validates(request, self.secret)
+        self.vlan_id = reply.vlan_id if self.accepted else None
         return self.accepted
