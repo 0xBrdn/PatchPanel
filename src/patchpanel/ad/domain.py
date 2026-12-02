@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import secrets
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class PasswordHash:
+    salt: bytes = field(repr=False)
+    digest: bytes = field(repr=False)
+
+    @classmethod
+    def from_password(cls, password: str) -> PasswordHash:
+        salt = secrets.token_bytes(16)
+        return cls(salt, cls._derive(password, salt))
+
+    @staticmethod
+    def _derive(password: str, salt: bytes) -> bytes:
+        return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 600_000)
+
+    def matches(self, password: str) -> bool:
+        return hmac.compare_digest(self.digest, self._derive(password, self.salt))
+
+
+@dataclass(frozen=True)
+class OrganizationalUnit:
+    name: str
+    parent: OrganizationalUnit | None = None
+
+
+@dataclass
+class User:
+    name: str
+    ou: OrganizationalUnit | None
+    password_hash: PasswordHash = field(repr=False)
+    failed_logins: int = 0
+    locked: bool = False
+
+
+@dataclass
+class Group:
+    name: str
+    ou: OrganizationalUnit | None
+    members: set[str] = field(default_factory=set)
+
+
+def _key(name: str) -> str:
+    if not name or name != name.strip():
+        raise ValueError("Directory names must be nonempty and have no surrounding whitespace")
+    return name.casefold()
+
+
+class Domain:
+    def __init__(self, name: str) -> None:
+        _key(name)
+        self.name = name
+        self.users: dict[str, User] = {}
+        self.groups: dict[str, Group] = {}
+        self._ous: dict[tuple[OrganizationalUnit | None, str], OrganizationalUnit] = {}
+
+    @property
+    def organizational_units(self) -> tuple[OrganizationalUnit, ...]:
+        return tuple(self._ous.values())
+
+    def _check_ou(self, ou: OrganizationalUnit | None) -> None:
+        if ou is not None and self._ous.get((ou.parent, _key(ou.name))) is not ou:
+            raise ValueError("Organizational unit does not belong to this domain")
+
+    def add_ou(self, name: str, parent: OrganizationalUnit | None = None) -> OrganizationalUnit:
+        self._check_ou(parent)
+        key = parent, _key(name)
+        if key in self._ous:
+            raise ValueError(f"Organizational unit already exists: {name}")
+        unit = OrganizationalUnit(name, parent)
+        self._ous[key] = unit
+        return unit
+
+    def _account_key(self, name: str, ou: OrganizationalUnit | None) -> str:
+        self._check_ou(ou)
+        key = _key(name)
+        if key in self.users or key in self.groups:
+            raise ValueError(f"Account already exists: {name}")
+        return key
+
+    def add_user(self, name: str, password: str, ou: OrganizationalUnit | None = None) -> User:
+        key = self._account_key(name, ou)
+        user = User(name, ou, PasswordHash.from_password(password))
+        self.users[key] = user
+        return user
+
+    def add_group(self, name: str, ou: OrganizationalUnit | None = None) -> Group:
+        key = self._account_key(name, ou)
+        group = Group(name, ou)
+        self.groups[key] = group
+        return group
