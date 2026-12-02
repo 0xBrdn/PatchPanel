@@ -6,7 +6,9 @@ from types import MappingProxyType
 
 from patchpanel.addresses import normalize_mac
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
+from patchpanel.network.mab import MabSession
 from patchpanel.network.port_security import PortSecurity, ViolationMode
+from patchpanel.network.radius import RadiusServer
 from patchpanel.packets.eapol import EAPOL_ETHERTYPE
 from patchpanel.packets.frame import EthernetFrame
 
@@ -64,6 +66,7 @@ class Switch:
         self._violations: dict[str, int] = {}
         self._blocked_ports: set[str] = set()
         self._dot1x: dict[str, Dot1xState] = {}
+        self._mab: dict[str, MabSession] = {}
         self.on_eapol: Callable[[str, EthernetFrame], None] | None = None
 
     def dot1x_state(self, port_id: str) -> Dot1xState | None:
@@ -76,14 +79,39 @@ class Switch:
             self._dot1x[port_id] = Dot1xState.UNAUTHORIZED
             self._forget_port(port_id)
         elif not enabled:
+            self.disable_mab(port_id)
             self._dot1x.pop(port_id, None)
 
     def set_dot1x_state(self, port_id: str, state: Dot1xState) -> None:
         if self.dot1x_state(port_id) is None:
             raise ValueError(f"802.1X is disabled on {port_id}")
         self._dot1x[port_id] = Dot1xState(state)
+        if (session := self._mab.get(port_id)) and not session.supplicant_present:
+            session.reset()
         if self._dot1x[port_id] is Dot1xState.UNAUTHORIZED:
             self._forget_port(port_id)
+
+    def configure_mab(self, port_id: str, server: RadiusServer, secret: bytes, timeout: float = 30) -> None:
+        if self.dot1x_state(port_id) is None:
+            raise ValueError(f"802.1X is disabled on {port_id}")
+        session = MabSession(server, secret, timeout)
+        self.disable_mab(port_id)
+        self._mab[port_id] = session
+
+    def disable_mab(self, port_id: str) -> None:
+        self._port(port_id)
+        session = self._mab.pop(port_id, None)
+        if session and session.accepted and port_id in self._dot1x:
+            self.set_dot1x_state(port_id, Dot1xState.UNAUTHORIZED)
+
+    def advance_mab(self, now: float) -> None:
+        for port_id, session in self._mab.items():
+            if not self._can_forward(self._port(port_id)):
+                if session.accepted:
+                    self.set_dot1x_state(port_id, Dot1xState.UNAUTHORIZED)
+                session.reset()
+            elif session.expire(now):
+                self._dot1x[port_id] = Dot1xState.AUTHORIZED
 
     @property
     def vlans(self) -> Mapping[int, str]:
@@ -199,6 +227,9 @@ class Switch:
         self._port(port_id)
         if port_id in self._blocked_ports or self.is_err_disabled(port_id):
             return
+        session = self._mab.get(port_id)
+        if session and session.accepted and session.mac != frame.source_mac:
+            return
         if port_id in self._dot1x and (
             self._dot1x[port_id] is Dot1xState.UNAUTHORIZED or frame.ethertype == EAPOL_ETHERTYPE
         ):
@@ -251,10 +282,26 @@ class Switch:
         if vlan_id not in self._vlans or not config.carries(vlan_id):
             return {}
         if ingress_id in self._dot1x:
+            session = self._mab.get(ingress_id)
             if frame.ethertype == EAPOL_ETHERTYPE:
+                if session:
+                    if session.accepted:
+                        self.set_dot1x_state(ingress_id, Dot1xState.UNAUTHORIZED)
+                    session.reset()
+                    session.supplicant_present = True
                 if self.on_eapol is not None:
                     self.on_eapol(ingress_id, frame)
                 return {}
+            if session:
+                mac = frame.source_mac
+                if mac == "00:00:00:00:00:00" or int(mac[:2], 16) & 1:
+                    return {}
+                if session.accepted and session.mac != mac:
+                    self.set_dot1x_state(ingress_id, Dot1xState.UNAUTHORIZED)
+                if self._dot1x[ingress_id] is Dot1xState.UNAUTHORIZED:
+                    session.observe(mac, now)
+                    if session.expire(now):
+                        self._dot1x[ingress_id] = Dot1xState.AUTHORIZED
             if self._dot1x[ingress_id] is Dot1xState.UNAUTHORIZED:
                 return {}
         if not self._learn_source(frame, ingress_id, now, vlan_id):
