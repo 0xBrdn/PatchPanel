@@ -20,17 +20,21 @@ def _attribute(kind: int, value: bytes) -> bytes:
     return bytes((kind, len(value) + 2)) + value
 
 
-def _chap(identifier: int, password: str, challenge: bytes) -> bytes:
+def chap_proof(identifier: int, password: str, challenge: bytes) -> bytes:
     prefix = bytes((identifier,))
     return prefix + hashlib.md5(prefix + password.encode() + challenge).digest()
 
 
 def password_request(identifier: int, secret: bytes, username: str, password: str) -> AccessRequest:
     challenge = secrets.token_bytes(16)
+    return chap_request(identifier, secret, username.encode(), challenge, chap_proof(identifier, password, challenge))
+
+
+def chap_request(identifier: int, secret: bytes, identity: bytes, challenge: bytes, proof: bytes) -> AccessRequest:
     attributes = (
-        _attribute(_USER_NAME, username.encode())
+        _attribute(_USER_NAME, identity)
         + _attribute(_CHAP_CHALLENGE, challenge)
-        + _attribute(_CHAP_PASSWORD, _chap(identifier, password, challenge))
+        + _attribute(_CHAP_PASSWORD, proof)
     )
     return AccessRequest.create(identifier, secret, attributes)
 
@@ -101,7 +105,7 @@ class RadiusServer:
                 proof = attributes[_CHAP_PASSWORD]
                 if password is None or len(proof) != 17:
                     return None
-                expected = _chap(proof[0], password, attributes[_CHAP_CHALLENGE])
+                expected = chap_proof(proof[0], password, attributes[_CHAP_CHALLENGE])
                 if hmac.compare_digest(proof, expected):
                     return _USER_NAME, attributes[_USER_NAME]
             if attributes.keys() == {_SIMULATED_CERTIFICATE_PIN}:

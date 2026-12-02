@@ -2,16 +2,28 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from math import isfinite
+from secrets import randbelow, token_bytes
 from types import MappingProxyType
 
 from patchpanel.addresses import normalize_mac
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.mab import MabSession
 from patchpanel.network.port_security import PortSecurity, ViolationMode
-from patchpanel.network.radius import RadiusServer
-from patchpanel.packets.eapol import EAPOL_ETHERTYPE
+from patchpanel.network.radius import RadiusServer, chap_request
+from patchpanel.packets.eapol import (
+    EAPOL_ETHERTYPE, PAE_GROUP_MAC, EapFailure, EapolStart, EapRequestIdentity, EapRequestMd5,
+    EapResponse, EapSuccess,
+)
 from patchpanel.packets.frame import EthernetFrame
 from patchpanel.packets.radius import AccessAccept, AccessReject, AccessRequest
+
+
+@dataclass(frozen=True)
+class _EapExchange:
+    client: str
+    identifier: int
+    identity: bytes = b""
+    challenge: bytes = b""
 
 
 @dataclass(frozen=True)
@@ -70,6 +82,8 @@ class Switch:
         self._err_disabled: set[str] = set()
         self._violations: dict[str, int] = {}
         self._blocked_ports: set[str] = set()
+        self._authenticator_mac = "02:" + token_bytes(5).hex(":")
+        self._exchanges: dict[str, _EapExchange] = {}
         self._radius = radius
         self.system_auth_control = False
         self._auto_ports: set[str] = set()
@@ -120,6 +134,7 @@ class Switch:
 
     def _sync_authentication(self, port_id: str) -> None:
         if not self.system_auth_control or port_id not in self._auto_ports:
+            self._exchanges.pop(port_id, None)
             self._mab.pop(port_id, None)
             self._session_vlans.pop(port_id, None)
             if self._dot1x.pop(port_id, None) is not None:
@@ -138,6 +153,7 @@ class Switch:
     def set_dot1x_state(self, port_id: str, state: Dot1xState) -> None:
         if self.dot1x_state(port_id) is None:
             raise ValueError(f"802.1X is disabled on {port_id}")
+        self._exchanges.pop(port_id, None)
         self._dot1x[port_id] = Dot1xState(state)
         if (session := self._mab.get(port_id)) and not session.supplicant_present:
             session.reset()
@@ -162,6 +178,37 @@ class Switch:
             and reply.validates(request, secret)
             and self._authorize_vlan(port_id, reply.vlan_id)
         )
+
+    def _receive_eapol(self, port: NetworkInterface, frame: EthernetFrame) -> dict[str, EthernetFrame]:
+        source = port.mac_address or self._authenticator_mac
+        if self._radius is None or frame.destination_mac not in (source, PAE_GROUP_MAC):
+            return {}
+        packet = frame.payload
+        if isinstance(packet, EapolStart):
+            self.set_dot1x_state(port.id, Dot1xState.UNAUTHORIZED)
+            exchange = _EapExchange(frame.source_mac, randbelow(256))
+            self._exchanges[port.id] = exchange
+            reply = EapRequestIdentity(exchange.identifier)
+        elif isinstance(packet, EapResponse):
+            exchange = self._exchanges.get(port.id)
+            if not exchange or (frame.source_mac, packet.identifier) != (exchange.client, exchange.identifier):
+                return {}
+            if not exchange.challenge and packet.eap_type == 1 and 1 <= len(packet.data) <= 253:
+                exchange = _EapExchange(exchange.client, (packet.identifier + 1) % 256, packet.data, token_bytes(16))
+                self._exchanges[port.id] = exchange
+                reply = EapRequestMd5(exchange.identifier, exchange.challenge)
+            else:
+                self.set_dot1x_state(port.id, Dot1xState.UNAUTHORIZED)
+                accepted = False
+                if exchange.challenge and packet.eap_type == 4 and len(packet.data) == 17 and packet.data[0] == 16:
+                    server, secret = self._radius
+                    proof = bytes((packet.identifier,)) + packet.data[1:]
+                    request = chap_request(packet.identifier, secret, exchange.identity, exchange.challenge, proof)
+                    accepted = self.apply_radius_reply(port.id, request, server.authenticate(request), secret)
+                reply = EapSuccess(packet.identifier) if accepted else EapFailure(packet.identifier)
+        else:
+            return {}
+        return {port.id: EthernetFrame(source, frame.source_mac, EAPOL_ETHERTYPE, reply)}
 
     def _advance_mab_session(self, port_id: str, session: MabSession, now: float) -> None:
         if session.expire(now):
@@ -379,7 +426,8 @@ class Switch:
                     session.supplicant_present = True
                 if self.on_eapol is not None:
                     self.on_eapol(ingress_id, frame)
-                return {}
+                    return {}
+                return self._receive_eapol(ingress, frame)
             if session:
                 mac = frame.source_mac
                 if mac == "00:00:00:00:00:00" or int(mac[:2], 16) & 1:
