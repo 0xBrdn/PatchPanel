@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from ipaddress import IPv4Address
 from typing import Literal
 
@@ -29,6 +30,24 @@ class File:
 
 
 @dataclass
+class Service:
+    description: str
+    active: bool = False
+    listeners: tuple[ListeningSocket, ...] = ()
+
+
+@dataclass(frozen=True)
+class JournalEntry:
+    unit: str
+    message: str
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+
+def service_unit(name: str) -> str:
+    return name if name.endswith(".service") else f"{name}.service"
+
+
+@dataclass
 class Directory:
     entries: dict[str, Directory | File] = field(default_factory=dict)
     mode: int = 0o755
@@ -44,6 +63,8 @@ class ShellState:
         self.exchanges: dict[str, Callable[[EthernetFrame], EthernetFrame | None]] = {}
         self.dns_servers: tuple[IPv4Address, ...] = ()
         self.listeners: list[ListeningSocket] = []
+        self.services = {"systemd-journald.service": Service("Journal Service", active=True)}
+        self.journal: list[JournalEntry] = []
         self.root = Directory({
             "etc": Directory({"hostname": File(hostname + "\n")}),
             "home": Directory({user: Directory()} if user != "root" else {}),
