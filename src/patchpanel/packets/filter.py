@@ -5,6 +5,7 @@ from patchpanel.addresses import normalize_mac
 from patchpanel.packets.arp import ArpReply, ArpRequest
 from patchpanel.packets.dhcp import DhcpMessage
 from patchpanel.packets.dns import DnsQuery, DnsResponse
+from patchpanel.packets.eapol import EAPOL_ETHERTYPE
 from patchpanel.packets.frame import EthernetFrame, L3Payload, L4Payload
 
 
@@ -12,6 +13,8 @@ def _protocols(frame: EthernetFrame) -> set[str]:
     names = {"ethernet"}
     if frame.ethertype == 0x0806:
         names.add("arp")
+    elif frame.ethertype == EAPOL_ETHERTYPE:
+        names.add("eapol")
     elif frame.ethertype == 0x0800:
         names.add("ipv4")
         packet = frame.payload
