@@ -1,6 +1,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from ipaddress import IPv4Address
+from typing import Literal
+
+from patchpanel.network.host import HostNic
+
+
+@dataclass(frozen=True)
+class ListeningSocket:
+    protocol: Literal["tcp", "udp"]
+    address: IPv4Address
+    port: int
+    process: str
+    pid: int
+
+    def __post_init__(self) -> None:
+        if self.protocol not in ("tcp", "udp") or not 0 <= self.port <= 65535 or self.pid <= 0:
+            raise ValueError("Invalid listening socket")
 
 
 @dataclass
@@ -21,6 +38,8 @@ class ShellState:
             raise ValueError("User must be a valid home directory name")
         self.user = user
         self.hostname = hostname
+        self.interfaces: dict[str, tuple[HostNic, int]] = {}
+        self.listeners: list[ListeningSocket] = []
         self.root = Directory({
             "etc": Directory({"hostname": File(hostname + "\n")}),
             "home": Directory({user: Directory()} if user != "root" else {}),
@@ -35,6 +54,11 @@ class ShellState:
     @property
     def cwd(self) -> str:
         return self._cwd
+
+    def attach_interface(self, host: HostNic, prefix_length: int) -> None:
+        if not 0 <= prefix_length <= 32:
+            raise ValueError("IPv4 prefix length must be between 0 and 32")
+        self.interfaces[host.interface.id] = (host, prefix_length)
 
     def _resolve(self, path: str) -> tuple[str, Directory | File]:
         if not path:
