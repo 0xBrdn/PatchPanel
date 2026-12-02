@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from ipaddress import IPv4Address
@@ -62,6 +62,7 @@ class ShellState:
         self.user = user
         self.hostname = hostname
         self.interfaces: dict[str, tuple[HostNic, int]] = {}
+        self.visible_peers: list[ShellState] = []
         self.wpa_profiles: dict[str, dict[str, str]] = {}
         self.wpa_connected: set[str] = set()
         self.captures: dict[str, CaptureBuffer] = {}
@@ -84,6 +85,12 @@ class ShellState:
     @property
     def cwd(self) -> str:
         return self._cwd
+
+    def active_listeners(self) -> Iterator[ListeningSocket]:
+        yield from self.listeners
+        for service in self.services.values():
+            if service.active:
+                yield from service.listeners
 
     def attach_interface(
         self, host: HostNic, prefix_length: int, exchange: Callable[[EthernetFrame], EthernetFrame | None] | None = None
