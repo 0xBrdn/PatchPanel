@@ -1,0 +1,70 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+@dataclass
+class File:
+    content: str = ""
+    mode: int = 0o644
+
+
+@dataclass
+class Directory:
+    entries: dict[str, Directory | File] = field(default_factory=dict)
+    mode: int = 0o755
+
+
+class ShellState:
+    def __init__(self, user: str, hostname: str) -> None:
+        if not user or user in (".", "..") or "/" in user or "\x00" in user:
+            raise ValueError("User must be a valid home directory name")
+        self.user = user
+        self.hostname = hostname
+        self.root = Directory({
+            "etc": Directory({"hostname": File(hostname + "\n")}),
+            "home": Directory({user: Directory()} if user != "root" else {}),
+            "root": Directory(mode=0o700),
+            "tmp": Directory(mode=0o1777),
+            "var": Directory({"log": Directory()}),
+        })
+        home = "/root" if user == "root" else f"/home/{user}"
+        self._cwd = home
+        self.env = {"HOME": home, "USER": user, "HOSTNAME": hostname, "PWD": home, "PATH": "/usr/bin:/bin"}
+
+    @property
+    def cwd(self) -> str:
+        return self._cwd
+
+    def _resolve(self, path: str) -> tuple[str, Directory | File]:
+        if not path:
+            raise FileNotFoundError(path)
+        absolute = path if path.startswith("/") else f"{self.cwd}/{path}"
+        names: list[str] = []
+        nodes: list[Directory | File] = [self.root]
+        for name in absolute.split("/")[1:]:
+            parent = nodes[-1]
+            if not isinstance(parent, Directory):
+                raise NotADirectoryError("/" + "/".join(names))
+            if name in ("", "."):
+                continue
+            if name == "..":
+                if names:
+                    names.pop()
+                    nodes.pop()
+                continue
+            if name not in parent.entries:
+                raise FileNotFoundError(path)
+            names.append(name)
+            nodes.append(parent.entries[name])
+        return "/" + "/".join(names), nodes[-1]
+
+    def lookup(self, path: str) -> Directory | File:
+        return self._resolve(path)[1]
+
+    def change_directory(self, path: str) -> None:
+        target, node = self._resolve(path)
+        if not isinstance(node, Directory):
+            raise NotADirectoryError(path)
+        self.env["OLDPWD"] = self.cwd
+        self._cwd = self.env["PWD"] = target
