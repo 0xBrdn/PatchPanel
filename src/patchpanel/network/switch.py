@@ -1,4 +1,4 @@
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from math import isfinite
@@ -7,6 +7,7 @@ from types import MappingProxyType
 from patchpanel.addresses import normalize_mac
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.port_security import PortSecurity, ViolationMode
+from patchpanel.packets.eapol import EAPOL_ETHERTYPE
 from patchpanel.packets.frame import EthernetFrame
 
 
@@ -42,6 +43,11 @@ class StpState(StrEnum):
     BLOCKING = "blocking"
 
 
+class Dot1xState(StrEnum):
+    UNAUTHORIZED = "unauthorized"
+    AUTHORIZED = "authorized"
+
+
 class Switch:
     def __init__(self, device: PhysicalDevice, aging_seconds: float = 300) -> None:
         if not isfinite(aging_seconds) or aging_seconds <= 0:
@@ -57,6 +63,27 @@ class Switch:
         self._err_disabled: set[str] = set()
         self._violations: dict[str, int] = {}
         self._blocked_ports: set[str] = set()
+        self._dot1x: dict[str, Dot1xState] = {}
+        self.on_eapol: Callable[[str, EthernetFrame], None] | None = None
+
+    def dot1x_state(self, port_id: str) -> Dot1xState | None:
+        self._port(port_id)
+        return self._dot1x.get(port_id)
+
+    def set_dot1x_enabled(self, port_id: str, enabled: bool) -> None:
+        self._port(port_id)
+        if enabled and port_id not in self._dot1x:
+            self._dot1x[port_id] = Dot1xState.UNAUTHORIZED
+            self._forget_port(port_id)
+        elif not enabled:
+            self._dot1x.pop(port_id, None)
+
+    def set_dot1x_state(self, port_id: str, state: Dot1xState) -> None:
+        if self.dot1x_state(port_id) is None:
+            raise ValueError(f"802.1X is disabled on {port_id}")
+        self._dot1x[port_id] = Dot1xState(state)
+        if self._dot1x[port_id] is Dot1xState.UNAUTHORIZED:
+            self._forget_port(port_id)
 
     @property
     def vlans(self) -> Mapping[int, str]:
@@ -172,6 +199,10 @@ class Switch:
         self._port(port_id)
         if port_id in self._blocked_ports or self.is_err_disabled(port_id):
             return
+        if port_id in self._dot1x and (
+            self._dot1x[port_id] is Dot1xState.UNAUTHORIZED or frame.ethertype == EAPOL_ETHERTYPE
+        ):
+            return
         config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
         vlan_id = frame.vlan_id or config.untagged_vlan
         if config.trunk and (vlan_id not in self._vlans or not config.carries(vlan_id)):
@@ -219,12 +250,21 @@ class Switch:
         vlan_id = frame.vlan_id or config.untagged_vlan
         if vlan_id not in self._vlans or not config.carries(vlan_id):
             return {}
+        if ingress_id in self._dot1x:
+            if frame.ethertype == EAPOL_ETHERTYPE:
+                if self.on_eapol is not None:
+                    self.on_eapol(ingress_id, frame)
+                return {}
+            if self._dot1x[ingress_id] is Dot1xState.UNAUTHORIZED:
+                return {}
         if not self._learn_source(frame, ingress_id, now, vlan_id):
             return {}
         destination = self._table.get((vlan_id, frame.destination_mac))
         outgoing = {}
         for port in self.device.interfaces:
             if port.id == ingress_id or not self._can_forward(port):
+                continue
+            if self._dot1x.get(port.id) is Dot1xState.UNAUTHORIZED:
                 continue
             if destination is not None and port.id != destination.port_id:
                 continue
