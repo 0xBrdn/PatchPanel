@@ -95,3 +95,30 @@ class Domain:
         group = Group(name, ou)
         self.groups[key] = group
         return group
+
+    def add_member(self, group: str, member: str) -> None:
+        target = self.groups.get(_key(group))
+        if target is None:
+            raise ValueError(f"Unknown group: {group}")
+        key = _key(member)
+        if key not in self.users and key not in self.groups:
+            raise ValueError(f"Unknown directory account: {member}")
+        target.members.add(key)
+
+    def groups_for(self, account: str) -> frozenset[str]:
+        """Return the case-folded names of all containing groups, including nested membership."""
+        key = _key(account)
+        if key not in self.users and key not in self.groups:
+            raise ValueError(f"Unknown directory account: {account}")
+        parents: dict[str, set[str]] = {}
+        for name, group in self.groups.items():
+            for member in group.members:
+                parents.setdefault(member.casefold(), set()).add(name)
+        visited = {key}
+        pending = [key]
+        while pending:
+            for parent in parents.get(pending.pop(), ()):
+                if parent not in visited:
+                    visited.add(parent)
+                    pending.append(parent)
+        return frozenset(visited - {key})
