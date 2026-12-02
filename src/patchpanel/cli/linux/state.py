@@ -62,6 +62,8 @@ class ShellState:
         self.user = user
         self.hostname = hostname
         self.interfaces: dict[str, tuple[HostNic, int]] = {}
+        self.wpa_profiles: dict[str, dict[str, str]] = {}
+        self.wpa_connected: set[str] = set()
         self.captures: dict[str, CaptureBuffer] = {}
         self.exchanges: dict[str, Callable[[EthernetFrame], EthernetFrame | None]] = {}
         self.dns_servers: tuple[IPv4Address, ...] = ()
@@ -69,7 +71,7 @@ class ShellState:
         self.services = {"systemd-journald.service": Service("Journal Service", active=True)}
         self.journal: list[JournalEntry] = []
         self.root = Directory({
-            "etc": Directory({"hostname": File(hostname + "\n")}),
+            "etc": Directory({"hostname": File(hostname + "\n"), "wpa_supplicant.conf": File(mode=0o600)}),
             "home": Directory({user: Directory()} if user != "root" else {}),
             "root": Directory(mode=0o700),
             "tmp": Directory(mode=0o1777),
@@ -88,6 +90,8 @@ class ShellState:
     ) -> None:
         if not 0 <= prefix_length <= 32:
             raise ValueError("IPv4 prefix length must be between 0 and 32")
+        self.wpa_profiles.pop(host.interface.id, None)
+        self.wpa_connected.discard(host.interface.id)
         self.interfaces[host.interface.id] = (host, prefix_length)
         port = PortRef(self.hostname, host.interface.id)
         capture = CaptureBuffer(256)
