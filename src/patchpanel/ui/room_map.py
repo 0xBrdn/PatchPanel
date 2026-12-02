@@ -1,0 +1,70 @@
+from dataclasses import dataclass
+
+import pygame
+
+from patchpanel.core.topology import World
+from patchpanel.core.world import Door, Rack, Room, WallJack
+from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
+
+TILE = 32
+WALL = (78, 89, 101)
+
+
+@dataclass
+class RoomMap:
+    world: World
+    rooms: dict[str, pygame.Rect]
+    doors: dict[str, tuple[int, int]]
+    racks: dict[str, tuple[int, int]]
+    jacks: dict[str, tuple[int, int]]
+
+    def draw(self, screen: pygame.Surface) -> None:
+        screen.fill(BACKGROUND)
+        for room in self.world.rooms:
+            bounds = self.rooms[room.id]
+            for y in range(bounds.top, bounds.bottom):
+                for x in range(bounds.left, bounds.right):
+                    edge = x in (bounds.left, bounds.right - 1) or y in (bounds.top, bounds.bottom - 1)
+                    rect = pygame.Rect(x * TILE, y * TILE, TILE - 1, TILE - 1)
+                    screen.fill(WALL if edge else SURFACE, rect)
+
+        for door in self.world.doors:
+            x, y = self.doors[door.id]
+            rect = pygame.Rect(x * TILE, y * TILE, TILE, TILE)
+            screen.fill(SURFACE, rect)
+            cx, cy = rect.center
+            if door.locked:
+                pygame.draw.rect(screen, WARNING, (cx - 5, cy - 9, 10, 12), 2, 4)
+                pygame.draw.rect(screen, WARNING, (cx - 8, cy - 2, 16, 11), border_radius=2)
+            else:
+                pygame.draw.lines(screen, ACCENT, False, [(cx - 8, cy), (cx - 2, cy + 6), (cx + 9, cy - 6)], 3)
+
+        for rack in self.world.racks:
+            x, y = self.racks[rack.id]
+            frame = pygame.Rect(x * TILE + 3, y * TILE + 1, TILE - 6, TILE - 2)
+            pygame.draw.rect(screen, BACKGROUND, frame)
+            pygame.draw.rect(screen, TEXT, frame, 2)
+            for offset in (7, 14, 21):
+                screen.fill(WALL, (frame.left + 4, frame.top + offset, frame.width - 8, 3))
+
+        for jack in self.world.wall_jacks:
+            x, y = self.jacks[jack.id]
+            plate = pygame.Rect(x * TILE + 7, y * TILE + 7, 18, 18)
+            screen.fill(TEXT, plate)
+            screen.fill(BACKGROUND, plate.inflate(-6, -8))
+
+
+def example_map() -> RoomMap:
+    world = World(
+        rooms=[Room("office", "Office"), Room("closet", "Network closet")],
+        doors=[Door("closet-door", "office", "closet", locked=True)],
+        racks=[Rack("rack", "closet")],
+        wall_jacks=[WallJack("jack", "office")],
+    )
+    return RoomMap(
+        world,
+        rooms={"office": pygame.Rect(2, 4, 16, 12), "closet": pygame.Rect(17, 4, 11, 12)},
+        doors={"closet-door": (17, 10)},
+        racks={"rack": (24, 7)},
+        jacks={"jack": (8, 4)},
+    )

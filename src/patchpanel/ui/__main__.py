@@ -2,14 +2,16 @@ from collections.abc import Callable
 
 import pygame
 
-from patchpanel.ui.theme import BACKGROUND
+from patchpanel.ui.room_map import RoomMap, example_map
 
 WINDOW_SIZE = (960, 640)
 TICKS_PER_SECOND = 60
 MAX_FRAME_MS = 250
 
 
-def run(update: Callable[[float], None] | None = None) -> None:
+def run(update: Callable[[float], None] | None = None, *, room_map: RoomMap | None = None) -> None:
+    if room_map is None:
+        room_map = example_map()
     pygame.display.init()
     try:
         screen = pygame.display.set_mode(WINDOW_SIZE)
@@ -28,7 +30,7 @@ def run(update: Callable[[float], None] | None = None) -> None:
                     update(1 / TICKS_PER_SECOND)
                 tick_credit -= 1000
 
-            screen.fill(BACKGROUND)
+            room_map.draw(screen)
             pygame.display.flip()
     finally:
         pygame.display.quit()
