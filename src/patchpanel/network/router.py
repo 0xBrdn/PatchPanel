@@ -5,8 +5,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from types import MappingProxyType
+from typing import Literal
 
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
+from patchpanel.network.acl import AclAction, IPv4Acl
 from patchpanel.packets.frame import EthernetFrame, L3Payload
 
 
@@ -29,6 +31,7 @@ class Router:
         self._addresses: dict[str, IPv4Interface] = {}
         self._subinterfaces: dict[str, Subinterface] = {}
         self._port_vrfs: dict[str, str] = {}
+        self._interface_acls: dict[tuple[str, Literal["in", "out"]], IPv4Acl] = {}
         self._static_routes: dict[str | None, dict[IPv4Network, IPv4Address]] = {None: {}}
         self.ospf_area: IPv4Address | None = None
         self._ospf_links: set[tuple[str, Router, str]] = set()
@@ -131,15 +134,31 @@ class Router:
                 return learned[network]
         return None
 
+    def bind_acl(self, port_id: str, direction: Literal["in", "out"], acl: IPv4Acl | None) -> None:
+        if port_id not in self._subinterfaces:
+            self._physical_port(port_id)
+        if direction not in ("in", "out"):
+            raise ValueError("ACL direction must be 'in' or 'out'")
+        if acl is None:
+            self._interface_acls.pop((port_id, direction), None)
+        else:
+            self._interface_acls[port_id, direction] = acl
+
+    def _permits(self, port_id: str, direction: Literal["in", "out"], packet: L3Payload) -> bool:
+        acl = self._interface_acls.get((port_id, direction))
+        return acl is None or acl.evaluate(packet) is AclAction.PERMIT
+
     def forward(self, packet: L3Payload, ingress_id: str | None = None) -> tuple[Route, L3Payload] | None:
         vrf = self.interface_vrf(ingress_id) if ingress_id is not None else None
+        if ingress_id is not None and not self._permits(ingress_id, "in", packet):
+            return None
         if packet.ttl <= 1 or any(
             packet.destination_ip == address.ip and self._port_vrfs.get(port) == vrf
             for port, address in self._addresses.items()
         ):
             return None
         route = self.lookup(packet.destination_ip, vrf=vrf)
-        if route is None:
+        if route is None or not self._permits(route.port_id, "out", packet):
             return None
         return route, replace(packet, ttl=packet.ttl - 1)
 
