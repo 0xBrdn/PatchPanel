@@ -1,6 +1,11 @@
+from dataclasses import dataclass, field
 from ipaddress import IPv4Address
 
 from patchpanel.core.world import NetworkInterface
+from patchpanel.network.radius import chap_proof
+from patchpanel.packets.eapol import (
+    EAPOL_ETHERTYPE, PAE_GROUP_MAC, EapolStart, EapRequestIdentity, EapRequestMd5, EapResponse,
+)
 from patchpanel.packets.arp import ArpReply, ArpRequest
 from patchpanel.packets.dhcp import DhcpAck, DhcpDiscover, DhcpOffer, DhcpRequest
 from patchpanel.packets.frame import EthernetFrame, L3Payload, L4Payload, UdpDatagram
@@ -12,10 +17,20 @@ _BROADCAST_IP = IPv4Address("255.255.255.255")
 _UNSPECIFIED = IPv4Address("0.0.0.0")
 
 
+@dataclass(frozen=True)
+class SupplicantConfig:
+    username: str
+    password: str = field(repr=False)
+
+
 class HostNic:
-    def __init__(self, interface: NetworkInterface, address: IPv4Address | None = None) -> None:
+    def __init__(
+        self, interface: NetworkInterface, address: IPv4Address | None = None, *,
+        supplicant: SupplicantConfig | None = None,
+    ) -> None:
         if interface.mac_address is None:
             raise ValueError("A host interface needs a MAC address")
+        self.supplicant = supplicant
         self.interface = interface
         self.mac = interface.mac_address
         self.address = address
@@ -23,6 +38,24 @@ class HostNic:
         self.lease: DhcpAck | None = None
         self._transaction: int | None = None
         self._offer: DhcpOffer | None = None
+
+    def start_dot1x(self) -> EthernetFrame | None:
+        if self.supplicant is None or not self.interface.admin_up or not self.interface.link_up:
+            return None
+        return EthernetFrame(self.mac, PAE_GROUP_MAC, EAPOL_ETHERTYPE, EapolStart())
+
+    def _receive_eapol(self, frame: EthernetFrame) -> EthernetFrame | None:
+        if self.supplicant is None or frame.destination_mac not in (self.mac, PAE_GROUP_MAC):
+            return None
+        packet = frame.payload
+        if isinstance(packet, EapRequestIdentity):
+            response = EapResponse(packet.identifier, data=self.supplicant.username.encode())
+        elif isinstance(packet, EapRequestMd5):
+            proof = chap_proof(packet.identifier, self.supplicant.password, packet.challenge)
+            response = EapResponse(packet.identifier, packet.eap_type, bytes((16,)) + proof[1:])
+        else:
+            return None
+        return EthernetFrame(self.mac, frame.source_mac, EAPOL_ETHERTYPE, response)
 
     def start_dhcp(self, transaction_id: int) -> EthernetFrame | None:
         if not self.interface.admin_up or not self.interface.link_up:
@@ -67,6 +100,8 @@ class HostNic:
     def receive(self, frame: EthernetFrame) -> EthernetFrame | None:
         if not self.interface.admin_up or not self.interface.link_up:
             return None
+        if frame.ethertype == EAPOL_ETHERTYPE:
+            return self._receive_eapol(frame)
         if frame.destination_mac not in (self.mac, _BROADCAST_MAC):
             return None
         packet = frame.payload
