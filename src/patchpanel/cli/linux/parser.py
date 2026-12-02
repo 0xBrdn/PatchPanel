@@ -70,10 +70,11 @@ class LinuxShell:
             from patchpanel.cli.linux.network import ip, ss
             from patchpanel.cli.linux.services import journalctl, systemctl
             from patchpanel.cli.linux.tcpdump import tcpdump
+            from patchpanel.cli.linux.wpa import wpa_cli
 
             commands = {**COMMANDS, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
                         "dig": dig, "nslookup": nslookup, "systemctl": systemctl, "journalctl": journalctl,
-                        "tcpdump": tcpdump}
+                        "tcpdump": tcpdump, "wpa_cli": wpa_cli}
         self.state = state
         self.commands = dict(commands)
         self.last_exit_code = 0
