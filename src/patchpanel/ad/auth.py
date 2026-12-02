@@ -1,0 +1,68 @@
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from enum import StrEnum
+from math import isfinite
+from secrets import token_urlsafe
+from time import monotonic
+
+from patchpanel.ad.domain import Domain, User
+
+
+class AuthMethod(StrEnum):
+    NTLM = "NTLM"
+    KERBEROS = "Kerberos"
+
+
+@dataclass(frozen=True)
+class AuthTicket:
+    domain: str
+    username: str
+    method: AuthMethod
+    expires_at: float
+    token: str = field(repr=False)
+
+
+class AuthenticationService:
+    def __init__(
+        self, domain: Domain, *, lockout_threshold: int = 3, ticket_lifetime: float = 3600,
+        clock: Callable[[], float] = monotonic,
+    ) -> None:
+        if type(lockout_threshold) is not int or lockout_threshold < 1:
+            raise ValueError("Lockout threshold must be a positive integer")
+        if not isfinite(ticket_lifetime) or ticket_lifetime <= 0:
+            raise ValueError("Ticket lifetime must be finite and positive")
+        self.domain = domain
+        self.lockout_threshold = lockout_threshold
+        self.ticket_lifetime = ticket_lifetime
+        self._clock = clock
+        self._tickets: dict[str, tuple[AuthTicket, User]] = {}
+
+    def authenticate(
+        self, username: str, password: str, method: AuthMethod = AuthMethod.KERBEROS
+    ) -> AuthTicket | None:
+        method = AuthMethod(method)
+        user = self.domain.users.get(username.casefold())
+        if user is None or user.locked:
+            return None
+        if not user.password_hash.matches(password):
+            user.failed_logins += 1
+            if user.failed_logins >= self.lockout_threshold:
+                user.locked = True
+                self._tickets = {token: entry for token, entry in self._tickets.items() if entry[1] is not user}
+            return None
+        user.failed_logins = 0
+        now = self._clock()
+        self._tickets = {token: entry for token, entry in self._tickets.items() if entry[0].expires_at > now}
+        ticket = AuthTicket(self.domain.name, user.name, method, now + self.ticket_lifetime, token_urlsafe(32))
+        self._tickets[ticket.token] = ticket, user
+        return ticket
+
+    def validate(self, token: str) -> User | None:
+        entry = self._tickets.get(token)
+        if entry is None:
+            return None
+        ticket, user = entry
+        if ticket.expires_at <= self._clock() or user.locked or self.domain.users.get(ticket.username.casefold()) is not user:
+            del self._tickets[token]
+            return None
+        return user
