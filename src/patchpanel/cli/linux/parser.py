@@ -63,7 +63,11 @@ type Handler = Callable[[ShellState, Command, str], CommandResult]
 
 
 class LinuxShell:
-    def __init__(self, state: ShellState, commands: Mapping[str, Handler]) -> None:
+    def __init__(self, state: ShellState, commands: Mapping[str, Handler] | None = None) -> None:
+        if commands is None:
+            from patchpanel.cli.linux.filesystem import COMMANDS
+
+            commands = COMMANDS
         self.state = state
         self.commands = dict(commands)
         self.last_exit_code = 0
