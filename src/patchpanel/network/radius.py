@@ -4,7 +4,7 @@ import secrets
 from collections.abc import Iterable, Mapping
 
 from patchpanel.addresses import normalize_mac
-from patchpanel.packets.radius import AccessAccept, AccessReject, AccessRequest
+from patchpanel.packets.radius import AccessAccept, AccessReject, AccessRequest, vlan_attributes
 
 
 _USER_NAME = 1
@@ -53,6 +53,9 @@ class RadiusServer:
         users: Mapping[str, str] | None = None,
         client_certificates: Iterable[bytes] = (),
         mac_whitelist: Iterable[str] = (),
+        user_vlans: Mapping[str, int] | None = None,
+        certificate_vlans: Mapping[bytes, int] | None = None,
+        mac_vlans: Mapping[str, int] | None = None,
     ) -> None:
         if not secret:
             raise ValueError("Shared secret must contain at least one byte")
@@ -61,23 +64,35 @@ class RadiusServer:
         self._pins = {hashlib.sha256(cert).digest() for cert in client_certificates if cert}
         self._macs = {normalize_mac(mac) for mac in mac_whitelist}
 
+        self._vlans = {
+            **{(_USER_NAME, name.encode()): vlan for name, vlan in (user_vlans or {}).items()},
+            **{(_SIMULATED_CERTIFICATE_PIN, hashlib.sha256(cert).digest()): vlan
+               for cert, vlan in (certificate_vlans or {}).items()},
+            **{(_CALLING_STATION_ID, normalize_mac(mac).encode()): vlan
+               for mac, vlan in (mac_vlans or {}).items()},
+        }
+        for vlan in self._vlans.values():
+            vlan_attributes(vlan)
+
     def authenticate(self, request: AccessRequest) -> AccessAccept | AccessReject | None:
         try:
             if not request.validates(self._secret):
                 return None
         except ValueError:
             return None
-        reply = AccessAccept if self._authorized(request.attributes) else AccessReject
-        return reply.create(request, self._secret)
+        identity = self._authenticated_identity(request.attributes)
+        if identity is None:
+            return AccessReject.create(request, self._secret)
+        return AccessAccept.create(request, self._secret, self._vlans.get(identity))
 
-    def _authorized(self, data: bytes) -> bool:
+    def _authenticated_identity(self, data: bytes) -> tuple[int, bytes] | None:
         attributes: dict[int, bytes] = {}
         while data:
             if len(data) < 2:
-                return False
+                return None
             kind, length = data[:2]
             if not 3 <= length <= len(data) or kind in attributes:
-                return False
+                return None
             attributes[kind], data = data[2:length], data[length:]
 
         try:
@@ -85,13 +100,18 @@ class RadiusServer:
                 password = self._users.get(attributes[_USER_NAME].decode())
                 proof = attributes[_CHAP_PASSWORD]
                 if password is None or len(proof) != 17:
-                    return False
+                    return None
                 expected = _chap(proof[0], password, attributes[_CHAP_CHALLENGE])
-                return hmac.compare_digest(proof, expected)
+                if hmac.compare_digest(proof, expected):
+                    return _USER_NAME, attributes[_USER_NAME]
             if attributes.keys() == {_SIMULATED_CERTIFICATE_PIN}:
-                return attributes[_SIMULATED_CERTIFICATE_PIN] in self._pins
+                pin = attributes[_SIMULATED_CERTIFICATE_PIN]
+                if pin in self._pins:
+                    return _SIMULATED_CERTIFICATE_PIN, pin
             if attributes.keys() == {_CALLING_STATION_ID}:
-                return normalize_mac(attributes[_CALLING_STATION_ID].decode()) in self._macs
+                mac = normalize_mac(attributes[_CALLING_STATION_ID].decode())
+                if mac in self._macs:
+                    return _CALLING_STATION_ID, mac.encode()
         except ValueError:
-            return False
-        return False
+            return None
+        return None
