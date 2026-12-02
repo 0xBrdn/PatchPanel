@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from ipaddress import IPv4Address
 from typing import ClassVar
 
 
@@ -22,3 +23,11 @@ class IcmpEchoRequest(_IcmpEcho):
 @dataclass(frozen=True)
 class IcmpEchoReply(_IcmpEcho):
     type: ClassVar[int] = 0
+
+
+@dataclass(frozen=True)
+class IcmpTimeExceeded:
+    type: ClassVar[int] = 11
+    code: ClassVar[int] = 0
+    destination: IPv4Address
+    echo: IcmpEchoRequest
