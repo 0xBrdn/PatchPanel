@@ -5,6 +5,8 @@ import hmac
 import secrets
 from dataclasses import dataclass, field
 
+from patchpanel.ad.policy import PasswordPolicy, WorkstationPolicy
+
 
 @dataclass(frozen=True)
 class PasswordHash:
@@ -53,9 +55,11 @@ def _key(name: str) -> str:
 
 
 class Domain:
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str, *, password_policy: PasswordPolicy = PasswordPolicy()) -> None:
         _key(name)
         self.name = name
+        self.password_policy = password_policy
+        self._policies: dict[OrganizationalUnit | None, WorkstationPolicy] = {}
         self.users: dict[str, User] = {}
         self.groups: dict[str, Group] = {}
         self._ous: dict[tuple[OrganizationalUnit | None, str], OrganizationalUnit] = {}
@@ -86,9 +90,42 @@ class Domain:
 
     def add_user(self, name: str, password: str, ou: OrganizationalUnit | None = None) -> User:
         key = self._account_key(name, ou)
+        self.password_policy.validate(password)
         user = User(name, ou, PasswordHash.from_password(password))
         self.users[key] = user
         return user
+
+    def set_password(self, account: str, password: str) -> None:
+        user = self.users.get(_key(account))
+        if user is None:
+            raise ValueError(f"Unknown user: {account}")
+        self.password_policy.validate(password)
+        user.password_hash = PasswordHash.from_password(password)
+
+    def set_workstation_policy(self, ou: OrganizationalUnit | None, policy: WorkstationPolicy | None) -> None:
+        self._check_ou(ou)
+        if policy is None:
+            self._policies.pop(ou, None)
+        else:
+            self._policies[ou] = policy
+
+    def workstation_policy(self, ou: OrganizationalUnit | None) -> WorkstationPolicy:
+        self._check_ou(ou)
+        layers = []
+        while ou is not None:
+            if ou in self._policies:
+                layers.append(self._policies[ou])
+            ou = ou.parent
+        effective = self._policies.get(None, WorkstationPolicy())
+        for layer in reversed(layers):
+            effective = effective.overlay(layer)
+        return effective
+
+    def permits_local_admin(self, user: User, workstation_ou: OrganizationalUnit | None, *, local_admin: bool) -> bool:
+        if not local_admin or user.locked or self.users.get(user.name.casefold()) is not user:
+            return False
+        groups = self.workstation_policy(workstation_ou).local_admin_groups
+        return groups is None or not groups.isdisjoint(self.groups_for(user.name))
 
     def add_group(self, name: str, ou: OrganizationalUnit | None = None) -> Group:
         key = self._account_key(name, ou)
