@@ -9,6 +9,7 @@ from time import monotonic
 from types import MappingProxyType
 
 from patchpanel.core.world import PhysicalDevice
+from patchpanel.network.acl import AclAction, IPv4Acl
 from patchpanel.network.router import Route, Router
 from patchpanel.packets.frame import L3Payload, L4Payload, TcpFlag, TcpSegment
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest
@@ -46,6 +47,21 @@ class Connection:
     seen_reply: bool = False
 
 
+@dataclass(frozen=True)
+class FirewallAlert:
+    timestamp: float
+    ingress: str
+    egress: str
+    source_zone: Zone | None
+    destination_zone: Zone | None
+    source_ip: IPv4Address
+    destination_ip: IPv4Address
+    protocol: int
+    source_port: int | None
+    destination_port: int | None
+    reason: str
+
+
 class Firewall(Router):
     def __init__(self, device: PhysicalDevice, idle_timeout: float = 300) -> None:
         super().__init__(device)
@@ -54,6 +70,24 @@ class Firewall(Router):
         self.idle_timeout = idle_timeout
         self._zones: dict[str, Zone] = {}
         self._connections: dict[Flow, Connection] = {}
+        self._policies: dict[tuple[Zone, Zone], IPv4Acl] = {}
+        self._alerts: list[FirewallAlert] = []
+
+    @property
+    def alerts(self) -> tuple[FirewallAlert, ...]:
+        return tuple(self._alerts)
+
+    def set_policy(self, source: Zone, destination: Zone, acl: IPv4Acl | None) -> None:
+        pair = Zone(source), Zone(destination)
+        if self._policies.get(pair) == acl:
+            return
+        if acl is None:
+            self._policies.pop(pair)
+        else:
+            self._policies[pair] = acl
+        for flow in tuple(self._connections):
+            if (flow.source.zone, flow.destination.zone) == pair:
+                del self._connections[flow]
 
     @property
     def zones(self) -> Mapping[str, Zone]:
@@ -89,7 +123,23 @@ class Firewall(Router):
         forwarded = super().forward(packet, ingress_id)
         if forwarded is not None and ingress_id is not None:
             route, _ = forwarded
-            self.track(packet, ingress_id, route.port_id, monotonic() if now is None else now)
+            timestamp = monotonic() if now is None else now
+            entry = self.lookup_connection(packet, ingress_id, route.port_id, timestamp)
+            source = self._zones.get(ingress_id)
+            destination = self._zones.get(route.port_id)
+            if entry is None:
+                policy = self._policies.get((source, destination))
+                if policy is None or policy.evaluate(packet) is AclAction.DENY:
+                    transport = packet.payload
+                    self._alerts.append(FirewallAlert(
+                        timestamp, ingress_id, route.port_id, source, destination,
+                        packet.source_ip, packet.destination_ip, packet.protocol,
+                        transport.source_port if isinstance(transport, L4Payload) else None,
+                        transport.destination_port if isinstance(transport, L4Payload) else None,
+                        "No zone policy" if policy is None else "Denied by zone policy",
+                    ))
+                    return None
+            self.track(packet, ingress_id, route.port_id, timestamp)
         return forwarded
 
     def _flow(self, packet: L3Payload, ingress: str, egress: str) -> Flow | None:
