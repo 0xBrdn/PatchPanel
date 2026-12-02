@@ -6,7 +6,9 @@ from datetime import UTC, datetime
 from ipaddress import IPv4Address
 from typing import Literal
 
+from patchpanel.core.events import PortRef
 from patchpanel.network.host import HostNic
+from patchpanel.packets.capture import CaptureBuffer
 from patchpanel.packets.frame import EthernetFrame
 
 
@@ -60,6 +62,7 @@ class ShellState:
         self.user = user
         self.hostname = hostname
         self.interfaces: dict[str, tuple[HostNic, int]] = {}
+        self.captures: dict[str, CaptureBuffer] = {}
         self.exchanges: dict[str, Callable[[EthernetFrame], EthernetFrame | None]] = {}
         self.dns_servers: tuple[IPv4Address, ...] = ()
         self.listeners: list[ListeningSocket] = []
@@ -86,10 +89,21 @@ class ShellState:
         if not 0 <= prefix_length <= 32:
             raise ValueError("IPv4 prefix length must be between 0 and 32")
         self.interfaces[host.interface.id] = (host, prefix_length)
+        port = PortRef(self.hostname, host.interface.id)
+        capture = CaptureBuffer(256)
+        capture.attach(port)
+        self.captures[host.interface.id] = capture
         if exchange is None:
             self.exchanges.pop(host.interface.id, None)
         else:
-            self.exchanges[host.interface.id] = exchange
+            def captured_exchange(frame: EthernetFrame) -> EthernetFrame | None:
+                capture.record(port, frame)
+                reply = exchange(frame)
+                if reply is not None:
+                    capture.record(port, reply)
+                return reply
+
+            self.exchanges[host.interface.id] = captured_exchange
 
     def _resolve(self, path: str) -> tuple[str, Directory | File]:
         if not path:
