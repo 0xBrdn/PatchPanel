@@ -1,3 +1,4 @@
+from patchpanel.cli.ios.port_security import security_config_lines
 from patchpanel.network.switch import Switch
 
 
@@ -68,6 +69,7 @@ def running_config(switch: Switch, hostname: str) -> str:
             allowed = ",".join(str(vlan) for vlan in sorted(config.trunk_allowed))
             lines.append(f" switchport trunk allowed vlan {allowed or 'none'}")
         lines.append(" switchport mode trunk" if config.trunk else " switchport mode access")
+        lines.extend(security_config_lines(switch.port_security(port.id)))
         if not port.admin_up:
             lines.append(" shutdown")
     lines.append("end")
