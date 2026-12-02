@@ -36,6 +36,16 @@ class EapRequestMd5(_EapPacket):
 
 
 @dataclass(frozen=True)
+class EapDirectoryChallenge(_EapPacket):
+    """Simulator-specific directory challenge using the account's password salt."""
+
+    code: ClassVar[int] = 1
+    eap_type: ClassVar[int] = 255
+    challenge: bytes
+    salt: bytes
+
+
+@dataclass(frozen=True)
 class EapResponse(_EapPacket):
     code: ClassVar[int] = 2
     eap_type: int = 1
@@ -57,4 +67,4 @@ class EapFailure(_EapPacket):
     code: ClassVar[int] = 4
 
 
-type EapolPayload = EapolStart | EapRequestIdentity | EapRequestMd5 | EapResponse | EapSuccess | EapFailure
+type EapolPayload = EapolStart | EapRequestIdentity | EapRequestMd5 | EapDirectoryChallenge | EapResponse | EapSuccess | EapFailure

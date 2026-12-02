@@ -9,10 +9,10 @@ from patchpanel.addresses import normalize_mac
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.mab import MabSession
 from patchpanel.network.port_security import PortSecurity, ViolationMode
-from patchpanel.network.radius import RadiusServer, chap_request
+from patchpanel.network.radius import RadiusServer
 from patchpanel.network.router import Router
 from patchpanel.packets.eapol import (
-    EAPOL_ETHERTYPE, PAE_GROUP_MAC, EapFailure, EapolStart, EapRequestIdentity, EapRequestMd5,
+    EAPOL_ETHERTYPE, PAE_GROUP_MAC, EapFailure, EapolStart, EapRequestIdentity,
     EapResponse, EapSuccess,
 )
 from patchpanel.packets.frame import EthernetFrame
@@ -198,15 +198,15 @@ class Switch:
             if not exchange.challenge and packet.eap_type == 1 and 1 <= len(packet.data) <= 253:
                 exchange = _EapExchange(exchange.client, (packet.identifier + 1) % 256, packet.data, token_bytes(16))
                 self._exchanges[port.id] = exchange
-                reply = EapRequestMd5(exchange.identifier, exchange.challenge)
+                reply = self._radius[0].eap_challenge(exchange.identifier, exchange.identity, exchange.challenge)
             else:
                 self.set_dot1x_state(port.id, Dot1xState.UNAUTHORIZED)
                 accepted = False
-                if exchange.challenge and packet.eap_type == 4 and len(packet.data) == 17 and packet.data[0] == 16:
+                if exchange.challenge:
                     server, secret = self._radius
-                    proof = bytes((packet.identifier,)) + packet.data[1:]
-                    request = chap_request(packet.identifier, secret, exchange.identity, exchange.challenge, proof)
-                    accepted = self.apply_radius_reply(port.id, request, server.authenticate(request), secret)
+                    request = server.eap_request(secret, exchange.identity, exchange.challenge, packet)
+                    if request is not None:
+                        accepted = self.apply_radius_reply(port.id, request, server.authenticate(request), secret)
                 reply = EapSuccess(packet.identifier) if accepted else EapFailure(packet.identifier)
         else:
             return {}

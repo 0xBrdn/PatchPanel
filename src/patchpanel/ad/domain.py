@@ -23,6 +23,13 @@ class PasswordHash:
     def _derive(password: str, salt: bytes) -> bytes:
         return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 600_000)
 
+    @classmethod
+    def challenge_response(cls, password: str, salt: bytes, challenge: bytes) -> bytes:
+        return hmac.digest(cls._derive(password, salt), challenge, "sha256")
+
+    def matches_response(self, challenge: bytes, response: bytes) -> bool:
+        return hmac.compare_digest(hmac.digest(self.digest, challenge, "sha256"), response)
+
     def matches(self, password: str) -> bool:
         return hmac.compare_digest(self.digest, self._derive(password, self.salt))
 
