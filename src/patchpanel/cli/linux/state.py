@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address
 from typing import Literal
 
 from patchpanel.network.host import HostNic
+from patchpanel.packets.frame import EthernetFrame
 
 
 @dataclass(frozen=True)
@@ -39,6 +41,8 @@ class ShellState:
         self.user = user
         self.hostname = hostname
         self.interfaces: dict[str, tuple[HostNic, int]] = {}
+        self.exchanges: dict[str, Callable[[EthernetFrame], EthernetFrame | None]] = {}
+        self.dns_servers: tuple[IPv4Address, ...] = ()
         self.listeners: list[ListeningSocket] = []
         self.root = Directory({
             "etc": Directory({"hostname": File(hostname + "\n")}),
@@ -55,10 +59,16 @@ class ShellState:
     def cwd(self) -> str:
         return self._cwd
 
-    def attach_interface(self, host: HostNic, prefix_length: int) -> None:
+    def attach_interface(
+        self, host: HostNic, prefix_length: int, exchange: Callable[[EthernetFrame], EthernetFrame | None] | None = None
+    ) -> None:
         if not 0 <= prefix_length <= 32:
             raise ValueError("IPv4 prefix length must be between 0 and 32")
         self.interfaces[host.interface.id] = (host, prefix_length)
+        if exchange is None:
+            self.exchanges.pop(host.interface.id, None)
+        else:
+            self.exchanges[host.interface.id] = exchange
 
     def _resolve(self, path: str) -> tuple[str, Directory | File]:
         if not path:

@@ -8,7 +8,7 @@ from patchpanel.packets.arp import ArpReply, ArpRequest
 from patchpanel.packets.dhcp import DhcpMessage
 from patchpanel.packets.dns import DnsQuery, DnsResponse
 from patchpanel.packets.eapol import EapolPayload
-from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest
+from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest, IcmpTimeExceeded
 from patchpanel.packets.radius import RadiusPacket
 
 
@@ -62,7 +62,7 @@ class L3Payload:
     source_ip: IPv4Address
     destination_ip: IPv4Address
     protocol: int
-    payload: L4Payload | IcmpEchoRequest | IcmpEchoReply | bytes
+    payload: L4Payload | IcmpEchoRequest | IcmpEchoReply | IcmpTimeExceeded | bytes
     ttl: int = 64
 
     def __post_init__(self) -> None:

@@ -65,10 +65,12 @@ type Handler = Callable[[ShellState, Command, str], CommandResult]
 class LinuxShell:
     def __init__(self, state: ShellState, commands: Mapping[str, Handler] | None = None) -> None:
         if commands is None:
+            from patchpanel.cli.linux.diagnostics import dig, nslookup, ping, traceroute
             from patchpanel.cli.linux.filesystem import COMMANDS
             from patchpanel.cli.linux.network import ip, ss
 
-            commands = {**COMMANDS, "ip": ip, "ss": ss}
+            commands = {**COMMANDS, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
+                        "dig": dig, "nslookup": nslookup}
         self.state = state
         self.commands = dict(commands)
         self.last_exit_code = 0
