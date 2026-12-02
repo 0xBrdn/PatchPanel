@@ -67,7 +67,7 @@ class LinuxShell:
         if commands is None:
             from patchpanel.cli.linux.diagnostics import dig, nslookup, ping, traceroute
             from patchpanel.cli.linux.filesystem import COMMANDS
-            from patchpanel.cli.linux.network import ip, ss
+            from patchpanel.cli.linux.network import ip, macchanger, ss
             from patchpanel.cli.linux.netscan import netscan
             from patchpanel.cli.linux.services import journalctl, systemctl
             from patchpanel.cli.linux.tcpdump import tcpdump
@@ -75,7 +75,8 @@ class LinuxShell:
 
             commands = {**COMMANDS, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
                         "dig": dig, "nslookup": nslookup, "systemctl": systemctl, "journalctl": journalctl,
-                        "tcpdump": tcpdump, "wpa_cli": wpa_cli, "netscan": netscan, "nmap": netscan}
+                        "tcpdump": tcpdump, "wpa_cli": wpa_cli, "netscan": netscan, "nmap": netscan,
+                        "macchanger": macchanger}
         self.state = state
         self.commands = dict(commands)
         self.last_exit_code = 0

@@ -15,6 +15,9 @@ def test_ip_reads_live_interface_route_and_neighbor_state() -> None:
     gateway = IPv4Address("192.0.2.1")
     host = HostNic(nic, address)
     state.attach_interface(host, 24)
+    for option in ("-s", "--show"):
+        assert shell.execute(f"macchanger {option} eth0").stdout == f"Current MAC: {host.mac}\n"
+    assert shell.execute("macchanger --show missing").exit_code == 1
     host.lease = DhcpAck(1, host.mac, gateway, address, 600, gateway)
     host.arp_cache[gateway] = "02:00:00:00:00:02"
     assert "inet 192.0.2.7/24" in shell.execute("ip a").stdout

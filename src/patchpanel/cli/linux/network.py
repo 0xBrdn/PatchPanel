@@ -4,6 +4,16 @@ from patchpanel.cli.linux.parser import Command, CommandResult
 from patchpanel.cli.linux.state import ShellState
 
 
+def macchanger(state: ShellState, command: Command, stdin: str) -> CommandResult:
+    if len(command.args) != 2 or command.args[0] not in ("-s", "--show"):
+        return CommandResult(stderr="macchanger: expected --show interface\n", exit_code=1)
+    name = command.args[1]
+    if name not in state.interfaces:
+        return CommandResult(stderr=f"macchanger: unknown interface: {name}\n", exit_code=1)
+    host, _ = state.interfaces[name]
+    return CommandResult(f"Current MAC: {host.mac}\n")
+
+
 def ip(state: ShellState, command: Command, stdin: str) -> CommandResult:
     lines = []
     if command.args in (("a",), ("addr",), ("address",)):
