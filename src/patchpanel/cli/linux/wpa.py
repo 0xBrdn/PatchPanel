@@ -5,7 +5,7 @@ from collections.abc import Callable
 from patchpanel.cli.linux.parser import Command, CommandResult
 from patchpanel.cli.linux.state import File, ShellState
 from patchpanel.network.host import HostNic, SupplicantConfig
-from patchpanel.packets.eapol import EAPOL_ETHERTYPE, EapRequestIdentity, EapRequestMd5, EapSuccess
+from patchpanel.packets.eapol import EAPOL_ETHERTYPE, EapDirectoryChallenge, EapRequestIdentity, EapRequestMd5, EapSuccess
 from patchpanel.packets.frame import EthernetFrame
 
 
@@ -44,11 +44,11 @@ def _read_profile(content: str) -> dict[str, str]:
 
 
 def _credentials(profile: dict[str, str]) -> SupplicantConfig:
-    if profile.get("key_mgmt", "IEEE8021X") != "IEEE8021X" or profile.get("eap", "MD5") != "MD5":
-        raise ValueError("expected wired IEEE8021X with EAP-MD5")
+    if profile.get("key_mgmt", "IEEE8021X") != "IEEE8021X" or profile.get("eap") not in (None, "MD5", "SIM-AD"):
+        raise ValueError("expected wired IEEE8021X with MD5 or SIM-AD")
     if not profile.get("identity") or not profile.get("password"):
         raise ValueError("identity and password are required")
-    return SupplicantConfig(profile["identity"], profile["password"])
+    return SupplicantConfig(profile["identity"], profile["password"], profile.get("eap"))
 
 
 def _authenticate(host: HostNic, exchange: Callable[[EthernetFrame], EthernetFrame | None] | None) -> bool:
@@ -56,7 +56,7 @@ def _authenticate(host: HostNic, exchange: Callable[[EthernetFrame], EthernetFra
     if outgoing is None or exchange is None:
         return False
     peer = None
-    for expected in (EapRequestIdentity, EapRequestMd5, EapSuccess):
+    for expected in (EapRequestIdentity, (EapRequestMd5, EapDirectoryChallenge), EapSuccess):
         reply = exchange(outgoing)
         if (reply is None or reply.ethertype != EAPOL_ETHERTYPE or reply.destination_mac != host.mac
                 or not isinstance(reply.payload, expected) or (peer is not None and reply.source_mac != peer)):
@@ -82,6 +82,8 @@ def wpa_cli(state: ShellState, command: Command, stdin: str) -> CommandResult:
     if profile is None:
         config = host.supplicant
         profile = {"identity": config.username, "password": config.password} if config else {}
+        if config and config.eap_method:
+            profile["eap"] = config.eap_method
     if args == ("status",):
         active = interface in state.wpa_connected and host.interface.link_up and host.interface.admin_up
         return CommandResult(f"wpa_state={'COMPLETED' if active else 'DISCONNECTED'}\n")
@@ -107,8 +109,10 @@ def wpa_cli(state: ShellState, command: Command, stdin: str) -> CommandResult:
                     profile = _read_profile(file.content)
             config = _credentials(profile)
             if args == ("save_config",):
+                method_line = f"    eap={config.eap_method}\n" if config.eap_method else ""
                 file.content = (
-                    "network={\n    key_mgmt=IEEE8021X\n    eap=MD5\n"
+                    "network={\n    key_mgmt=IEEE8021X\n"
+                    f"{method_line}"
                     f"    identity={json.dumps(config.username, ensure_ascii=False)}\n"
                     f"    password={json.dumps(config.password, ensure_ascii=False)}\n}}\n"
                 )

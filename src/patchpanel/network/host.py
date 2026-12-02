@@ -1,10 +1,11 @@
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address
 
+from patchpanel.ad.domain import PasswordHash
 from patchpanel.core.world import NetworkInterface
 from patchpanel.network.radius import chap_proof
 from patchpanel.packets.eapol import (
-    EAPOL_ETHERTYPE, PAE_GROUP_MAC, EapolStart, EapRequestIdentity, EapRequestMd5, EapResponse,
+    EAPOL_ETHERTYPE, PAE_GROUP_MAC, EapDirectoryChallenge, EapolStart, EapRequestIdentity, EapRequestMd5, EapResponse,
 )
 from patchpanel.packets.arp import ArpReply, ArpRequest
 from patchpanel.packets.dhcp import DhcpAck, DhcpDiscover, DhcpOffer, DhcpRequest
@@ -21,6 +22,7 @@ _UNSPECIFIED = IPv4Address("0.0.0.0")
 class SupplicantConfig:
     username: str
     password: str = field(repr=False)
+    eap_method: str | None = None
 
 
 class HostNic:
@@ -50,7 +52,10 @@ class HostNic:
         packet = frame.payload
         if isinstance(packet, EapRequestIdentity):
             response = EapResponse(packet.identifier, data=self.supplicant.username.encode())
-        elif isinstance(packet, EapRequestMd5):
+        elif isinstance(packet, EapDirectoryChallenge) and self.supplicant.eap_method in (None, "SIM-AD"):
+            proof = PasswordHash.challenge_response(self.supplicant.password, packet.salt, packet.challenge)
+            response = EapResponse(packet.identifier, packet.eap_type, proof)
+        elif isinstance(packet, EapRequestMd5) and self.supplicant.eap_method in (None, "MD5"):
             proof = chap_proof(packet.identifier, self.supplicant.password, packet.challenge)
             response = EapResponse(packet.identifier, packet.eap_type, bytes((16,)) + proof[1:])
         else:

@@ -5,12 +5,13 @@ from math import isfinite
 from secrets import token_urlsafe
 from time import monotonic
 
-from patchpanel.ad.domain import Domain, User
+from patchpanel.ad.domain import Domain, PasswordHash, User
 
 
 class AuthMethod(StrEnum):
     NTLM = "NTLM"
     KERBEROS = "Kerberos"
+    RADIUS = "RADIUS"
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,19 @@ class AuthenticationService:
         self, username: str, password: str, method: AuthMethod = AuthMethod.KERBEROS
     ) -> AuthTicket | None:
         method = AuthMethod(method)
+        user = self._verify(username, method, lambda stored: stored.matches(password))
+        if user is None:
+            return None
+        now = self._clock()
+        self._tickets = {token: entry for token, entry in self._tickets.items() if entry[0].expires_at > now}
+        ticket = AuthTicket(self.domain.name, user.name, method, now + self.ticket_lifetime, token_urlsafe(32))
+        self._tickets[ticket.token] = ticket, user
+        return ticket
+
+    def authenticate_radius(self, username: str, challenge: bytes, response: bytes) -> User | None:
+        return self._verify(username, AuthMethod.RADIUS, lambda stored: stored.matches_response(challenge, response))
+
+    def _verify(self, username: str, method: AuthMethod, verify: Callable[[PasswordHash], bool]) -> User | None:
         user = self.domain.users.get(username.casefold())
         if user is None:
             self.domain.record_logon(username, method, failure="Unknown account")
@@ -48,7 +62,7 @@ class AuthenticationService:
         if user.locked:
             self.domain.record_logon(user.name, method, failure="Account locked")
             return None
-        if not user.password_hash.matches(password):
+        if not verify(user.password_hash):
             user.failed_logins += 1
             if user.failed_logins >= self.lockout_threshold:
                 user.locked = True
@@ -56,12 +70,8 @@ class AuthenticationService:
             self.domain.record_logon(user.name, method, failure="Incorrect password")
             return None
         user.failed_logins = 0
-        now = self._clock()
-        self._tickets = {token: entry for token, entry in self._tickets.items() if entry[0].expires_at > now}
-        ticket = AuthTicket(self.domain.name, user.name, method, now + self.ticket_lifetime, token_urlsafe(32))
-        self._tickets[ticket.token] = ticket, user
         self.domain.record_logon(user.name, method)
-        return ticket
+        return user
 
     def validate(self, token: str) -> User | None:
         entry = self._tickets.get(token)
