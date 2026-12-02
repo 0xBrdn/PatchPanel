@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
-from ipaddress import IPv4Address
+from ipaddress import IPv4Address, IPv4Network
 
+from patchpanel.cli.ios import routing
 from patchpanel.cli.ios.diagnostics import Ipv4Diagnostics
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import complete_line, match_command, tokenize
@@ -34,6 +35,7 @@ _TRANSITIONS: dict[IosMode, dict[str, IosMode | None]] = {
     IosMode.CONFIG_IF: _SUBMODE_EXITS,
     IosMode.CONFIG_VLAN: _SUBMODE_EXITS,
     IosMode.CONFIG_ROUTER: _SUBMODE_EXITS,
+    IosMode.CONFIG_VRF: _SUBMODE_EXITS,
 }
 
 
@@ -45,6 +47,7 @@ class IosSession:
     cabling: Cabling | None = None
     diagnostics: Ipv4Diagnostics = field(default_factory=Ipv4Diagnostics)
     selected_interface: NetworkInterface | None = field(default=None, init=False)
+    selected_subinterface: str | None = field(default=None, init=False)
     selected_vlan: int | None = field(default=None, init=False)
 
     @property
@@ -56,7 +59,7 @@ class IosSession:
             raise RuntimeError("IOS session is closed")
         transitions = _TRANSITIONS[self.mode]
         if self.switch is not None and self.mode in (IosMode.USER, IosMode.PRIV):
-            privileged = (*_CONFIG_FILES, "show arp", "show ip route", "show dot1x all", "ping <address>")
+            privileged = (*_CONFIG_FILES, "show arp", "show ip route", "show ip route vrf <name>", "show access-lists", "show dot1x all", "ping <address>")
             if self.mode is IosMode.PRIV:
                 ports = {port.id.lower(): port for port in self.switch.device.interfaces}
                 privileged += tuple(f"show port-security interface {name}" for name in ports)
@@ -75,8 +78,14 @@ class IosSession:
                 return show_dot1x_all(self.switch)
             if command == "show arp":
                 return self.diagnostics.show_arp()
-            if command == "show ip route":
-                return self.diagnostics.show_routes()
+            if command == "show access-lists":
+                return routing.show_access_lists(self.switch.routing)
+            if tokens[:3] == ("show", "ip", "route"):
+                router = self.switch.routing
+                if len(tokens) == 3 and not router.addresses and not router.static_routes:
+                    return self.diagnostics.show_routes()
+                vrf = tokens[-1] if len(tokens) == 5 else None
+                return routing.show_routes(router, vrf)
             if tokens[0] == "ping":
                 target = IPv4Address(tokens[1])
                 return self.diagnostics.ping(target)
@@ -87,6 +96,18 @@ class IosSession:
                 return "[OK]"
             if command in _SHOW:
                 return _SHOW[command](self.switch)
+        elif self.switch is not None and self.mode is IosMode.CONFIG_ROUTER:
+            tokens = match_command(line, (*transitions, "network <address> <wildcard> area <area>"))
+            if tokens[0] == "network":
+                network = routing.wildcard_network(tokens[1], tokens[2])
+                area = IPv4Address(int(tokens[4]) if tokens[4].isdecimal() else tokens[4])
+                router = self.switch.routing
+                if router.ospf_networks and area != router.ospf_area:
+                    raise ValueError("Only one OSPF area is supported")
+                router.set_ospf_area(area)
+                router.ospf_networks.add(network)
+                return None
+            command = tokens[0]
         elif self.switch is not None and self.mode is IosMode.CONFIG_VLAN and self.selected_vlan is not None:
             tokens = match_command(line, (*transitions, "name <name>"))
             if tokens[0] == "name":
@@ -95,20 +116,58 @@ class IosSession:
             command = tokens[0]
         elif self.switch is not None and self.mode in (IosMode.CONFIG, IosMode.CONFIG_IF):
             ports = {port.id.lower(): port for port in self.switch.device.interfaces}
-            commands = [*transitions, *(f"interface {name}" for name in ports)]
+            logical = {name.lower(): name for name in self.switch.routing.subinterfaces}
+            names = (*ports, *logical)
+            commands = [*transitions, *(f"interface {name}" for name in names)]
+            words = tokenize(line)
+            rule_args = ()
             if self.mode is IosMode.CONFIG:
+                commands.extend(routing.GLOBAL_COMMANDS)
+                commands.extend(("access-list <number> permit", "access-list <number> deny"))
+                if words and "access-list".startswith(words[0].lower()):
+                    rule_args = words[3:]
+                    line = " ".join(words[:3])
                 commands.extend(("vlan <id>", "dot1x system-auth-control", "no dot1x system-auth-control"))
             if self.selected_interface is not None:
                 commands.extend((
                     "shutdown", "no shutdown", "switchport mode access", "switchport mode trunk",
                     "switchport access vlan <id>", "switchport trunk allowed vlan <list>",
                     "authentication port-control auto", "no authentication port-control auto", "mab", "no mab",
-                    *CONFIG_COMMANDS,
+                    *CONFIG_COMMANDS, *routing.INTERFACE_COMMANDS,
                 ))
-            words = tokenize(line)
+            if self.selected_subinterface is not None:
+                commands.extend(routing.INTERFACE_COMMANDS)
             if len(words) == 2 and "interface".startswith(words[0].lower()):
-                line = complete_line(line.rstrip(), ["interface <interface>"], ports)
+                line = complete_line(line.rstrip(), ["interface <interface>"], names)
             tokens = match_command(line, commands)
+            router = self.switch.routing
+            if tokens[0] == "access-list":
+                routing.append_rule(router, tokens + rule_args)
+                return None
+            if tokens[:2] == ("no", "access-list"):
+                router.access_lists.pop(routing.acl_number(tokens[2]), None)
+                return None
+            if tokens[:2] == ("router", "ospf"):
+                process = int(tokens[2])
+                if not 1 <= process <= 65535 or router.ospf_process not in (None, process):
+                    raise ValueError("Expected a single OSPF process with an ID between 1 and 65535")
+                router.ospf_process = process
+                self.mode = IosMode.CONFIG_ROUTER
+                return None
+            if tokens[:2] == ("ip", "vrf") and len(tokens) == 3:
+                router.vrfs.add(tokens[2])
+                self.mode = IosMode.CONFIG_VRF
+                return None
+            if tokens[:2] == ("ip", "route"):
+                vrf = tokens[3] if len(tokens) == 7 else None
+                if vrf is not None and vrf not in router.vrfs:
+                    raise ValueError(f"Unknown VRF: {vrf}")
+                router.set_static_route(IPv4Network((tokens[-3], tokens[-2])), tokens[-1], vrf=vrf)
+                return None
+            selected_port = self.selected_interface.id if self.selected_interface else self.selected_subinterface
+            if selected_port is not None and (tokens[0] == "ip" or tokens[:2] == ("no", "ip")):
+                routing.configure_interface(router, selected_port, tokens)
+                return None
             if tokens[0] == "vlan":
                 vlan = _vlan_id(tokens[1])
                 if vlan not in self.switch.vlans:
@@ -117,7 +176,8 @@ class IosSession:
                 self.mode = IosMode.CONFIG_VLAN
                 return None
             if tokens[0] == "interface":
-                self.selected_interface = ports[tokens[1]]
+                self.selected_interface = ports.get(tokens[1])
+                self.selected_subinterface = logical.get(tokens[1])
                 self.mode = IosMode.CONFIG_IF
                 return None
             command = " ".join(tokens)
@@ -161,6 +221,7 @@ class IosSession:
             command = " ".join(match_command(line, transitions))
         self.mode = transitions[command]
         self.selected_interface = None
+        self.selected_subinterface = None
         self.selected_vlan = None
         return None
 

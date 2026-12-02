@@ -8,5 +8,6 @@ def test_ios_modes_have_distinct_identifiers() -> None:
         "CONFIG": "config",
         "CONFIG_IF": "config-if",
         "CONFIG_VLAN": "config-vlan",
+        "CONFIG_VRF": "config-vrf",
         "CONFIG_ROUTER": "config-router",
     }

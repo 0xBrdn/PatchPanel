@@ -37,6 +37,8 @@ def _resolve_prefix(
             token = parameter
         elif token not in keywords:
             matches = sorted(word for word in keywords if word.startswith(token))
+            if not matches and parameter is not None:
+                matches = [parameter]
             if not matches:
                 offset = word.start()
                 for length in range(1, len(token) + 1):

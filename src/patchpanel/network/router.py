@@ -31,10 +31,18 @@ class Router:
         self._addresses: dict[str, IPv4Interface] = {}
         self._subinterfaces: dict[str, Subinterface] = {}
         self._port_vrfs: dict[str, str] = {}
+        self.vrfs: set[str] = set()
+        self.access_lists: dict[int, IPv4Acl] = {}
+        self.access_groups: dict[tuple[str, Literal["in", "out"]], int] = {}
+        self.ospf_process: int | None = None
+        self.ospf_networks: set[IPv4Network] = set()
         self._interface_acls: dict[tuple[str, Literal["in", "out"]], IPv4Acl] = {}
         self._static_routes: dict[str | None, dict[IPv4Network, IPv4Address]] = {None: {}}
         self.ospf_area: IPv4Address | None = None
         self._ospf_links: set[tuple[str, Router, str]] = set()
+
+    def _ospf_enabled(self, address: IPv4Address) -> bool:
+        return self.ospf_process is None or any(address in network for network in self.ospf_networks)
 
     def set_ospf_area(self, area: IPv4Address | str | int | None) -> None:
         self.ospf_area = None if area is None else IPv4Address(area)
@@ -67,6 +75,8 @@ class Router:
             remote = peer._addresses.get(peer_port)
             if peer.ospf_area != self.ospf_area or local is None or remote is None:
                 continue
+            if not self._ospf_enabled(local.ip) or not peer._ospf_enabled(remote.ip):
+                continue
             if local.network != remote.network or local.ip == remote.ip:
                 continue
             peer_vrf = peer._port_vrfs.get(peer_port)
@@ -90,7 +100,9 @@ class Router:
             if (peer, peer_vrf) in visited:
                 continue
             visited.add((peer, peer_vrf))
-            for network in peer.connected_routes_in(peer_vrf):
+            for network, interface in peer.connected_routes_in(peer_vrf).items():
+                if not peer._ospf_enabled(peer._addresses[interface].ip):
+                    continue
                 if network not in local and network not in routes:
                     routes[network] = Route(network, port_id, next_hop)
             for _, neighbor, _, neighbor_vrf in peer._neighbors_in(peer_vrf):
@@ -134,18 +146,22 @@ class Router:
                 return learned[network]
         return None
 
-    def bind_acl(self, port_id: str, direction: Literal["in", "out"], acl: IPv4Acl | None) -> None:
+    def bind_acl(self, port_id: str, direction: Literal["in", "out"], acl: IPv4Acl | int | None) -> None:
         if port_id not in self._subinterfaces:
             self._physical_port(port_id)
         if direction not in ("in", "out"):
             raise ValueError("ACL direction must be 'in' or 'out'")
-        if acl is None:
-            self._interface_acls.pop((port_id, direction), None)
-        else:
-            self._interface_acls[port_id, direction] = acl
+        key = (port_id, direction)
+        self.access_groups.pop(key, None)
+        self._interface_acls.pop(key, None)
+        if isinstance(acl, int):
+            self.access_groups[key] = acl
+        elif acl is not None:
+            self._interface_acls[key] = acl
 
     def _permits(self, port_id: str, direction: Literal["in", "out"], packet: L3Payload) -> bool:
-        acl = self._interface_acls.get((port_id, direction))
+        key = (port_id, direction)
+        acl = self.access_lists.get(self.access_groups[key]) if key in self.access_groups else self._interface_acls.get(key)
         return acl is None or acl.evaluate(packet) is AclAction.PERMIT
 
     def forward(self, packet: L3Payload, ingress_id: str | None = None) -> tuple[Route, L3Payload] | None:
@@ -167,6 +183,10 @@ class Router:
             if port.id == port_id:
                 return port
         raise ValueError(f"Unknown router interface: {port_id}")
+
+    @property
+    def subinterfaces(self) -> Mapping[str, Subinterface]:
+        return MappingProxyType(self._subinterfaces)
 
     def add_subinterface(self, parent_id: str, number: int, vlan_id: int | None = None) -> str:
         self._physical_port(parent_id)
