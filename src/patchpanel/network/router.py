@@ -28,7 +28,8 @@ class Router:
         self.device = device
         self._addresses: dict[str, IPv4Interface] = {}
         self._subinterfaces: dict[str, Subinterface] = {}
-        self._static_routes: dict[IPv4Network, IPv4Address] = {}
+        self._port_vrfs: dict[str, str] = {}
+        self._static_routes: dict[str | None, dict[IPv4Network, IPv4Address]] = {None: {}}
         self.ospf_area: IPv4Address | None = None
         self._ospf_links: set[tuple[str, Router, str]] = set()
 
@@ -51,9 +52,12 @@ class Router:
 
     @property
     def ospf_neighbors(self) -> tuple[tuple[str, Router, IPv4Address], ...]:
+        return tuple((port, peer, ip) for port, peer, ip, _ in self._neighbors_in(None))
+
+    def _neighbors_in(self, vrf: str | None) -> list[tuple[str, Router, IPv4Address, str | None]]:
         if self.ospf_area is None:
-            return ()
-        connected = self.connected_routes
+            return []
+        connected = self.connected_routes_in(vrf)
         neighbors = []
         for port_id, peer, peer_port in self._ospf_links:
             local = self._addresses.get(port_id)
@@ -62,52 +66,63 @@ class Router:
                 continue
             if local.network != remote.network or local.ip == remote.ip:
                 continue
-            if connected.get(local.network) == port_id and peer.connected_routes.get(remote.network) == peer_port:
-                neighbors.append((port_id, peer, remote.ip))
-        return tuple(sorted(neighbors, key=lambda neighbor: (neighbor[0], neighbor[2], neighbor[1].device.id)))
+            peer_vrf = peer._port_vrfs.get(peer_port)
+            peer_connected = peer.connected_routes_in(peer_vrf)
+            if connected.get(local.network) == port_id and peer_connected.get(remote.network) == peer_port:
+                neighbors.append((port_id, peer, remote.ip, peer_vrf))
+        return sorted(neighbors, key=lambda neighbor: (neighbor[0], neighbor[2], neighbor[1].device.id))
 
     @property
     def ospf_routes(self) -> dict[IPv4Network, Route]:
+        return self.ospf_routes_in(None)
+
+    def ospf_routes_in(self, vrf: str | None) -> dict[IPv4Network, Route]:
         """Compute unit-cost paths from the current single-area link state."""
-        local = self.connected_routes
+        local = self.connected_routes_in(vrf)
         routes: dict[IPv4Network, Route] = {}
-        pending = deque(self.ospf_neighbors)
-        visited = {self}
+        pending = deque(self._neighbors_in(vrf))
+        visited = {(self, vrf)}
         while pending:
-            port_id, peer, next_hop = pending.popleft()
-            if peer in visited:
+            port_id, peer, next_hop, peer_vrf = pending.popleft()
+            if (peer, peer_vrf) in visited:
                 continue
-            visited.add(peer)
-            for network in peer.connected_routes:
+            visited.add((peer, peer_vrf))
+            for network in peer.connected_routes_in(peer_vrf):
                 if network not in local and network not in routes:
                     routes[network] = Route(network, port_id, next_hop)
-            for _, neighbor, _ in peer.ospf_neighbors:
-                if neighbor not in visited:
-                    pending.append((port_id, neighbor, next_hop))
+            for _, neighbor, _, neighbor_vrf in peer._neighbors_in(peer_vrf):
+                if (neighbor, neighbor_vrf) not in visited:
+                    pending.append((port_id, neighbor, next_hop, neighbor_vrf))
         return routes
 
     @property
     def static_routes(self) -> Mapping[IPv4Network, IPv4Address]:
-        return MappingProxyType(self._static_routes)
+        return self.static_routes_in(None)
 
-    def set_static_route(self, network: IPv4Network | str, next_hop: IPv4Address | str | None) -> None:
+    def static_routes_in(self, vrf: str | None) -> Mapping[IPv4Network, IPv4Address]:
+        return MappingProxyType(self._static_routes.get(vrf, {}))
+
+    def set_static_route(
+        self, network: IPv4Network | str, next_hop: IPv4Address | str | None, *, vrf: str | None = None
+    ) -> None:
         prefix = IPv4Network(network)
         if next_hop is None:
-            self._static_routes.pop(prefix, None)
+            self._static_routes.get(vrf, {}).pop(prefix, None)
         else:
-            self._static_routes[prefix] = IPv4Address(next_hop)
+            self._static_routes.setdefault(vrf, {})[prefix] = IPv4Address(next_hop)
 
-    def lookup(self, destination: IPv4Address | str) -> Route | None:
+    def lookup(self, destination: IPv4Address | str, *, vrf: str | None = None) -> Route | None:
         """Select the longest active prefix, preferring connected routes on a tie."""
         address = IPv4Address(destination)
-        connected = self.connected_routes
-        learned = self.ospf_routes
-        networks = connected.keys() | self._static_routes.keys() | learned.keys()
+        connected = self.connected_routes_in(vrf)
+        learned = self.ospf_routes_in(vrf)
+        static = self.static_routes_in(vrf)
+        networks = connected.keys() | static.keys() | learned.keys()
         prefixes = (network for network in networks if address in network)
         for network in sorted(prefixes, key=lambda prefix: prefix.prefixlen, reverse=True):
             if network in connected:
                 return Route(network, connected[network], address)
-            gateway = self._static_routes.get(network)
+            gateway = static.get(network)
             if gateway is not None:
                 for subnet, port_id in connected.items():
                     if gateway in subnet and gateway != self._addresses[port_id].ip:
@@ -116,10 +131,14 @@ class Router:
                 return learned[network]
         return None
 
-    def forward(self, packet: L3Payload) -> tuple[Route, L3Payload] | None:
-        if packet.ttl <= 1 or any(packet.destination_ip == address.ip for address in self._addresses.values()):
+    def forward(self, packet: L3Payload, ingress_id: str | None = None) -> tuple[Route, L3Payload] | None:
+        vrf = self.interface_vrf(ingress_id) if ingress_id is not None else None
+        if packet.ttl <= 1 or any(
+            packet.destination_ip == address.ip and self._port_vrfs.get(port) == vrf
+            for port, address in self._addresses.items()
+        ):
             return None
-        route = self.lookup(packet.destination_ip)
+        route = self.lookup(packet.destination_ip, vrf=vrf)
         if route is None:
             return None
         return route, replace(packet, ttl=packet.ttl - 1)
@@ -172,11 +191,30 @@ class Router:
 
     @property
     def connected_routes(self) -> dict[IPv4Network, str]:
+        return self.connected_routes_in(None)
+
+    def connected_routes_in(self, vrf: str | None) -> dict[IPv4Network, str]:
         active = {port.id for port in self.device.interfaces if port.admin_up and port.link_up}
         active.update(name for name, config in self._subinterfaces.items() if config.parent_id in active)
         return {
-            address.network: name for name, address in self._addresses.items() if name in active
+            address.network: name for name, address in self._addresses.items() if name in active and self._port_vrfs.get(name) == vrf
         }
+
+    def interface_vrf(self, port_id: str) -> str | None:
+        if port_id not in self._subinterfaces:
+            self._physical_port(port_id)
+        return self._port_vrfs.get(port_id)
+
+    def set_interface_vrf(self, port_id: str, vrf: str | None) -> None:
+        self.interface_vrf(port_id)
+        if vrf is not None and not vrf.strip():
+            raise ValueError("VRF name must not be empty")
+        if port_id in self._addresses:
+            self._check_overlap(port_id, self._addresses[port_id].network, vrf)
+        if vrf is None:
+            self._port_vrfs.pop(port_id, None)
+        else:
+            self._port_vrfs[port_id] = vrf
 
     def set_address(self, port_id: str, address: IPv4Interface | str | None) -> None:
         if port_id not in self._subinterfaces:
@@ -189,7 +227,10 @@ class Router:
         network = interface.network
         if network.prefixlen < 31 and interface.ip in (network.network_address, network.broadcast_address):
             raise ValueError(f"Unusable host address: {interface}")
-        for other_port, other in self._addresses.items():
-            if other_port != port_id and network.overlaps(other.network):
-                raise ValueError(f"{network} overlaps {other.network} on {other_port}")
+        self._check_overlap(port_id, network, self._port_vrfs.get(port_id))
         self._addresses[port_id] = interface
+
+    def _check_overlap(self, port_id: str, network: IPv4Network, vrf: str | None) -> None:
+        for other_port, other in self._addresses.items():
+            if other_port != port_id and self._port_vrfs.get(other_port) == vrf and network.overlaps(other.network):
+                raise ValueError(f"{network} overlaps {other.network} on {other_port}")
