@@ -7,6 +7,7 @@ from patchpanel.packets.dhcp import DhcpMessage
 from patchpanel.packets.dns import DnsQuery, DnsResponse
 from patchpanel.packets.eapol import EAPOL_ETHERTYPE
 from patchpanel.packets.frame import EthernetFrame, L3Payload, L4Payload
+from patchpanel.packets.radius import RadiusPacket
 
 
 def _protocols(frame: EthernetFrame) -> set[str]:
@@ -27,6 +28,8 @@ def _protocols(frame: EthernetFrame) -> set[str]:
                     names.add("dns")
                 elif isinstance(packet.payload.data, DhcpMessage):
                     names.add("dhcp")
+                elif isinstance(packet.payload.data, RadiusPacket):
+                    names.add("radius")
     return names
 
 
