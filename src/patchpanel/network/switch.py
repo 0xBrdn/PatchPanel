@@ -10,6 +10,7 @@ from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.mab import MabSession
 from patchpanel.network.port_security import PortSecurity, ViolationMode
 from patchpanel.network.radius import RadiusServer, chap_request
+from patchpanel.network.router import Router
 from patchpanel.packets.eapol import (
     EAPOL_ETHERTYPE, PAE_GROUP_MAC, EapFailure, EapolStart, EapRequestIdentity, EapRequestMd5,
     EapResponse, EapSuccess,
@@ -73,6 +74,7 @@ class Switch:
             raise ValueError("RADIUS requires a shared secret")
         self.startup_config: str | None = None
         self.device = device
+        self.routing = Router(device)
         self.aging_seconds = aging_seconds
         self._table: dict[tuple[int, str], MacEntry] = {}
         self._vlans = {1: "default"}
