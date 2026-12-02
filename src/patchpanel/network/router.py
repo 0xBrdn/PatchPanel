@@ -1,10 +1,10 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from ipaddress import IPv4Interface, IPv4Network
+from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from types import MappingProxyType
 
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
-from patchpanel.packets.frame import EthernetFrame
+from patchpanel.packets.frame import EthernetFrame, L3Payload
 
 
 @dataclass(frozen=True)
@@ -13,11 +13,52 @@ class Subinterface:
     vlan_id: int
 
 
+@dataclass(frozen=True)
+class Route:
+    network: IPv4Network
+    port_id: str
+    next_hop: IPv4Address
+
+
 class Router:
     def __init__(self, device: PhysicalDevice) -> None:
         self.device = device
         self._addresses: dict[str, IPv4Interface] = {}
         self._subinterfaces: dict[str, Subinterface] = {}
+        self._static_routes: dict[IPv4Network, IPv4Address] = {}
+
+    @property
+    def static_routes(self) -> Mapping[IPv4Network, IPv4Address]:
+        return MappingProxyType(self._static_routes)
+
+    def set_static_route(self, network: IPv4Network | str, next_hop: IPv4Address | str | None) -> None:
+        prefix = IPv4Network(network)
+        if next_hop is None:
+            self._static_routes.pop(prefix, None)
+        else:
+            self._static_routes[prefix] = IPv4Address(next_hop)
+
+    def lookup(self, destination: IPv4Address | str) -> Route | None:
+        """Select the longest active prefix, preferring connected routes on a tie."""
+        address = IPv4Address(destination)
+        connected = self.connected_routes
+        prefixes = (network for network in connected.keys() | self._static_routes.keys() if address in network)
+        for network in sorted(prefixes, key=lambda prefix: prefix.prefixlen, reverse=True):
+            if network in connected:
+                return Route(network, connected[network], address)
+            gateway = self._static_routes[network]
+            for subnet, port_id in connected.items():
+                if gateway in subnet and gateway != self._addresses[port_id].ip:
+                    return Route(network, port_id, gateway)
+        return None
+
+    def forward(self, packet: L3Payload) -> tuple[Route, L3Payload] | None:
+        if packet.ttl <= 1 or any(packet.destination_ip == address.ip for address in self._addresses.values()):
+            return None
+        route = self.lookup(packet.destination_ip)
+        if route is None:
+            return None
+        return route, replace(packet, ttl=packet.ttl - 1)
 
     def _physical_port(self, port_id: str) -> NetworkInterface:
         for port in self.device.interfaces:

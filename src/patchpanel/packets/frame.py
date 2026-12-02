@@ -63,8 +63,11 @@ class L3Payload:
     destination_ip: IPv4Address
     protocol: int
     payload: L4Payload | IcmpEchoRequest | IcmpEchoReply | bytes
+    ttl: int = 64
 
     def __post_init__(self) -> None:
+        if type(self.ttl) is not int or not 0 <= self.ttl <= 255:
+            raise ValueError("IPv4 TTL must be an integer between 0 and 255")
         if not 0 <= self.protocol <= 255:
             raise ValueError("IP protocol must be between 0 and 255")
         if isinstance(self.payload, (TcpSegment, UdpDatagram)) and self.payload.protocol != self.protocol:
