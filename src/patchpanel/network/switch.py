@@ -52,9 +52,13 @@ class Dot1xState(StrEnum):
 
 
 class Switch:
-    def __init__(self, device: PhysicalDevice, aging_seconds: float = 300) -> None:
+    def __init__(
+        self, device: PhysicalDevice, aging_seconds: float = 300, *, radius: tuple[RadiusServer, bytes] | None = None
+    ) -> None:
         if not isfinite(aging_seconds) or aging_seconds <= 0:
             raise ValueError("MAC aging time must be finite and positive")
+        if radius is not None and not radius[1]:
+            raise ValueError("RADIUS requires a shared secret")
         self.startup_config: str | None = None
         self.device = device
         self.aging_seconds = aging_seconds
@@ -66,6 +70,10 @@ class Switch:
         self._err_disabled: set[str] = set()
         self._violations: dict[str, int] = {}
         self._blocked_ports: set[str] = set()
+        self._radius = radius
+        self.system_auth_control = False
+        self._auto_ports: set[str] = set()
+        self._mab_config: dict[str, tuple[RadiusServer, bytes, float] | None] = {}
         self._dot1x: dict[str, Dot1xState] = {}
         self._session_vlans: dict[str, int] = {}
         self._mab: dict[str, MabSession] = {}
@@ -77,14 +85,55 @@ class Switch:
 
     def set_dot1x_enabled(self, port_id: str, enabled: bool) -> None:
         self._port(port_id)
-        if enabled and port_id not in self._dot1x:
+        if enabled and not self.system_auth_control:
+            self.set_system_auth_control(True)
+        if not enabled:
+            self.disable_mab(port_id)
+        self.set_port_control_auto(port_id, enabled)
+
+    def set_system_auth_control(self, enabled: bool) -> None:
+        self.system_auth_control = enabled
+        for port_id in self._auto_ports:
+            self._sync_authentication(port_id)
+
+    def port_control_auto(self, port_id: str) -> bool:
+        return port_id in self._auto_ports
+
+    def mab_enabled(self, port_id: str) -> bool:
+        return port_id in self._mab_config
+
+    def set_port_control_auto(self, port_id: str, enabled: bool) -> None:
+        self._port(port_id)
+        if enabled:
+            self._auto_ports.add(port_id)
+        else:
+            self._auto_ports.discard(port_id)
+        self._sync_authentication(port_id)
+
+    def set_mab_enabled(self, port_id: str, enabled: bool) -> None:
+        self._port(port_id)
+        if enabled:
+            self._mab_config.setdefault(port_id, None)
+            self._sync_authentication(port_id)
+        else:
+            self.disable_mab(port_id)
+
+    def _sync_authentication(self, port_id: str) -> None:
+        if not self.system_auth_control or port_id not in self._auto_ports:
+            self._mab.pop(port_id, None)
+            self._session_vlans.pop(port_id, None)
+            if self._dot1x.pop(port_id, None) is not None:
+                self._forget_port(port_id)
+            return
+        if port_id not in self._dot1x:
             self._dot1x[port_id] = Dot1xState.UNAUTHORIZED
             self._forget_port(port_id)
-        elif not enabled:
-            self.disable_mab(port_id)
-            if self._session_vlans.pop(port_id, None) is not None:
-                self._forget_port(port_id)
-            self._dot1x.pop(port_id, None)
+        if self.mab_enabled(port_id) and port_id not in self._mab:
+            settings = self._mab_config[port_id]
+            if settings is not None:
+                self._mab[port_id] = MabSession(*settings)
+            elif self._radius is not None:
+                self._mab[port_id] = MabSession(*self._radius, timeout=30)
 
     def set_dot1x_state(self, port_id: str, state: Dot1xState) -> None:
         if self.dot1x_state(port_id) is None:
@@ -123,10 +172,12 @@ class Switch:
             raise ValueError(f"802.1X is disabled on {port_id}")
         session = MabSession(server, secret, timeout)
         self.disable_mab(port_id)
+        self._mab_config[port_id] = (server, secret, timeout)
         self._mab[port_id] = session
 
     def disable_mab(self, port_id: str) -> None:
         self._port(port_id)
+        self._mab_config.pop(port_id, None)
         session = self._mab.pop(port_id, None)
         if session and session.accepted and port_id in self._dot1x:
             self.set_dot1x_state(port_id, Dot1xState.UNAUTHORIZED)

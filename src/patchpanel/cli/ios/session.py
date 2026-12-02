@@ -8,6 +8,7 @@ from patchpanel.cli.ios.port_security import CONFIG_COMMANDS, configure_port_sec
 from patchpanel.cli.ios.prompt import render_prompt
 from patchpanel.cli.ios.show import (
     running_config,
+    show_dot1x_all,
     show_interfaces_status,
     show_ip_interface_brief,
     show_mac_address_table,
@@ -55,7 +56,7 @@ class IosSession:
             raise RuntimeError("IOS session is closed")
         transitions = _TRANSITIONS[self.mode]
         if self.switch is not None and self.mode in (IosMode.USER, IosMode.PRIV):
-            privileged = (*_CONFIG_FILES, "show arp", "show ip route", "ping <address>")
+            privileged = (*_CONFIG_FILES, "show arp", "show ip route", "show dot1x all", "ping <address>")
             if self.mode is IosMode.PRIV:
                 ports = {port.id.lower(): port for port in self.switch.device.interfaces}
                 privileged += tuple(f"show port-security interface {name}" for name in ports)
@@ -70,6 +71,8 @@ class IosSession:
             command = " ".join(tokens)
             if tokens[:2] == ("show", "port-security"):
                 return show_port_security(self.switch, ports[tokens[3]])
+            if command == "show dot1x all":
+                return show_dot1x_all(self.switch)
             if command == "show arp":
                 return self.diagnostics.show_arp()
             if command == "show ip route":
@@ -94,11 +97,12 @@ class IosSession:
             ports = {port.id.lower(): port for port in self.switch.device.interfaces}
             commands = [*transitions, *(f"interface {name}" for name in ports)]
             if self.mode is IosMode.CONFIG:
-                commands.append("vlan <id>")
+                commands.extend(("vlan <id>", "dot1x system-auth-control", "no dot1x system-auth-control"))
             if self.selected_interface is not None:
                 commands.extend((
                     "shutdown", "no shutdown", "switchport mode access", "switchport mode trunk",
                     "switchport access vlan <id>", "switchport trunk allowed vlan <list>",
+                    "authentication port-control auto", "no authentication port-control auto", "mab", "no mab",
                     *CONFIG_COMMANDS,
                 ))
             words = tokenize(line)
@@ -117,6 +121,16 @@ class IosSession:
                 self.mode = IosMode.CONFIG_IF
                 return None
             command = " ".join(tokens)
+            if command in ("dot1x system-auth-control", "no dot1x system-auth-control"):
+                self.switch.set_system_auth_control(tokens[0] != "no")
+                return None
+            if self.selected_interface is not None:
+                if command in ("authentication port-control auto", "no authentication port-control auto"):
+                    self.switch.set_port_control_auto(self.selected_interface.id, tokens[0] != "no")
+                    return None
+                if command in ("mab", "no mab"):
+                    self.switch.set_mab_enabled(self.selected_interface.id, tokens[0] != "no")
+                    return None
             if self.selected_interface is not None and (
                 tokens[:2] == ("switchport", "port-security")
                 or tokens[:3] == ("no", "switchport", "port-security")
