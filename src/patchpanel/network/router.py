@@ -1,14 +1,65 @@
 from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from ipaddress import IPv4Interface, IPv4Network
 from types import MappingProxyType
 
-from patchpanel.core.world import PhysicalDevice
+from patchpanel.core.world import NetworkInterface, PhysicalDevice
+from patchpanel.packets.frame import EthernetFrame
+
+
+@dataclass(frozen=True)
+class Subinterface:
+    parent_id: str
+    vlan_id: int
 
 
 class Router:
     def __init__(self, device: PhysicalDevice) -> None:
         self.device = device
         self._addresses: dict[str, IPv4Interface] = {}
+        self._subinterfaces: dict[str, Subinterface] = {}
+
+    def _physical_port(self, port_id: str) -> NetworkInterface:
+        for port in self.device.interfaces:
+            if port.id == port_id:
+                return port
+        raise ValueError(f"Unknown router interface: {port_id}")
+
+    def add_subinterface(self, parent_id: str, number: int, vlan_id: int | None = None) -> str:
+        self._physical_port(parent_id)
+        if type(number) is not int or number < 0:
+            raise ValueError("Subinterface number must be a nonnegative integer")
+        tag = number if vlan_id is None else vlan_id
+        if type(tag) is not int or not 1 <= tag <= 4094:
+            raise ValueError("VLAN ID must be between 1 and 4094")
+        name = f"{parent_id}.{number}"
+        config = Subinterface(parent_id, tag)
+        if name in self._subinterfaces or any(port.id == name for port in self.device.interfaces):
+            raise ValueError(f"Interface already exists: {name}")
+        if config in self._subinterfaces.values():
+            raise ValueError(f"VLAN {tag} already assigned on {parent_id}")
+        self._subinterfaces[name] = config
+        return name
+
+    def decapsulate(self, parent_id: str, frame: EthernetFrame) -> tuple[str, EthernetFrame] | None:
+        port = self._physical_port(parent_id)
+        if not port.admin_up or not port.link_up:
+            return None
+        if not frame.vlan_id:
+            return parent_id, frame if frame.vlan_id is None else replace(frame, vlan_id=None)
+        for name, config in self._subinterfaces.items():
+            if config.parent_id == parent_id and config.vlan_id == frame.vlan_id:
+                return name, replace(frame, vlan_id=None)
+        return None
+
+    def encapsulate(self, port_id: str, frame: EthernetFrame) -> tuple[str, EthernetFrame] | None:
+        config = self._subinterfaces.get(port_id)
+        port = self._physical_port(config.parent_id if config else port_id)
+        if not port.admin_up or not port.link_up:
+            return None
+        if frame.vlan_id is not None:
+            raise ValueError("Expected an untagged outgoing frame")
+        return port.id, replace(frame, vlan_id=config.vlan_id) if config else frame
 
     @property
     def addresses(self) -> Mapping[str, IPv4Interface]:
@@ -16,15 +67,15 @@ class Router:
 
     @property
     def connected_routes(self) -> dict[IPv4Network, str]:
+        active = {port.id for port in self.device.interfaces if port.admin_up and port.link_up}
+        active.update(name for name, config in self._subinterfaces.items() if config.parent_id in active)
         return {
-            self._addresses[port.id].network: port.id
-            for port in self.device.interfaces
-            if port.admin_up and port.link_up and port.id in self._addresses
+            address.network: name for name, address in self._addresses.items() if name in active
         }
 
     def set_address(self, port_id: str, address: IPv4Interface | str | None) -> None:
-        if not any(port.id == port_id for port in self.device.interfaces):
-            raise ValueError(f"Unknown router interface: {port_id}")
+        if port_id not in self._subinterfaces:
+            self._physical_port(port_id)
         if address is None:
             self._addresses.pop(port_id, None)
             return
