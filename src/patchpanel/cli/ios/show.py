@@ -54,8 +54,20 @@ def show_mac_address_table(switch: Switch) -> str:
     return _table(rows)
 
 
+def show_dot1x_all(switch: Switch) -> str:
+    control = "enabled" if switch.system_auth_control else "disabled"
+    rows = [("Interface", "Port control", "MAB", "State")]
+    for port in switch.device.interfaces:
+        mode = "auto" if switch.port_control_auto(port.id) else "force-authorized"
+        mab = "enabled" if switch.mab_enabled(port.id) else "disabled"
+        rows.append((port.id, mode, mab, switch.dot1x_state(port.id) or "inactive"))
+    return f"System authentication control: {control}\n{_table(rows)}"
+
+
 def running_config(switch: Switch, hostname: str) -> str:
     lines = [f"hostname {hostname}"]
+    if switch.system_auth_control:
+        lines.append("dot1x system-auth-control")
     for vlan, name in sorted(switch.vlans.items()):
         lines.extend(("!", f"vlan {vlan}", f" name {name}"))
     for port in switch.device.interfaces:
@@ -70,6 +82,10 @@ def running_config(switch: Switch, hostname: str) -> str:
             lines.append(f" switchport trunk allowed vlan {allowed or 'none'}")
         lines.append(" switchport mode trunk" if config.trunk else " switchport mode access")
         lines.extend(security_config_lines(switch.port_security(port.id)))
+        if switch.port_control_auto(port.id):
+            lines.append(" authentication port-control auto")
+        if switch.mab_enabled(port.id):
+            lines.append(" mab")
         if not port.admin_up:
             lines.append(" shutdown")
     lines.append("end")
