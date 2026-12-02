@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 from ipaddress import IPv4Address
 from typing import Literal
 
+from patchpanel.ad.auth import AuthenticationService, AuthTicket
+from patchpanel.ad.permissions import ResourcePermissions
 from patchpanel.core.events import PortRef
 from patchpanel.network.host import HostNic
 from patchpanel.packets.capture import CaptureBuffer
@@ -63,6 +65,9 @@ class ShellState:
         self.hostname = hostname
         self.interfaces: dict[str, tuple[HostNic, int]] = {}
         self.visible_peers: list[ShellState] = []
+        self.directory: AuthenticationService | None = None
+        self.directory_ticket: AuthTicket | None = None
+        self.server_permissions: ResourcePermissions | None = None
         self.wpa_profiles: dict[str, dict[str, str]] = {}
         self.wpa_connected: set[str] = set()
         self.captures: dict[str, CaptureBuffer] = {}
