@@ -5,6 +5,7 @@ import hmac
 import secrets
 from dataclasses import dataclass, field
 
+from patchpanel.ad.events import EventId, SecurityEvent
 from patchpanel.ad.policy import PasswordPolicy, WorkstationPolicy
 
 
@@ -46,6 +47,7 @@ class Group:
     name: str
     ou: OrganizationalUnit | None
     members: set[str] = field(default_factory=set)
+    privileged: bool = False
 
 
 def _key(name: str) -> str:
@@ -59,10 +61,21 @@ class Domain:
         _key(name)
         self.name = name
         self.password_policy = password_policy
+        self._security_events: list[SecurityEvent] = []
         self._policies: dict[OrganizationalUnit | None, WorkstationPolicy] = {}
         self.users: dict[str, User] = {}
         self.groups: dict[str, Group] = {}
         self._ous: dict[tuple[OrganizationalUnit | None, str], OrganizationalUnit] = {}
+
+    @property
+    def security_events(self) -> tuple[SecurityEvent, ...]:
+        return tuple(self._security_events)
+
+    def record_logon(self, account: str, method: str, *, failure: str | None = None) -> None:
+        self._security_events.append(SecurityEvent(
+            event_id=EventId.LOGON if failure is None else EventId.FAILED_LOGON,
+            domain=self.name, account=account, method=method, reason=failure,
+        ))
 
     @property
     def organizational_units(self) -> tuple[OrganizationalUnit, ...]:
@@ -127,9 +140,9 @@ class Domain:
         groups = self.workstation_policy(workstation_ou).local_admin_groups
         return groups is None or not groups.isdisjoint(self.groups_for(user.name))
 
-    def add_group(self, name: str, ou: OrganizationalUnit | None = None) -> Group:
+    def add_group(self, name: str, ou: OrganizationalUnit | None = None, *, privileged: bool = False) -> Group:
         key = self._account_key(name, ou)
-        group = Group(name, ou)
+        group = Group(name, ou, privileged=privileged)
         self.groups[key] = group
         return group
 
@@ -140,7 +153,14 @@ class Domain:
         key = _key(member)
         if key not in self.users and key not in self.groups:
             raise ValueError(f"Unknown directory account: {member}")
+        if any(existing.casefold() == key for existing in target.members):
+            return
         target.members.add(key)
+        if target.privileged:
+            account = self.users.get(key) or self.groups[key]
+            self._security_events.append(SecurityEvent(
+                event_id=EventId.PRIVILEGED_GROUP_MEMBER_ADDED, domain=self.name, account=account.name, group=target.name,
+            ))
 
     def groups_for(self, account: str) -> frozenset[str]:
         """Return the case-folded names of all containing groups, including nested membership."""

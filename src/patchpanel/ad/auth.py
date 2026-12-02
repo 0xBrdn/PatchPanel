@@ -42,19 +42,25 @@ class AuthenticationService:
     ) -> AuthTicket | None:
         method = AuthMethod(method)
         user = self.domain.users.get(username.casefold())
-        if user is None or user.locked:
+        if user is None:
+            self.domain.record_logon(username, method, failure="Unknown account")
+            return None
+        if user.locked:
+            self.domain.record_logon(user.name, method, failure="Account locked")
             return None
         if not user.password_hash.matches(password):
             user.failed_logins += 1
             if user.failed_logins >= self.lockout_threshold:
                 user.locked = True
                 self._tickets = {token: entry for token, entry in self._tickets.items() if entry[1] is not user}
+            self.domain.record_logon(user.name, method, failure="Incorrect password")
             return None
         user.failed_logins = 0
         now = self._clock()
         self._tickets = {token: entry for token, entry in self._tickets.items() if entry[0].expires_at > now}
         ticket = AuthTicket(self.domain.name, user.name, method, now + self.ticket_lifetime, token_urlsafe(32))
         self._tickets[ticket.token] = ticket, user
+        self.domain.record_logon(user.name, method)
         return ticket
 
     def validate(self, token: str) -> User | None:
