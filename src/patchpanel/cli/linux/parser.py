@@ -66,6 +66,7 @@ class LinuxShell:
     def __init__(self, state: ShellState, commands: Mapping[str, Handler] | None = None) -> None:
         if commands is None:
             from patchpanel.cli.linux.diagnostics import dig, nslookup, ping, traceroute
+            from patchpanel.cli.linux.directory import directory_command
             from patchpanel.cli.linux.filesystem import COMMANDS
             from patchpanel.cli.linux.network import ip, macchanger, ss
             from patchpanel.cli.linux.netscan import netscan
@@ -76,7 +77,8 @@ class LinuxShell:
             commands = {**COMMANDS, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
                         "dig": dig, "nslookup": nslookup, "systemctl": systemctl, "journalctl": journalctl,
                         "tcpdump": tcpdump, "wpa_cli": wpa_cli, "netscan": netscan, "nmap": netscan,
-                        "macchanger": macchanger}
+                        "macchanger": macchanger, "ldapsearch": directory_command,
+                        "kerberoast": directory_command, "lateral-login": directory_command}
         self.state = state
         self.commands = dict(commands)
         self.last_exit_code = 0
