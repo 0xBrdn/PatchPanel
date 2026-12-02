@@ -7,6 +7,7 @@ from patchpanel.addresses import normalize_mac
 from patchpanel.packets.arp import ArpReply, ArpRequest
 from patchpanel.packets.dhcp import DhcpMessage
 from patchpanel.packets.dns import DnsQuery, DnsResponse
+from patchpanel.packets.eapol import EapolPayload
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest
 
 
@@ -74,7 +75,7 @@ class EthernetFrame:
     source_mac: str
     destination_mac: str
     ethertype: int
-    payload: L2Payload | L3Payload | ArpRequest | ArpReply
+    payload: L2Payload | L3Payload | ArpRequest | ArpReply | EapolPayload
     vlan_id: int | None = None
 
     def __post_init__(self) -> None:
