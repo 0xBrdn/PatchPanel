@@ -7,6 +7,7 @@ from patchpanel.core.detection.incidents import GuardAction, GuardActivity
 from patchpanel.core.events import AlertRaised, EventBus
 from patchpanel.core.npc import NPC, BehaviorState, Clothing, Role
 from patchpanel.core.npc.goals import GoalExecutor, GoalStatus
+from patchpanel.core.security.desk import SecurityDesk
 from patchpanel.core.spatial.grid import Position, TileGrid
 from patchpanel.core.world import Door
 
@@ -27,11 +28,13 @@ class IDChallenge:
 
 
 class GuardResponse:
-    def __init__(self, guard: NPC, events: EventBus) -> None:
+    def __init__(self, guard: NPC, events: EventBus, *, desk: SecurityDesk | None = None) -> None:
         if guard.role != Role.SECURITY_GUARD:
             raise ValueError("Guard response requires a security guard")
         self.guard = guard
         self._events = events
+        self._desk = desk
+        self._pending: AlertRaised | None = None
         self._goal: GoalExecutor | None = None
         self._search: deque[Position] = deque()
         self._subject_id: str | None = None
@@ -39,13 +42,28 @@ class GuardResponse:
         events.subscribe(AlertRaised, self._on_alert)
 
     def _on_alert(self, alert: AlertRaised) -> None:
-        if alert.room_id == self.guard.room_id and self.guard.state != BehaviorState.CHASING:
+        if alert.room_id != self.guard.room_id or self.guard.state == BehaviorState.CHASING:
+            return
+        if self._desk is None:
             self.investigate(alert.position, report=alert)
+            return
+        if self._pending is not None:
+            return
+        self._pending = alert
+
+        def respond() -> None:
+            if self._pending is alert:
+                self._pending = None
+                if self.guard.room_id == alert.room_id and self.guard.state != BehaviorState.CHASING:
+                    self.investigate(alert.position, report=alert)
+
+        self._desk.dispatch(respond)
 
     def _log(self, action: GuardAction, position: Position, subject_id: str | None = None) -> None:
         self._events.publish(GuardActivity(action, self.guard.id, self.guard.room_id, position, subject_id, self._report))
 
     def investigate(self, position: Position, *, report: AlertRaised | None = None) -> None:
+        self._pending = None
         self._report = report
         self.guard.transition_to(BehaviorState.INVESTIGATING)
         self._subject_id = None
@@ -63,6 +81,7 @@ class GuardResponse:
     def challenge(self, subject: Actor, check: IDChallenge, disguise: Clothing, pretext: str) -> bool:
         if self.guard.state != BehaviorState.INVESTIGATING or not self._within_reach(subject):
             raise ValueError("An ID challenge requires an investigating guard within reach of the subject")
+        self._pending = None
         self._search.clear()
         if check.accepts(disguise, pretext):
             self._goal = None
