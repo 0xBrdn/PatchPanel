@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -45,3 +46,27 @@ class TileGrid:
         if not self.contains(x, y):
             raise IndexError(f"Tile outside grid: ({x}, {y})")
         return self.rows[y][x]
+
+
+def ray_tiles(origin: Position, target: Position) -> Iterator[Position]:
+    """Yield every tile touched by the segment between two tile centers."""
+    x, y = origin
+    dx, dy = abs(target[0] - x), abs(target[1] - y)
+    step_x = 1 if target[0] > x else -1
+    step_y = 1 if target[1] > y else -1
+    # Compare distances to the next vertical and horizontal boundaries in integer units.
+    error = dy - dx
+    yield origin
+    while (x, y) != target:
+        if error == 0:
+            yield x + step_x, y
+            yield x, y + step_y
+        cross_x = error <= 0
+        cross_y = error >= 0
+        if cross_x:
+            x += step_x
+            error += 2 * dy
+        if cross_y:
+            y += step_y
+            error -= 2 * dx
+        yield x, y
