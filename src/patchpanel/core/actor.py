@@ -27,7 +27,16 @@ class Actor:
     position: tuple[int, int]
     inventory: list[Badge | EthernetCable | RogueImplant] = field(default_factory=list)
 
+    def __post_init__(self) -> None:
+        self.in_transit = False
+
+    @property
+    def badge_level(self) -> int | None:
+        return max((item.level for item in self.inventory if isinstance(item, Badge)), default=None)
+
     def move_through(self, door: Door, arrival_position: tuple[int, int], events: EventBus) -> bool:
+        if self.in_transit:
+            return False
         if self.room_id == door.room_a_id:
             destination = door.room_b_id
         elif self.room_id == door.room_b_id:
@@ -35,9 +44,7 @@ class Actor:
         else:
             return False
 
-        levels = (item.level for item in self.inventory if isinstance(item, Badge))
-        badge_level = max(levels, default=None)
-        if not door.attempt_access(events, badge_level):
+        if not door.attempt_access(events, self.badge_level):
             return False
         self.room_id = destination
         self.position = arrival_position
