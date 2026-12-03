@@ -3,7 +3,9 @@ from collections.abc import Callable
 import pygame
 
 from patchpanel.core.actor import Actor
-from patchpanel.core.mission_monitor import MissionMonitor
+from patchpanel.core.mission_monitor import MissionMonitor, Outcome
+from patchpanel.core.mission_score import score_mission
+from patchpanel.ui.debrief import show_debrief
 from patchpanel.ui.hud import MissionStatus, current_room, draw_hud
 from patchpanel.ui.interaction import draw_prompt, nearest_interaction
 from patchpanel.ui.inventory import InventoryModal
@@ -49,7 +51,7 @@ def run(
         clock = pygame.time.Clock()
         tick_credit = 0
 
-        while True:
+        while monitor is None or monitor.outcome == Outcome.RUNNING:
             elapsed_ms = clock.tick(TICKS_PER_SECOND)
             if isinstance(inspector, SecurityPanel) and mission.role != "Blue":
                 inspector = None
@@ -111,8 +113,8 @@ def run(
                     update(1 / TICKS_PER_SECOND)
                 tick_credit -= 1000
 
-            if monitor is not None:
-                monitor.advance(elapsed_ms)
+            if monitor is not None and monitor.advance(elapsed_ms) != Outcome.RUNNING:
+                break
             room_map.draw(screen)
             if player is not None:
                 room_id = current_room(room_map, player.position, room_id)
@@ -131,6 +133,7 @@ def run(
                 active_hint = blue_hint if mission.role == "Blue" else hint
                 screen.blit(active_hint, active_hint.get_rect(bottomright=(screen.get_width() - 8, screen.get_height() - 8)))
             pygame.display.flip()
+        show_debrief(screen, font, score_mission(monitor))
     finally:
         if owns_font:
             pygame.font.quit()
