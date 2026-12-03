@@ -78,6 +78,15 @@ class FootstepEmitted(NoiseEmitted):
     mode: MovementMode
 
 
+@dataclass(frozen=True)
+class AlertRaised(Event):
+    witness_id: str
+    trigger: str
+    room_id: str
+    position: Position
+    observed_tick: int
+
+
 type PhysicalEvent = CablePlugged | CableUnplugged | DoorAccessed | LinkStateChanged
 
 

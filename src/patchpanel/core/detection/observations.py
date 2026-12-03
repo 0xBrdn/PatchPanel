@@ -4,6 +4,8 @@ from pathlib import Path
 
 import msgspec
 
+from patchpanel.core.detection.radio import WitnessRadio
+from patchpanel.core.detection.suspicion import SuspicionTier
 from patchpanel.core.loader import SchemaError, load_yaml
 from patchpanel.core.npc import NPC, Role
 
@@ -39,7 +41,7 @@ class ObservationRules(msgspec.Struct, forbid_unknown_fields=True):
 
     def observe(
         self, witness: NPC, trigger: str, *, subject: Role | None = None,
-        context: frozenset[ContextFlag] = frozenset(),
+        context: frozenset[ContextFlag] = frozenset(), radio: WitnessRadio | None = None,
     ) -> float:
         """Apply a witnessed trigger and return the change in this NPC's suspicion."""
         rule = self.rules[trigger]
@@ -52,7 +54,10 @@ class ObservationRules(msgspec.Struct, forbid_unknown_fields=True):
             if modifier.context is None or modifier.context in context:
                 points *= modifier.factor
         before = witness.suspicion.score
+        previous_tier = witness.suspicion.tier
         witness.suspicion.accumulate(points)
+        if radio is not None and previous_tier != SuspicionTier.ALERTED and witness.suspicion.tier == SuspicionTier.ALERTED:
+            radio.report(witness, trigger)
         return witness.suspicion.score - before
 
 
