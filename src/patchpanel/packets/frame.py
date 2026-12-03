@@ -10,6 +10,8 @@ from patchpanel.packets.dns import DnsQuery, DnsResponse
 from patchpanel.packets.eapol import EapolPayload
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest, IcmpTimeExceeded
 from patchpanel.packets.radius import RadiusPacket
+from patchpanel.packets.snmp import SnmpMessage
+from patchpanel.packets.syslog import SyslogMessage
 
 
 @dataclass(frozen=True)
@@ -21,7 +23,7 @@ class L2Payload:
 class L4Payload:
     source_port: int
     destination_port: int
-    data: bytes | DhcpMessage | DnsQuery | DnsResponse | RadiusPacket = b""
+    data: bytes | DhcpMessage | DnsQuery | DnsResponse | RadiusPacket | SnmpMessage | SyslogMessage = b""
 
     def __post_init__(self) -> None:
         if not (0 <= self.source_port <= 65535 and 0 <= self.destination_port <= 65535):
