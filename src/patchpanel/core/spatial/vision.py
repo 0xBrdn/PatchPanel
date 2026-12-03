@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from math import atan2, degrees, hypot, isfinite, remainder
 
 from patchpanel.core.spatial.grid import Position, TileGrid
+from patchpanel.core.spatial.lighting import RoomLighting
 from patchpanel.core.spatial.sight import has_line_of_sight
 
 
@@ -28,12 +29,13 @@ class VisionCone:
         grid: TileGrid,
         target: Position,
         *,
+        lighting: RoomLighting = RoomLighting(),
         closed_doors: Set[Position] = frozenset(),
         opaque_furniture: Set[Position] = frozenset(),
     ) -> bool:
         dx = target[0] - self.origin[0]
         dy = target[1] - self.origin[1]
-        if hypot(dx, dy) > self.range_tiles:
+        if hypot(dx, dy) > self.range_tiles * lighting.level_at(target):
             return False
         if dx or dy:
             bearing = degrees(atan2(dy, dx))

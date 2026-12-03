@@ -2,12 +2,14 @@ from dataclasses import dataclass, field
 
 from patchpanel.addresses import normalize_mac
 from patchpanel.core.events import DoorAccessed, EventBus
+from patchpanel.core.spatial.lighting import RoomLighting
 
 
 @dataclass
 class Room:
     id: str
     name: str
+    lighting: RoomLighting = RoomLighting()
 
 
 @dataclass
