@@ -1,0 +1,26 @@
+role: Blue
+briefing: |
+  An unapproved device was plugged into the archive LAN. You have five minutes.
+  Inspect the archive capture and trace the unfamiliar sender to its cable or switch port.
+  Isolate that endpoint while keeping the archive online. Review event 4728 in Security,
+  then select the affected account in Directory and press L to lock it.
+duration_ms: 300000
+topology: maps/archive-office.yaml
+layout:
+  rooms: {archive: [2, 4, 25, 12]}
+  racks: {access: [6, 8]}
+  jacks: {}
+  host_tiles: {archive-srv: [14, 8], spare-laptop: [20, 12]}
+host_addresses:
+  archive-srv: {eth0: 192.0.2.10/24}
+  spare-laptop: {eth0: 192.0.2.48/24}
+incident:
+  domain: archive.example
+  privileged_group: Archive Administrators
+  account: temp-records
+  source: {owner_id: spare-laptop, port_id: eth0}
+  observer: {owner_id: archive-srv, port_id: eth0}
+objectives:
+  - {id: Isolate the unauthorized endpoint, type: link_state, device: spare-laptop, port: eth0, up: false}
+  - {id: Keep the archive online, type: link_state, device: archive-srv, port: eth0, up: true}
+  - {id: Lock the compromised account, type: account_locked, domain: archive.example, account: temp-records}
