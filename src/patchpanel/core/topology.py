@@ -5,7 +5,8 @@ import msgspec
 import yaml
 
 from patchpanel.core.actor import Actor, Badge
-from patchpanel.core.gadgets import Gadget, RogueImplant
+from patchpanel.core.gadgets import BlankCard, Gadget, RogueImplant
+from patchpanel.core.gadgets.cloner import RFIDCloner
 from patchpanel.core.gadgets.jammer import Jammer, RadioInterference
 from patchpanel.core.cabling import Cabling, EthernetCable, PortRef, Riser
 from patchpanel.core.clock import SimClock
@@ -71,6 +72,8 @@ class World(_Fixtures):
         self.incidents = PhysicalIncidentFeed(self.clock, self.cabling.events)
 
     def use_gadget(self, actor: Actor, gadget: Gadget) -> Gadget | None:
+        if isinstance(gadget, RFIDCloner):
+            return None
         if isinstance(gadget, Jammer):
             if actor.in_transit:
                 return None
@@ -88,7 +91,8 @@ class _CableRecord:
     ports: list[PortRef] = field(default_factory=list)
 
 
-_ITEM_TYPES = {"badge": Badge, "cable": EthernetCable, "implant": RogueImplant, "gadget": Gadget, "jammer": Jammer}
+_ITEM_TYPES = {"badge": Badge, "cable": EthernetCable, "implant": RogueImplant, "gadget": Gadget, "jammer": Jammer,
+               "rfid_cloner": RFIDCloner, "blank_card": BlankCard}
 _ITEM_TAGS = {cls: tag for tag, cls in _ITEM_TYPES.items()}
 
 

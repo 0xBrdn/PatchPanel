@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 
 from patchpanel.core.cabling import EthernetCable
 from patchpanel.core.events import EventBus, FootstepEmitted, GadgetUsed
-from patchpanel.core.gadgets import Gadget, RogueImplant as RogueImplant
+from patchpanel.core.gadgets import BlankCard, Gadget, RogueImplant as RogueImplant
 from patchpanel.core.spatial.grid import Position, TileGrid
 from patchpanel.core.spatial.noise import MovementMode, footstep_level
 from patchpanel.core.world import Door
@@ -24,7 +24,7 @@ class Actor:
     id: str
     room_id: str
     position: tuple[int, int]
-    inventory: list[Badge | EthernetCable | Gadget] = field(default_factory=list)
+    inventory: list[Badge | BlankCard | EthernetCable | Gadget] = field(default_factory=list)
     movement_mode: MovementMode = MovementMode.WALK
 
     def __post_init__(self) -> None:
