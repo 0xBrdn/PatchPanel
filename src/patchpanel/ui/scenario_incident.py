@@ -33,12 +33,18 @@ def load_incident(layout: RoomMap, settings: IncidentSettings) -> None:
         raise ValueError("Incident capture endpoints require IPv4 addresses")
     request = ArpRequest(sender.address, sender.mac, receiver.address)
     frame = EthernetFrame(sender.mac, "ff:ff:ff:ff:ff:ff", 0x0806, request)
-    ingress = layout.world.cabling.trace_path(settings.source)[-1]
+    wiring = layout.world.cabling
+    ingress = wiring.transmit(settings.source, frame)
     egress = layout.world.cabling.trace_path(settings.observer)[-1]
+    if ingress is None:
+        raise ValueError("Incident source link is down")
     switch = layout.ios_devices.get(ingress.owner_id)
     if switch is None or ingress.owner_id != egress.owner_id or ingress.port_id is None:
         raise ValueError("Incident endpoints must share an access switch")
     forwarded = switch.forward_frames(frame, ingress.port_id, monotonic())
     if egress.port_id not in forwarded:
         raise ValueError("Incident frame did not reach the observer")
-    observer.captures[settings.observer.port_id].record(settings.observer, forwarded[egress.port_id])
+    outgoing = forwarded[egress.port_id]
+    if wiring.transmit(egress, outgoing) != settings.observer:
+        raise ValueError("Incident observer link is down")
+    observer.captures[settings.observer.port_id].record(settings.observer, outgoing)
