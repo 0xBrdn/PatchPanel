@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from patchpanel.core.clock import SimClock
-from patchpanel.core.events import CameraDetected
+from patchpanel.core.events import CameraDetected, Event, EventBus
 from patchpanel.core.security.camera_network import CameraNetwork
 from patchpanel.core.spatial.grid import Position
 from patchpanel.core.topology import World
@@ -17,6 +17,13 @@ class CameraState(StrEnum):
     OFFLINE = "offline"
     LOOPED = "looped"
     TAMPERED = "tampered"
+
+
+@dataclass(frozen=True)
+class CameraStateChanged(Event):
+    camera_id: str
+    previous: CameraState
+    current: CameraState
 
 
 @dataclass
@@ -45,6 +52,13 @@ class Camera:
             raise ValueError("Sweep period must be a positive number of ticks")
         self.state = CameraState(self.state)
         self.cone_at(0)
+
+    def set_state(self, state: CameraState, events: EventBus) -> None:
+        state = CameraState(state)
+        if state != self.state:
+            previous, self.state = self.state, state
+            self._visible.clear()
+            events.publish(CameraStateChanged(self.id, previous, state))
 
     def cone_at(self, tick: int) -> VisionCone:
         """Return the physical view at a simulation tick, starting at center and sweeping clockwise."""

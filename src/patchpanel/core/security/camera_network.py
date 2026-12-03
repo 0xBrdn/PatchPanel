@@ -31,10 +31,13 @@ class CameraNetwork:
         listener = ListeningSocket("tcp", IPv4Address(address), admin_port, "camera-web", 1)
         self.web_admin = Service("Camera web administration", active=True, listeners=(listener,))
 
-    def web_admin_available(self, cabling: Cabling, switch: Switch) -> bool:
+    def connected(self, cabling: Cabling, switch: Switch) -> bool:
         interface = self.nic.interface
-        if not self.web_admin.active or not interface.link_up or not interface.admin_up:
+        if not interface.link_up or not interface.admin_up:
             return False
         path = cabling.trace_path(PortRef(self.device.id, interface.id))
         return (path[-1] == self.poe_port and switch.device.id == self.poe_port.owner_id
                 and switch.access_vlan(self.poe_port.port_id) == self.vlan_id)
+
+    def web_admin_available(self, cabling: Cabling, switch: Switch) -> bool:
+        return self.web_admin.active and self.connected(cabling, switch)
