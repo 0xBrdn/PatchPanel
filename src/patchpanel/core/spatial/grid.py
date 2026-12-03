@@ -2,6 +2,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 
+type Position = tuple[int, int]
+
+
 class Surface(StrEnum):
     CARPET = "carpet"
     TILE = "tile"

@@ -1,10 +1,8 @@
 from collections.abc import Mapping
 from heapq import heappop, heappush
 
-from patchpanel.core.spatial.grid import TileGrid
+from patchpanel.core.spatial.grid import Position, TileGrid
 from patchpanel.core.world import Door
-
-type Position = tuple[int, int]
 
 
 def find_path(
