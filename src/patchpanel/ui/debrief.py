@@ -4,7 +4,7 @@ from patchpanel.core.mission_score import MissionScore
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
 
 
-def show_debrief(screen: pygame.Surface, font: pygame.font.Font, score: MissionScore) -> None:
+def show_debrief(screen: pygame.Surface, font: pygame.font.Font, score: MissionScore) -> bool:
     margin = 32
     row_height = font.get_linesize() + 10
     total = len(score.objectives)
@@ -34,10 +34,10 @@ def show_debrief(screen: pygame.Surface, font: pygame.font.Font, score: MissionS
         pygame.display.flip()
         event = pygame.event.wait()
         if event.type == pygame.QUIT:
-            return
+            return False
         if event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_ESCAPE):
-                return
+                return True
             if event.key in (pygame.K_UP, pygame.K_DOWN):
                 step = 1 if event.key == pygame.K_DOWN else -1
                 offset = max(0, min(offset + step, total - capacity))

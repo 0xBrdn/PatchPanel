@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from pathlib import Path
 
 import pygame
 
@@ -11,6 +12,7 @@ from patchpanel.ui.interaction import draw_prompt, nearest_interaction
 from patchpanel.ui.inventory import InventoryModal
 from patchpanel.ui.ios_console import IosConsole
 from patchpanel.ui.linux_console import LinuxConsole
+from patchpanel.ui.menu import main_menu, scenarios
 from patchpanel.ui.packet_inspector import PacketInspector
 from patchpanel.ui.player import Player, movement_input
 from patchpanel.ui.room_map import TILE, RoomMap, example_map
@@ -25,7 +27,30 @@ MAX_FRAME_MS = 250
 def run(
     update: Callable[[float], None] | None = None, *, room_map: RoomMap | None = None,
     mission: MissionStatus | None = None, monitor: MissionMonitor | None = None,
+    menu_enabled: bool = False,
 ) -> None:
+    pygame.display.init()
+    owns_font = not pygame.font.get_init()
+    try:
+        pygame.font.init()
+        font = pygame.font.Font(None, 22)
+        screen = pygame.display.set_mode(WINDOW_SIZE)
+        pygame.display.set_caption("PatchPanel")
+        if not menu_enabled:
+            _play(screen, font, update, room_map, mission, monitor, False)
+            return
+        choices = scenarios(Path(__file__).resolve().parents[3] / "scenarios")
+        while selection := main_menu(screen, font, choices):
+            role, layout, selected_monitor = selection
+            if not _play(screen, font, update, layout, MissionStatus(role=role), selected_monitor, True):
+                return
+    finally:
+        if owns_font:
+            pygame.font.quit()
+        pygame.display.quit()
+
+
+def _play(screen, font, update, room_map, mission, monitor, menu_enabled) -> bool | None:
     if mission is None:
         mission = MissionStatus(role=monitor.role if monitor else "Blue")
     if monitor is not None and mission.role != monitor.role:
@@ -39,106 +64,99 @@ def run(
     console = None
     inspector = None
     mission_ms = 0
-    pygame.display.init()
-    owns_font = not pygame.font.get_init()
-    try:
-        pygame.font.init()
-        font = pygame.font.Font(None, 22)
-        hint = font.render("[I] Inventory    [P] Packets", True, TEXT, SURFACE)
-        blue_hint = font.render("[I] Inventory    [P] Packets    [B] Security", True, TEXT, SURFACE)
-        screen = pygame.display.set_mode(WINDOW_SIZE)
-        pygame.display.set_caption("PatchPanel")
-        clock = pygame.time.Clock()
-        tick_credit = 0
+    actions = "[I] Inventory    [P] Packets"
+    navigation = "    [Esc] Menu" if menu_enabled else ""
+    hint = font.render(actions + navigation, True, TEXT, SURFACE)
+    blue_hint = font.render(actions + "    [B] Security" + navigation, True, TEXT, SURFACE)
+    clock = pygame.time.Clock()
+    tick_credit = 0
 
-        while monitor is None or monitor.outcome == Outcome.RUNNING:
-            elapsed_ms = clock.tick(TICKS_PER_SECOND)
-            if isinstance(inspector, SecurityPanel) and mission.role != "Blue":
-                inspector = None
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    return
-                if inspector is not None:
-                    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                        inspector = None
-                    else:
-                        inspector.handle(event)
-                    continue
-                if console is not None:
-                    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                        console = None
-                    else:
-                        console.terminal.handle(event)
-                        if console.closed:
-                            console = None
-                    continue
-                if event.type != pygame.KEYDOWN or player is None:
-                    continue
-                if modal is not None:
-                    if event.key in (pygame.K_ESCAPE, pygame.K_i):
-                        modal = None
-                    else:
-                        modal.handle(event.key)
-                elif event.key == pygame.K_b and mission.role == "Blue":
-                    inspector = SecurityPanel(room_map)
-                elif event.key == pygame.K_p:
-                    inspector = PacketInspector(room_map)
-                elif event.key == pygame.K_e:
-                    target = nearest_interaction(room_map, player.position)
-                    if target is not None and target.console is not None:
-                        console_type = LinuxConsole if target.console == "linux" else IosConsole
-                        console = console_type(room_map, target.target_id)
-                elif event.key in (pygame.K_i, pygame.K_c):
-                    room_id = current_room(room_map, player.position, room_id)
-                    target = nearest_interaction(room_map, player.position)
-                    jack = None
-                    if event.key == pygame.K_c:
-                        if target is None or target.label != "[C] Plug Cable":
-                            continue
-                        jack = target.target_id
-                    if room_id is not None:
-                        actor = next((a for a in room_map.world.actors if a.id == "player"), None)
-                        if actor is None:
-                            actor = Actor("player", room_id, (int(player.position.x // TILE), int(player.position.y // TILE)))
-                            room_map.world.actors.append(actor)
-                        modal = InventoryModal(room_map.world, actor, room_id, jack)
-
-            mission_ms += elapsed_ms
-            direction = movement_input()
-            tick_credit += min(elapsed_ms, MAX_FRAME_MS) * TICKS_PER_SECOND
-            while tick_credit >= 1000:
-                if player is not None and modal is None and console is None and inspector is None:
-                    player.move(direction, 1 / TICKS_PER_SECOND, room_map)
-                if update is not None:
-                    update(1 / TICKS_PER_SECOND)
-                tick_credit -= 1000
-
-            if monitor is not None and monitor.advance(elapsed_ms) != Outcome.RUNNING:
-                break
-            room_map.draw(screen)
-            if player is not None:
-                room_id = current_room(room_map, player.position, room_id)
-                player.draw(screen)
-                interaction = nearest_interaction(room_map, player.position)
-                if interaction is not None:
-                    draw_prompt(screen, font, interaction)
-            draw_hud(screen, font, room_names.get(room_id, "—"), mission, mission_ms, monitor)
+    while monitor is None or monitor.outcome == Outcome.RUNNING:
+        elapsed_ms = clock.tick(TICKS_PER_SECOND)
+        if isinstance(inspector, SecurityPanel) and mission.role != "Blue":
+            inspector = None
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                return
             if inspector is not None:
-                inspector.draw(screen, font)
-            elif console is not None:
-                console.draw(screen, font)
-            elif modal is not None:
-                modal.draw(screen, font)
-            elif player is not None:
-                active_hint = blue_hint if mission.role == "Blue" else hint
-                screen.blit(active_hint, active_hint.get_rect(bottomright=(screen.get_width() - 8, screen.get_height() - 8)))
-            pygame.display.flip()
-        show_debrief(screen, font, score_mission(monitor))
-    finally:
-        if owns_font:
-            pygame.font.quit()
-        pygame.display.quit()
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                    inspector = None
+                else:
+                    inspector.handle(event)
+                continue
+            if console is not None:
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                    console = None
+                else:
+                    console.terminal.handle(event)
+                    if console.closed:
+                        console = None
+                continue
+            if event.type != pygame.KEYDOWN or player is None:
+                continue
+            if modal is not None:
+                if event.key in (pygame.K_ESCAPE, pygame.K_i):
+                    modal = None
+                else:
+                    modal.handle(event.key)
+            elif event.key == pygame.K_ESCAPE and menu_enabled:
+                return True
+            elif event.key == pygame.K_b and mission.role == "Blue":
+                inspector = SecurityPanel(room_map)
+            elif event.key == pygame.K_p:
+                inspector = PacketInspector(room_map)
+            elif event.key == pygame.K_e:
+                target = nearest_interaction(room_map, player.position)
+                if target is not None and target.console is not None:
+                    console_type = LinuxConsole if target.console == "linux" else IosConsole
+                    console = console_type(room_map, target.target_id)
+            elif event.key in (pygame.K_i, pygame.K_c):
+                room_id = current_room(room_map, player.position, room_id)
+                target = nearest_interaction(room_map, player.position)
+                jack = None
+                if event.key == pygame.K_c:
+                    if target is None or target.label != "[C] Plug Cable":
+                        continue
+                    jack = target.target_id
+                if room_id is not None:
+                    actor = next((a for a in room_map.world.actors if a.id == "player"), None)
+                    if actor is None:
+                        actor = Actor("player", room_id, (int(player.position.x // TILE), int(player.position.y // TILE)))
+                        room_map.world.actors.append(actor)
+                    modal = InventoryModal(room_map.world, actor, room_id, jack)
+
+        mission_ms += elapsed_ms
+        direction = movement_input()
+        tick_credit += min(elapsed_ms, MAX_FRAME_MS) * TICKS_PER_SECOND
+        while tick_credit >= 1000:
+            if player is not None and modal is None and console is None and inspector is None:
+                player.move(direction, 1 / TICKS_PER_SECOND, room_map)
+            if update is not None:
+                update(1 / TICKS_PER_SECOND)
+            tick_credit -= 1000
+
+        if monitor is not None and monitor.advance(elapsed_ms) != Outcome.RUNNING:
+            break
+        room_map.draw(screen)
+        if player is not None:
+            room_id = current_room(room_map, player.position, room_id)
+            player.draw(screen)
+            interaction = nearest_interaction(room_map, player.position)
+            if interaction is not None:
+                draw_prompt(screen, font, interaction)
+        draw_hud(screen, font, room_names.get(room_id, "—"), mission, mission_ms, monitor)
+        if inspector is not None:
+            inspector.draw(screen, font)
+        elif console is not None:
+            console.draw(screen, font)
+        elif modal is not None:
+            modal.draw(screen, font)
+        elif player is not None:
+            active_hint = blue_hint if mission.role == "Blue" else hint
+            screen.blit(active_hint, active_hint.get_rect(bottomright=(screen.get_width() - 8, screen.get_height() - 8)))
+        pygame.display.flip()
+    return show_debrief(screen, font, score_mission(monitor))
 
 
 if __name__ == "__main__":
-    run()
+    run(menu_enabled=True)
