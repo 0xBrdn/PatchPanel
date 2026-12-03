@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 import pygame
 
+from patchpanel.cli.linux.state import ShellState
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import EthernetCable
 from patchpanel.core.topology import World
@@ -24,6 +25,9 @@ class RoomMap:
     open_doors: set[str] = field(default_factory=set)
 
     ios_devices: dict[str, Switch] = field(default_factory=dict)
+
+    host_tiles: dict[str, tuple[int, int]] = field(default_factory=dict)
+    linux_hosts: dict[str, ShellState] = field(default_factory=dict)
 
     def walkable(self, tile: tuple[int, int]) -> bool:
         for door in self.world.doors:
@@ -60,6 +64,12 @@ class RoomMap:
             for offset in (7, 14, 21):
                 screen.fill(WALL, (frame.left + 4, frame.top + offset, frame.width - 8, 3))
 
+        for x, y in self.host_tiles.values():
+            display = pygame.Rect(x * TILE + 3, y * TILE + 4, TILE - 6, TILE - 13)
+            screen.fill(BACKGROUND, display)
+            pygame.draw.rect(screen, ACCENT, display, 2)
+            screen.fill(TEXT, (display.centerx - 5, display.bottom + 2, 10, 3))
+
         for jack in self.world.wall_jacks:
             x, y = self.jacks[jack.id]
             plate = pygame.Rect(x * TILE + 7, y * TILE + 7, 18, 18)
@@ -77,6 +87,9 @@ def example_map() -> RoomMap:
         devices=[
             PhysicalDevice("switch", "switch", "closet", "rack", [NetworkInterface("Gi0/1", 1000)]),
             PhysicalDevice("router", "router", "office", "office-rack", [NetworkInterface("Gi0/0", 1000)]),
+            PhysicalDevice("desk-pc", "workstation", "office", interfaces=[
+                NetworkInterface("eth0", 1000, "02:00:00:00:00:10"),
+            ]),
         ],
     )
     return RoomMap(
@@ -84,5 +97,6 @@ def example_map() -> RoomMap:
         rooms={"office": pygame.Rect(2, 4, 16, 12), "closet": pygame.Rect(17, 4, 11, 12)},
         doors={"closet-door": (17, 10)},
         racks={"rack": (24, 7), "office-rack": (5, 7)},
+        host_tiles={"desk-pc": (13, 7)},
         jacks={"jack": (8, 4), "desk-jack": (4, 15)},
     )
