@@ -9,6 +9,7 @@ from patchpanel.core.cabling import Cabling, EthernetCable, PortRef, Riser
 from patchpanel.core.clock import SimClock
 from patchpanel.core.floors import Building, Campus, ElevatorLayout, Stairs
 from patchpanel.core.loader import SchemaError, load_yaml
+from patchpanel.core.spatial.noise import MovementMode
 from patchpanel.core.world import Door, PatchPanel, PhysicalDevice, Rack, Room, WallJack
 
 
@@ -75,9 +76,10 @@ class _ActorRecord:
     room_id: str
     position: tuple[int, int]
     inventory: list[dict[str, object]] = field(default_factory=list)
+    movement_mode: MovementMode = MovementMode.WALK
 
     def actor(self) -> Actor:
-        actor = Actor(self.id, self.room_id, self.position)
+        actor = Actor(self.id, self.room_id, self.position, movement_mode=self.movement_mode)
         for record in self.inventory:
             tag = record.get("type")
             if not isinstance(tag, str) or tag not in _ITEM_TYPES:
@@ -203,7 +205,7 @@ def save_world(world: World, path: Path) -> None:
     })
     data["actors"] = [
         {
-            **asdict(actor),
+            **msgspec.to_builtins(actor),
             "inventory": [{"type": _ITEM_TAGS[type(item)], **asdict(item)} for item in actor.inventory],
         }
         for actor in world.actors

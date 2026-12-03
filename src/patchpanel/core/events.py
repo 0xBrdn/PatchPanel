@@ -2,6 +2,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import overload
 
+from patchpanel.core.spatial.grid import Position, Surface
+from patchpanel.core.spatial.noise import MovementMode
+
 
 class Event:
     """Base class for events published on the simulation bus."""
@@ -59,6 +62,20 @@ class StairsUsed(Event):
     from_floor: int
     to_floor: int
     noisy: bool
+
+
+@dataclass(frozen=True)
+class NoiseEmitted(Event):
+    source_id: str
+    room_id: str
+    position: Position
+    level: float
+
+
+@dataclass(frozen=True)
+class FootstepEmitted(NoiseEmitted):
+    surface: Surface
+    mode: MovementMode
 
 
 type PhysicalEvent = CablePlugged | CableUnplugged | DoorAccessed | LinkStateChanged
