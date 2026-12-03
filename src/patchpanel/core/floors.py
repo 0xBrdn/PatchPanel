@@ -7,6 +7,7 @@ from patchpanel.core.actor import Actor
 from patchpanel.core.clock import SimClock
 from patchpanel.core.events import ElevatorCalled, EventBus, FloorChanged, StairsUsed
 from patchpanel.core.perimeter import Fence, OutdoorZone
+from patchpanel.core.spatial.grid import TileGrid
 from patchpanel.core.world import Door
 
 
@@ -186,6 +187,7 @@ class Elevator:
 class Floor:
     number: int
     room_ids: tuple[str, ...]
+    grid: TileGrid | None = None
 
 
 @dataclass(frozen=True)
