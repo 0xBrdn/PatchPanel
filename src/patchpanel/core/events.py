@@ -79,6 +79,15 @@ class FootstepEmitted(NoiseEmitted):
 
 
 @dataclass(frozen=True)
+class CameraDetected(Event):
+    camera_id: str
+    actor_id: str
+    room_id: str
+    position: Position
+    tick: int
+
+
+@dataclass(frozen=True)
 class AlertRaised(Event):
     witness_id: str
     trigger: str
