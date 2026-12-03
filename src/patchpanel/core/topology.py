@@ -10,6 +10,7 @@ from patchpanel.core.clock import SimClock
 from patchpanel.core.floors import Building, Campus, ElevatorLayout, Stairs
 from patchpanel.core.loader import SchemaError, load_yaml
 from patchpanel.core.npc import NPC, BehaviorState, Clothing, Role
+from patchpanel.core.npc.manager import NPCManager
 from patchpanel.core.spatial.noise import MovementMode
 from patchpanel.core.world import Door, PatchPanel, PhysicalDevice, Rack, Room, WallJack
 
@@ -31,6 +32,7 @@ class World(_Fixtures):
     campus: Campus | None = field(default=None, kw_only=True)
     risers: tuple[Riser, ...] = field(default=(), kw_only=True)
     clock: SimClock = field(default_factory=SimClock, kw_only=True, compare=False)
+    npc_manager: NPCManager | None = field(default=None, init=False, compare=False, repr=False)
     cabling: Cabling = field(init=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -98,6 +100,23 @@ class _ActorRecord:
                 raise ValueError(f"Unknown inventory item type on actor {self.id}: {tag}")
             actor.inventory.append(msgspec.convert(record, _ITEM_TYPES[tag]))
         return actor
+
+
+def configure_npc_population(world: World, settings: dict[str, object], path: Path) -> None:
+    try:
+        cap = msgspec.convert(settings.get("npc_population_cap", 30), int)
+        records = msgspec.convert(settings.get("npcs", []), list[_ActorRecord])
+        manager = NPCManager(world, cap)
+        npcs = []
+        for record in records:
+            npc = record.actor()
+            if not isinstance(npc, NPC):
+                raise ValueError(f"Scenario NPC {record.id} requires a role")
+            npcs.append(npc)
+        manager.spawn(npcs)
+        world.npc_manager = manager
+    except ValueError as error:
+        raise SchemaError(f"{path}: {error}") from error
 
 
 @dataclass

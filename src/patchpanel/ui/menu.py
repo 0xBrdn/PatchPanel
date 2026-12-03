@@ -13,7 +13,7 @@ from patchpanel.ui.linux_console import host_state
 from patchpanel.core.loader import load_yaml
 from patchpanel.core.mission import MissionState, load_objectives
 from patchpanel.core.mission_monitor import MissionMonitor
-from patchpanel.core.topology import load_world
+from patchpanel.core.topology import configure_npc_population, load_world
 from patchpanel.network.switch import Switch
 from patchpanel.ui.room_map import RoomMap, example_map
 from patchpanel.ui.scenario_incident import IncidentSettings, load_incident
@@ -48,6 +48,8 @@ class Scenario:
             layout.ios_devices.update((d.id, Switch(d)) for d in world.devices if d.kind in ("switch", "router"))
         else:
             layout = example_map()
+        if "npcs" in settings or "npc_population_cap" in settings:
+            configure_npc_population(layout.world, settings, self.path)
         if "nac" in settings:
             configure_nac(layout, msgspec.convert(settings["nac"], NacSettings))
         configs = msgspec.convert(settings.get("initial_ios", {}), dict[str, list[str]])
