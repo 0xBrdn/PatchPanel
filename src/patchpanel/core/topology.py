@@ -6,6 +6,7 @@ import yaml
 
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import Cabling, EthernetCable, PortRef
+from patchpanel.core.floors import Campus
 from patchpanel.core.loader import SchemaError, load_yaml
 from patchpanel.core.world import Door, PatchPanel, PhysicalDevice, Rack, Room, WallJack
 
@@ -24,9 +25,19 @@ class _Fixtures:
 class World(_Fixtures):
     actors: list[Actor] = field(default_factory=list)
     cables: list[EthernetCable] = field(default_factory=list)
+    campus: Campus | None = field(default=None, kw_only=True)
     cabling: Cabling = field(init=False, compare=False)
 
     def __post_init__(self) -> None:
+        room_ids = tuple(room.id for room in self.rooms)
+        if self.campus is None:
+            self.campus = Campus.single_floor(room_ids)
+        else:
+            assigned = {
+                room for building in self.campus.buildings for floor in building.floors for room in floor.room_ids
+            }
+            if len(room_ids) != len(set(room_ids)) or assigned != set(room_ids):
+                raise ValueError("Campus floors must contain each world room exactly once")
         self.cabling = Cabling(devices=self.devices, panels=self.panels, wall_jacks=self.wall_jacks)
 
 
@@ -125,6 +136,8 @@ def load_world(path: Path) -> World:
 
 
 def save_world(world: World, path: Path) -> None:
+    if world.campus != Campus.single_floor(tuple(room.id for room in world.rooms)):
+        raise SchemaError(f"{path}: the legacy map format cannot represent this campus")
     data = {
         f.name: [asdict(item) for item in getattr(world, f.name)]
         for f in fields(_Fixtures)
