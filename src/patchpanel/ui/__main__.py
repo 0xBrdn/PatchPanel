@@ -129,6 +129,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled) -> boo
         direction = movement_input()
         tick_credit += min(elapsed_ms, MAX_FRAME_MS) * TICKS_PER_SECOND
         while tick_credit >= 1000:
+            room_map.world.clock.advance()
             if player is not None and modal is None and console is None and inspector is None:
                 player.move(direction, 1 / TICKS_PER_SECOND, room_map)
             if update is not None:

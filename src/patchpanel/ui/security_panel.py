@@ -1,11 +1,12 @@
 import pygame
 
+from patchpanel.core.events import AlertRaised
 from patchpanel.ui.room_map import RoomMap
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT
 
 
 class SecurityPanel:
-    tabs = ("Directory", "AD events", "Firewall alerts")
+    tabs = ("Directory", "AD events", "Physical incidents", "Firewall alerts")
 
     def __init__(self, layout: RoomMap):
         self.layout = layout
@@ -16,6 +17,19 @@ class SecurityPanel:
 
     def rows(self) -> list[str]:
         if self.tab == 2:
+            rows = []
+            for entry in reversed(self.layout.world.incidents.entries):
+                activity = entry.activity
+                if isinstance(activity, AlertRaised):
+                    detail = f"Radio   {activity.witness_id}   {activity.trigger}"
+                else:
+                    detail = f"Guard   {activity.guard_id}   {activity.action.value}"
+                    if activity.subject_id is not None:
+                        detail += f"   {activity.subject_id}"
+                rows.append(f"Tick {entry.tick}   {detail}   {activity.room_id} {activity.position}")
+            return rows
+
+        if self.tab == 3:
             alerts = [(alert.timestamp, name, alert) for name, firewall in self.layout.firewalls.items()
                       for alert in firewall.alerts]
             rows = []
@@ -96,7 +110,7 @@ class SecurityPanel:
             view.blit(text, (12 + index * 160, 10 + line))
         rows = self.rows()
         if not rows:
-            rows = [("No directory connected", "No directory events", "No firewall alerts")[self.tab]]
+            rows = [("No directory connected", "No directory events", "No physical incidents", "No firewall alerts")[self.tab]]
         count = max(1, (view.get_height() - 12) // line - 2)
         if self.tab == 0:
             self.offset = max(self.selection - count + 1, min(self.selection, self.offset))
