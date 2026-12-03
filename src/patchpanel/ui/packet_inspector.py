@@ -3,6 +3,7 @@ from textwrap import wrap
 
 import pygame
 
+from patchpanel.packets.decode import message_summary
 from patchpanel.packets.display import compile_filter, frame_summary
 from patchpanel.packets.frame import EthernetFrame
 from patchpanel.ui.linux_console import host_state
@@ -18,6 +19,10 @@ def frame_details(frame: EthernetFrame) -> list[str]:
     lines = ["Ethernet header (hex)   " + header.hex(" ")]
     layer = frame
     while is_dataclass(layer):
+        decoded = message_summary(layer)
+        if decoded:
+            lines.extend(wrap(decoded, 88))
+            return lines
         values = []
         child = None
         for field in fields(layer):
@@ -52,7 +57,7 @@ class PacketInspector:
     def rows(self):
         if not self.sources:
             return []
-        return [entry for entry in self.sources[self.source][1].snapshot() if self.matches(entry.frame)]
+        return [entry for entry in self.sources[self.source][1].snapshot() if self.matches(entry)]
 
     def index(self, rows):
         return next((i for i, row in enumerate(rows) if row is self.selected), len(rows) - 1)
@@ -99,7 +104,7 @@ class PacketInspector:
         source = self.sources[self.source][0] if self.sources else "No capture interfaces"
         write(0, f"Mini-Wireshark    {source}     [Tab] Interface    [Esc] Close", ACCENT)
         write(1, "Filter: " + self.expression[-70:] + "|")
-        write(2, self.error or "Filter by protocol, host, port or VLAN. Use Up/Down to select a packet.", WARNING if self.error else TEXT)
+        write(2, self.error or "Filter by protocol, host, port, VLAN, contains or nat pre/post. Use Up/Down to select a packet.", WARNING if self.error else TEXT)
         write(3, "No.", ACCENT)
         write(3, "Source MAC", ACCENT, 68)
         write(3, "Destination MAC", ACCENT, 255)
@@ -118,7 +123,7 @@ class PacketInspector:
             write(y, str(i + 1))
             write(y, frame.source_mac, x=68)
             write(y, frame.destination_mac, x=255)
-            write(y, frame_summary(frame), x=442)
+            write(y, frame_summary(rows[i]), x=442)
         write(11, "Frame details    [PgUp/PgDn] Scroll    [End] Follow latest", ACCENT)
         details = frame_details(rows[index].frame)
         count = max(1, (view.get_height() - 8) // line - 12)
