@@ -1,0 +1,24 @@
+role: Blue
+briefing: |
+  A privileged directory group changed during the shift. Review event 4728 in Security.
+  Identify the unexpected member and lock that account from the Directory tab.
+  Keep the archive server connected when you finish.
+duration_ms: 600000
+topology: ../campaign/maps/archive-office.yaml
+layout:
+  rooms: {archive: [2, 4, 25, 12]}
+  racks: {access: [6, 8]}
+  jacks: {}
+  host_tiles: {archive-srv: [14, 8], spare-laptop: [20, 12]}
+host_addresses:
+  archive-srv: {eth0: 192.0.2.10/24}
+  spare-laptop: {eth0: 192.0.2.48/24}
+incident:
+  domain: records.example
+  privileged_group: Records Administrators
+  account: shift-temp
+  source: {owner_id: spare-laptop, port_id: eth0}
+  observer: {owner_id: archive-srv, port_id: eth0}
+objectives:
+  - {id: Contain the elevated account, type: account_locked, domain: records.example, account: shift-temp}
+  - {id: Preserve the archive link, type: link_state, device: archive-srv, port: eth0, up: true}
