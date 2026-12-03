@@ -1,0 +1,17 @@
+role: Blue
+briefing: |
+  An unapproved appliance is connected to jack B-12. Trace its lead to the cabinet.
+  Disconnect the appliance and enable port security on the switch port serving B-12.
+  Keep the conference PC and branch server connected.
+duration_ms: 600000
+topology: maps/meeting-room-b.yaml
+layout:
+  rooms: {meeting-b: [2, 4, 25, 12]}
+  racks: {cabinet: [5, 8]}
+  jacks: {B-12: [18, 4]}
+  host_tiles: {room-pc: [11, 9], appliance: [18, 7], branch-srv: [6, 12]}
+objectives:
+  - {id: Isolate the appliance, type: link_state, device: appliance, port: eth0, up: false}
+  - {id: Secure the jack at the switch, type: port_security, switch: SW-B, port: Gi0/2, enabled: true}
+  - {id: Preserve conferencing, type: link_state, device: room-pc, port: eth0, up: true}
+  - {id: Preserve the server link, type: link_state, device: branch-srv, port: eth0, up: true}
