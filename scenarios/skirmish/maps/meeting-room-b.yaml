@@ -1,0 +1,30 @@
+rooms: [{id: meeting-b, name: Meeting Room B}]
+racks: [{id: cabinet, room_id: meeting-b}]
+wall_jacks: [{id: B-12, room_id: meeting-b}]
+panels:
+  - {id: PP-B, rack_id: cabinet, wall_jack_by_front_port: {B12: B-12}}
+devices:
+  - id: SW-B
+    kind: switch
+    room_id: meeting-b
+    rack_id: cabinet
+    interfaces: [{id: Gi0/1, speed_mbps: 1000}, {id: Gi0/2, speed_mbps: 1000}, {id: Gi0/3, speed_mbps: 1000}]
+  - id: room-pc
+    kind: workstation
+    room_id: meeting-b
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:09:11"}]
+  - id: appliance
+    kind: laptop
+    room_id: meeting-b
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:09:12"}]
+  - id: branch-srv
+    kind: server
+    room_id: meeting-b
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:09:13"}]
+cables:
+  - {id: desk-lead, ports: [{owner_id: room-pc, port_id: eth0}, {owner_id: SW-B, port_id: Gi0/1}]}
+  - {id: patch-B12, ports: [{owner_id: PP-B, port_id: B12}, {owner_id: SW-B, port_id: Gi0/2}]}
+  - {id: guest-lead, ports: [{owner_id: appliance, port_id: eth0}, {owner_id: B-12}]}
+  - {id: server-lead, ports: [{owner_id: branch-srv, port_id: eth0}, {owner_id: SW-B, port_id: Gi0/3}]}
+actors:
+  - {id: player, room_id: meeting-b, position: [14, 10]}

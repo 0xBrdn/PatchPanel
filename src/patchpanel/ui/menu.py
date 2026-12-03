@@ -8,7 +8,7 @@ import pygame
 
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.session import IosSession
-from patchpanel.cli.linux.state import Service
+from patchpanel.cli.linux.state import JournalEntry, Service
 from patchpanel.ui.linux_console import host_state
 from patchpanel.core.loader import load_yaml
 from patchpanel.core.mission import MissionState, load_objectives
@@ -65,6 +65,11 @@ class Scenario:
                 state.interfaces[port] = nic, address.network.prefixlen
         if "incident" in settings:
             load_incident(layout, msgspec.convert(settings["incident"], IncidentSettings))
+        journals = msgspec.convert(settings.get("journal", {}), dict[str, list[JournalEntry]])
+        for name, entries in journals.items():
+            if not any(device.id == name for device in layout.world.devices):
+                raise ValueError(f"Unknown journal host: {name}")
+            host_state(layout, name).journal.extend(entries)
         services = msgspec.convert(settings.get("services", {}), dict[str, dict[str, Service]])
         for name, units in services.items():
             if not any(device.id == name for device in layout.world.devices):

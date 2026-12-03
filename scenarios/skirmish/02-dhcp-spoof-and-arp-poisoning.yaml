@@ -1,0 +1,24 @@
+role: Blue
+briefing: |
+  Meeting Room B clients report DHCP and gateway conflicts. Read journalctl on room-pc.
+  Match both alerts to the appliance, then isolate its switch port.
+  Restore the approved DHCP service on branch-srv and keep the client connected.
+duration_ms: 900000
+topology: maps/meeting-room-b.yaml
+layout:
+  rooms: {meeting-b: [2, 4, 25, 12]}
+  racks: {cabinet: [5, 8]}
+  jacks: {B-12: [18, 4]}
+  host_tiles: {room-pc: [11, 9], appliance: [18, 7], branch-srv: [6, 12]}
+journal:
+  room-pc:
+    - {unit: network-monitor.service, message: "DHCP alert: unexpected offer from 02:00:00:00:09:12 on SW-B Gi0/2. Approved server is branch-srv on Gi0/3."}
+    - {unit: network-monitor.service, message: "ARP alert: gateway mapping changed to 02:00:00:00:09:12 on SW-B Gi0/2."}
+services:
+  branch-srv:
+    dhcp.service: {description: Approved branch DHCP service, active: false}
+objectives:
+  - {id: Isolate the source port, type: link_state, device: SW-B, port: Gi0/2, up: false}
+  - {id: Restore approved DHCP, type: service_state, host: branch-srv, unit: dhcp.service, active: true}
+  - {id: Preserve DHCP connectivity, type: link_state, device: branch-srv, port: eth0, up: true}
+  - {id: Preserve client connectivity, type: link_state, device: room-pc, port: eth0, up: true}
