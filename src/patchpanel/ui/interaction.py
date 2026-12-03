@@ -1,0 +1,49 @@
+from dataclasses import dataclass
+
+import pygame
+
+from patchpanel.ui.room_map import TILE, RoomMap
+from patchpanel.ui.theme import ACCENT, BACKGROUND, TEXT
+
+
+@dataclass(frozen=True)
+class Interaction:
+    target_id: str
+    label: str
+    center: tuple[int, int]
+
+
+def nearest_interaction(layout: RoomMap, position: pygame.Vector2) -> Interaction | None:
+    tile = (int(position.x // TILE), int(position.y // TILE))
+    rooms = {key for key, bounds in layout.rooms.items() if bounds.collidepoint(tile)}
+    candidates = []
+    for door in layout.world.doors:
+        if rooms.intersection((door.room_a_id, door.room_b_id)) and door.id not in layout.open_doors:
+            candidates.append((door.id, "[F] Open Door", layout.doors[door.id]))
+    for jack in layout.world.wall_jacks:
+        if jack.room_id in rooms:
+            candidates.append((jack.id, "[C] Plug Cable", layout.jacks[jack.id]))
+    for device in layout.world.devices:
+        if device.kind == "switch" and device.room_id in rooms and device.rack_id in layout.racks:
+            candidates.append((device.id, "[E] Open Switch Console", layout.racks[device.rack_id]))
+
+    nearest = None
+    limit = (1.5 * TILE) ** 2
+    for target_id, label, (x, y) in candidates:
+        center = (x * TILE + TILE // 2, y * TILE + TILE // 2)
+        distance = position.distance_squared_to(center)
+        if distance <= limit and (nearest is None or distance < limit):
+            nearest = Interaction(target_id, label, center)
+            limit = distance
+    return nearest
+
+
+def draw_prompt(screen: pygame.Surface, font: pygame.font.Font, interaction: Interaction) -> None:
+    text = font.render(interaction.label, True, TEXT)
+    box = text.get_rect().inflate(14, 8)
+    x, y = interaction.center
+    box.midbottom = (x, y - TILE // 2 - 3)
+    box.clamp_ip(screen.get_rect())
+    pygame.draw.rect(screen, BACKGROUND, box, border_radius=4)
+    pygame.draw.rect(screen, ACCENT, box, 1, border_radius=4)
+    screen.blit(text, text.get_rect(center=box.center))
