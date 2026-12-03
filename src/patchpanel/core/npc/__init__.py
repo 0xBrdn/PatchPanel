@@ -1,7 +1,8 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 from patchpanel.core.actor import Actor
+from patchpanel.core.detection.suspicion import SuspicionMeter
 from patchpanel.core.events import Event, EventBus
 from patchpanel.core.spatial.grid import Position
 from patchpanel.core.world import Door
@@ -48,6 +49,7 @@ class NPC(Actor):
     role: Role
     clothing: Clothing = Clothing()
     state: BehaviorState = BehaviorState.IDLE
+    suspicion: SuspicionMeter = field(default_factory=SuspicionMeter)
 
     def move_through(self, door: Door, arrival_position: Position, events: EventBus) -> bool:
         room, entrance, badge_required = self.room_id, self.position, door.locked

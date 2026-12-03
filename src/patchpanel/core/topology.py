@@ -7,6 +7,7 @@ import yaml
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import Cabling, EthernetCable, PortRef, Riser
 from patchpanel.core.clock import SimClock
+from patchpanel.core.detection.suspicion import SuspicionMeter
 from patchpanel.core.floors import Building, Campus, ElevatorLayout, Stairs
 from patchpanel.core.loader import SchemaError, load_yaml
 from patchpanel.core.npc import NPC, BehaviorState, Clothing, Role
@@ -83,11 +84,15 @@ class _ActorRecord:
     role: Role | None = None
     clothing: Clothing | None = None
     state: BehaviorState | None = None
+    suspicion: SuspicionMeter | None = None
 
     def actor(self) -> Actor:
         if self.role is not None:
             actor = NPC(self.id, self.room_id, self.position, movement_mode=self.movement_mode,
-                        role=self.role, clothing=self.clothing or Clothing(), state=self.state or BehaviorState.IDLE)
+                        role=self.role, clothing=self.clothing or Clothing(), state=self.state or BehaviorState.IDLE,
+                        suspicion=self.suspicion or SuspicionMeter())
+        elif self.suspicion is not None:
+            raise ValueError(f"Suspicion requires an NPC role on actor {self.id}")
         elif self.state is not None:
             raise ValueError(f"Behavior state requires an NPC role on actor {self.id}")
         elif self.clothing is not None:
