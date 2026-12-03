@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pygame
 
@@ -18,6 +18,14 @@ class RoomMap:
     racks: dict[str, tuple[int, int]]
     jacks: dict[str, tuple[int, int]]
 
+    open_doors: set[str] = field(default_factory=set)
+
+    def walkable(self, tile: tuple[int, int]) -> bool:
+        for door in self.world.doors:
+            if self.doors[door.id] == tile:
+                return door.id in self.open_doors and not door.locked
+        return any(bounds.inflate(-2, -2).collidepoint(tile) for bounds in self.rooms.values())
+
     def draw(self, screen: pygame.Surface) -> None:
         screen.fill(BACKGROUND)
         for room in self.world.rooms:
@@ -36,7 +44,7 @@ class RoomMap:
             if door.locked:
                 pygame.draw.rect(screen, WARNING, (cx - 5, cy - 9, 10, 12), 2, 4)
                 pygame.draw.rect(screen, WARNING, (cx - 8, cy - 2, 16, 11), border_radius=2)
-            else:
+            elif door.id not in self.open_doors:
                 pygame.draw.lines(screen, ACCENT, False, [(cx - 8, cy), (cx - 2, cy + 6), (cx + 9, cy - 6)], 3)
 
         for rack in self.world.racks:

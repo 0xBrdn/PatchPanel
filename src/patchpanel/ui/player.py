@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from math import ceil, floor
+
+import pygame
+
+from patchpanel.ui.room_map import TILE, RoomMap
+from patchpanel.ui.theme import ACCENT, BACKGROUND, TEXT
+
+SPEED = 150
+HALF_SIZE = 8
+
+
+@dataclass
+class Player:
+    position: pygame.Vector2
+
+    @classmethod
+    def spawn(cls, room_map: RoomMap) -> Player | None:
+        for room in room_map.world.rooms:
+            interior = room_map.rooms[room.id].inflate(-2, -2)
+            if interior.width > 0 and interior.height > 0:
+                return cls((pygame.Vector2(interior.center) + (0.5, 0.5)) * TILE)
+        return None
+
+    def move(self, direction: pygame.Vector2, dt: float, room_map: RoomMap) -> None:
+        if not direction or dt <= 0:
+            return
+        delta = direction.normalize() * SPEED * dt
+        steps = ceil(max(abs(delta.x), abs(delta.y)) / HALF_SIZE)
+        for _ in range(steps):
+            for axis in (0, 1):
+                candidate = self.position.copy()
+                candidate[axis] += delta[axis] / steps
+                xs = (floor((candidate.x - HALF_SIZE) / TILE), ceil((candidate.x + HALF_SIZE) / TILE) - 1)
+                ys = (floor((candidate.y - HALF_SIZE) / TILE), ceil((candidate.y + HALF_SIZE) / TILE) - 1)
+                if all(room_map.walkable((x, y)) for x in xs for y in ys):
+                    self.position = candidate
+
+    def draw(self, screen: pygame.Surface) -> None:
+        x, y = round(self.position.x), round(self.position.y)
+        pygame.draw.circle(screen, BACKGROUND, (x, y), HALF_SIZE + 1)
+        pygame.draw.circle(screen, ACCENT, (x, y), HALF_SIZE)
+        pygame.draw.circle(screen, TEXT, (x, y - 3), 4)
+
+
+def movement_input() -> pygame.Vector2:
+    keys = pygame.key.get_pressed()
+    right = keys[pygame.K_d] or keys[pygame.K_RIGHT]
+    left = keys[pygame.K_a] or keys[pygame.K_LEFT]
+    down = keys[pygame.K_s] or keys[pygame.K_DOWN]
+    up = keys[pygame.K_w] or keys[pygame.K_UP]
+    return pygame.Vector2(right - left, down - up)
