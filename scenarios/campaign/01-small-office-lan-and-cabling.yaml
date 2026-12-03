@@ -1,0 +1,12 @@
+briefing: Restore the desk link via jack J1. Assign SW1 Gi0/1 to staff VLAN 20.
+duration_ms: 900000
+topology: maps/small-office.yaml
+layout:
+  rooms: {office: [2, 4, 25, 12]}
+  racks: {network-rack: [6, 8]}
+  jacks: {J1: [20, 4]}
+  host_tiles: {desk-pc: [20, 7]}
+objectives:
+  - {id: Restore the desk link, type: link_state, device: desk-pc, port: eth0, up: true}
+  - {id: Bring SW1 Gi0/1 online, type: link_state, device: SW1, port: Gi0/1, up: true}
+  - {id: Assign staff VLAN 20, type: access_vlan, switch: SW1, port: Gi0/1, vlan: 20}

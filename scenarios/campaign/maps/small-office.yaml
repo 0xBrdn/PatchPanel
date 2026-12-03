@@ -1,0 +1,34 @@
+rooms:
+  - {id: office, name: Small Office}
+racks:
+  - {id: network-rack, room_id: office}
+wall_jacks:
+  - {id: J1, room_id: office}
+panels:
+  - id: PP1
+    rack_id: network-rack
+    wall_jack_by_front_port: {A1: J1}
+devices:
+  - id: SW1
+    kind: switch
+    room_id: office
+    rack_id: network-rack
+    interfaces:
+      - {id: Gi0/1, speed_mbps: 1000}
+      - {id: Gi0/2, speed_mbps: 1000}
+  - id: desk-pc
+    kind: workstation
+    room_id: office
+    interfaces:
+      - {id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:01:01"}
+actors:
+  - id: player
+    room_id: office
+    position: [14, 10]
+    inventory:
+      - {id: desk-lead, type: cable}
+cables:
+  - id: rack-lead
+    ports:
+      - {owner_id: SW1, port_id: Gi0/1}
+      - {owner_id: PP1, port_id: A1}
