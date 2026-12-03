@@ -1,6 +1,9 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from patchpanel.core.clock import SimClock
+from patchpanel.core.gadgets.lan_tap import LanTap
+from patchpanel.packets.frame import EthernetFrame
 from patchpanel.core.events import CablePlugged, CableUnplugged, EventBus, LinkStateChanged
 from patchpanel.core.events import PortRef as PortRef
 from patchpanel.core.world import PatchPanel, PhysicalDevice, WallJack
@@ -31,6 +34,8 @@ class Cabling:
         events: EventBus | None = None,
     ) -> None:
         self.events = events if events is not None else EventBus()
+        self._taps: dict[EthernetCable, LanTap] = {}
+        self._splicing: set[EthernetCable] = set()
         self._connections: dict[PortRef, EthernetCable] = {}
         self._interfaces = {
             PortRef(device.id, interface.id): interface
@@ -71,6 +76,37 @@ class Cabling:
             raise ValueError(f"Cable {cable.id} is not plugged into {port}")
         del self._connections[port]
         self._refresh_links(CableUnplugged(cable.id, port))
+
+    def splice_tap(self, cable: EthernetCable, tap: LanTap, clock: SimClock) -> None:
+        if len(self.ports_for(cable)) != 2:
+            raise ValueError("A tap requires a cable connected at both ends")
+        if cable in self._taps or any(installed.id == tap.id for installed in self._taps.values()):
+            raise ValueError("Cable or tap already in use")
+        if tap.monitor_port not in self._interfaces:
+            raise ValueError("Unknown tap monitor interface")
+        self._taps[cable] = tap
+        self._splicing.add(cable)
+
+        def restore() -> None:
+            self._splicing.remove(cable)
+            self._refresh_links()
+
+        clock.schedule(1, restore)
+        self._refresh_links()
+
+    def transmit(self, source: PortRef, frame: EthernetFrame) -> PortRef | None:
+        """Pass a simulated frame to the far interface and mirror headers on tapped segments."""
+        interface = self._interfaces.get(source)
+        if interface is None or not interface.link_up:
+            return None
+        path = self.trace_path(source)
+        if len(path) < 2 or path[-1] not in self._interfaces:
+            return None
+        for port in path[::2]:
+            cable = self._connections[port]
+            if cable in self._taps:
+                self._taps[cable].mirror(frame)
+        return path[-1]
 
     def set_wall_jack_admin_up(self, jack_id: str, admin_up: bool) -> None:
         self._wall_jacks[jack_id].admin_up = admin_up
@@ -125,6 +161,8 @@ class Cabling:
         rear_links = self._rear_links if panels is None else self._rear_wiring(panels)
         path = [interface]
         while (cable := self._connections.get(path[-1])) is not None:
+            if cable in self._splicing:
+                break
             peer = next((port for port in self.ports_for(cable) if port != path[-1]), None)
             if peer is None or peer in path:
                 break
