@@ -1,7 +1,9 @@
+from collections import deque
 from collections.abc import Set
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from patchpanel.core.clock import SimClock
 from patchpanel.core.events import CameraDetected
 from patchpanel.core.security.camera_network import CameraNetwork
 from patchpanel.core.spatial.grid import Position
@@ -28,9 +30,13 @@ class Camera:
     sweep_period_ticks: int = 120
     state: CameraState = CameraState.ONLINE
     network: CameraNetwork | None = field(default=None, kw_only=True)
+    retention_ticks: int = field(default=3600, kw_only=True)
+    _recordings: deque[CameraDetected] = field(default_factory=deque, init=False, repr=False, compare=False)
     _visible: set[str] = field(default_factory=set, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
+        if type(self.retention_ticks) is not int or self.retention_ticks < 1:
+            raise ValueError("Recording retention must be a positive number of ticks")
         if self.network is not None and self.network.device.id != self.id:
             raise ValueError("Camera and network device IDs must match")
         if not 0 <= self.sweep_arc_degrees <= 360:
@@ -54,11 +60,30 @@ class Camera:
         heading = (self.facing_degrees + displacement * 2 * self.sweep_arc_degrees) % 360
         return VisionCone((self.position.x, self.position.y), heading, self.fov_degrees, self.range_tiles)
 
+    def _expire_recordings(self, tick: int) -> None:
+        while self._recordings and self._recordings[0].tick <= tick - self.retention_ticks:
+            self._recordings.popleft()
+
+    def timeline(
+        self, clock: SimClock, *, start_tick: int = 0, end_tick: int | None = None,
+        actor_id: str | None = None,
+    ) -> tuple[CameraDetected, ...]:
+        """Return retained sightings in scan order within [start_tick, end_tick)."""
+        if start_tick < 0 or (end_tick is not None and end_tick < start_tick):
+            raise ValueError("Invalid sighting query interval")
+        self._expire_recordings(clock.tick)
+        return tuple(
+            entry for entry in self._recordings
+            if entry.tick >= start_tick and (end_tick is None or entry.tick < end_tick)
+            and (actor_id is None or entry.actor_id == actor_id)
+        )
+
     def scan(
         self, world: World, *, closed_doors: Set[Position] = frozenset(),
         opaque_furniture: Set[Position] = frozenset(),
     ) -> tuple[str, ...]:
         """Return visible actor IDs and publish sightings when actors enter the live view."""
+        self._expire_recordings(world.clock.tick)
         if self.state != CameraState.ONLINE:
             self._visible.clear()
             return ()
@@ -81,6 +106,7 @@ class Camera:
                 if actor.id not in self._visible:
                     sightings.append(CameraDetected(self.id, actor.id, actor.room_id, actor.position, tick))
         self._visible = set(visible)
+        self._recordings.extend(sightings)
         for sighting in sightings:
             world.cabling.events.publish(sighting)
         return tuple(visible)
