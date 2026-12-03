@@ -3,7 +3,6 @@ from pathlib import Path
 import pytest
 
 from patchpanel.core.floors import Building, Campus, Floor, FloorPosition
-from patchpanel.core.loader import SchemaError
 from patchpanel.core.topology import World, load_world, save_world
 from patchpanel.core.world import Room
 
@@ -26,8 +25,9 @@ def test_coordinates_distinguish_buildings_and_floors(tmp_path: Path) -> None:
     assert campus.position_in_room("lab", 2, 3) == FloorPosition("east", 0, 2, 3)
     with pytest.raises(KeyError, match="missing"):
         campus.position_in_room("missing", 2, 3)
-    with pytest.raises(SchemaError, match="legacy map format"):
-        save_world(world, tmp_path / "campus.yaml")
+    path = tmp_path / "campus.yaml"
+    save_world(world, path)
+    assert load_world(path) == world
 
 
 def test_room_cannot_belong_to_two_floors() -> None:
