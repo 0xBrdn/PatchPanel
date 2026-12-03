@@ -1,6 +1,8 @@
 from enum import StrEnum
 
 from patchpanel.core.actor import Badge
+from patchpanel.core.floors import FloorPosition
+from patchpanel.core.gadgets.jammer import RadioInterference
 from patchpanel.core.clock import SimClock
 from patchpanel.core.events import BadgeScanned, EventBus
 from patchpanel.core.world import Door, NetworkInterface
@@ -45,9 +47,14 @@ class DoorController:
         self, door: Door, registry: CredentialRegistry, clock: SimClock, *,
         failure_mode: FailureMode = FailureMode.FAIL_SECURE, anti_passback: bool = True,
         interface: NetworkInterface | None = None,
+        position: FloorPosition | None = None, interference: RadioInterference | None = None,
     ) -> None:
         if door.controller is not None:
             raise ValueError(f"Door already has a controller: {door.id}")
+        if (position is None) != (interference is None):
+            raise ValueError("A simulated RFID receiver requires both position and interference field")
+        self.position = position
+        self.interference = interference
         self.door = door
         self.registry = registry
         self.clock = clock
@@ -62,6 +69,8 @@ class DoorController:
     def _decision(self, credential: Badge | None, from_room: str | None) -> tuple[bool, str]:
         if from_room not in (self.door.room_a_id, self.door.room_b_id):
             return False, "Unknown reader side"
+        if self.interference is not None and self.position is not None and self.interference.affects(self.position):
+            return self.failure_mode == FailureMode.FAIL_OPEN, "Reader offline"
         if not self.online or (self.interface is not None and not (self.interface.admin_up and self.interface.link_up)):
             return self.failure_mode == FailureMode.FAIL_OPEN, self.failure_mode.value
         if not self.door.locked:

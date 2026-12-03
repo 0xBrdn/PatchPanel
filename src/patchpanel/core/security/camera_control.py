@@ -29,7 +29,8 @@ class CameraControl:
         if not self._active:
             return
         clock = self.world.clock
-        if self.camera.state in (CameraState.ONLINE, CameraState.LOOPED) and self.network.connected(
+        radio_available = not self.camera.wireless or not self.world.interference.affects(self.camera.position)
+        if radio_available and self.camera.state in (CameraState.ONLINE, CameraState.LOOPED) and self.network.connected(
             self.world.cabling, self.switch
         ):
             self._last_seen = clock.tick
@@ -67,6 +68,8 @@ class CameraControl:
         return True
 
     def claim_admin_access(self, actor: Actor) -> bool:
+        if self.camera.wireless and self.world.interference.affects(self.camera.position):
+            return False
         if (self.camera.state == CameraState.OFFLINE or not self.network.default_credentials
                 or not self.network.web_admin_available(self.world.cabling, self.switch)):
             return False
@@ -74,6 +77,8 @@ class CameraControl:
         return True
 
     def loop_feed(self, actor: Actor) -> bool:
+        if self.camera.wireless and self.world.interference.affects(self.camera.position):
+            return False
         if (actor.id not in self._admins or self.camera.state != CameraState.ONLINE
                 or not self.network.web_admin_available(self.world.cabling, self.switch)):
             return False

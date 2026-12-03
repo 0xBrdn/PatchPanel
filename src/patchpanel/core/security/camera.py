@@ -37,6 +37,7 @@ class Camera:
     sweep_period_ticks: int = 120
     state: CameraState = CameraState.ONLINE
     network: CameraNetwork | None = field(default=None, kw_only=True)
+    wireless: bool = field(default=False, kw_only=True)
     retention_ticks: int = field(default=3600, kw_only=True)
     _recordings: deque[CameraDetected] = field(default_factory=deque, init=False, repr=False, compare=False)
     _visible: set[str] = field(default_factory=set, init=False, repr=False, compare=False)
@@ -98,7 +99,7 @@ class Camera:
     ) -> tuple[str, ...]:
         """Return visible actor IDs and publish sightings when actors enter the live view."""
         self._expire_recordings(world.clock.tick)
-        if self.state != CameraState.ONLINE:
+        if self.state != CameraState.ONLINE or (self.wireless and world.interference.affects(self.position)):
             self._visible.clear()
             return ()
         floor = next((floor for building in world.campus.buildings if building.id == self.position.building_id
