@@ -2,6 +2,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from patchpanel.core.actor import Actor
+from patchpanel.core.events import Event, EventBus
+from patchpanel.core.spatial.grid import Position
+from patchpanel.core.world import Door
 
 
 class Role(StrEnum):
@@ -10,6 +13,17 @@ class Role(StrEnum):
     SECURITY_GUARD = "security_guard"
     VISITOR = "visitor"
     CLEANER = "cleaner"
+
+
+@dataclass(frozen=True)
+class BadgeDoorCrossed(Event):
+    npc_id: str
+    role: Role
+    door_id: str
+    from_room: str
+    to_room: str
+    entrance: Position
+    exit: Position
 
 
 class BehaviorState(StrEnum):
@@ -34,6 +48,14 @@ class NPC(Actor):
     role: Role
     clothing: Clothing = Clothing()
     state: BehaviorState = BehaviorState.IDLE
+
+    def move_through(self, door: Door, arrival_position: Position, events: EventBus) -> bool:
+        room, entrance, badge_required = self.room_id, self.position, door.locked
+        if not super().move_through(door, arrival_position, events):
+            return False
+        if badge_required:
+            events.publish(BadgeDoorCrossed(self.id, self.role, door.id, room, self.room_id, entrance, self.position))
+        return True
 
     def transition_to(self, target: BehaviorState) -> None:
         """Enter routine activities from idle or walking. End a chase in idle or investigation."""
