@@ -1,0 +1,19 @@
+rooms: [{id: archive, name: Archive Office}]
+racks: [{id: access, room_id: archive}]
+devices:
+  - id: ASW
+    kind: switch
+    room_id: archive
+    rack_id: access
+    interfaces: [{id: Gi0/1, speed_mbps: 1000}, {id: Gi0/2, speed_mbps: 1000}]
+  - id: archive-srv
+    kind: server
+    room_id: archive
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:04:10"}]
+  - id: spare-laptop
+    kind: laptop
+    room_id: archive
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:04:48"}]
+cables:
+  - {id: archive-link, ports: [{owner_id: archive-srv, port_id: eth0}, {owner_id: ASW, port_id: Gi0/1}]}
+  - {id: spare-link, ports: [{owner_id: spare-laptop, port_id: eth0}, {owner_id: ASW, port_id: Gi0/2}]}

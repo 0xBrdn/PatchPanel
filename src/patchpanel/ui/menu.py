@@ -16,6 +16,7 @@ from patchpanel.core.mission_monitor import MissionMonitor
 from patchpanel.core.topology import load_world
 from patchpanel.network.switch import Switch
 from patchpanel.ui.room_map import RoomMap, example_map
+from patchpanel.ui.scenario_incident import IncidentSettings, load_incident
 from patchpanel.ui.scenario_nac import NacSettings, configure_nac
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
 
@@ -37,6 +38,8 @@ class Scenario:
         if self.path is None:
             return example_map(), None
         settings = load_yaml(self.path)
+        if "role" in settings and role != settings["role"]:
+            raise ValueError(f"Select the {settings['role']} Team for this scenario")
         if "topology" in settings:
             world = load_world(self.path.parent / settings["topology"])
             tiles = msgspec.convert(settings["layout"], MapLayout)
@@ -60,6 +63,8 @@ class Scenario:
                 nic, _ = state.interfaces[port]
                 nic.address = address.ip
                 state.interfaces[port] = nic, address.network.prefixlen
+        if "incident" in settings:
+            load_incident(layout, msgspec.convert(settings["incident"], IncidentSettings))
         services = msgspec.convert(settings.get("services", {}), dict[str, dict[str, Service]])
         for name, units in services.items():
             if not any(device.id == name for device in layout.world.devices):

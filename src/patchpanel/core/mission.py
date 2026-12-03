@@ -158,6 +158,16 @@ class PacketBlock(Objective, tag="packet_block"):
         )
 
 
+class AccountLocked(Objective, tag="account_locked"):
+    domain: str
+    account: str
+
+    def matches(self, state: MissionState) -> bool:
+        domain = state.domains.get(self.domain)
+        user = domain.users.get(self.account.casefold()) if domain else None
+        return user is not None and user.locked
+
+
 class DirectoryEvent(Objective, tag="ad_event"):
     domain: str
     event_id: EventId
@@ -174,7 +184,7 @@ class DirectoryEvent(Objective, tag="ad_event"):
         )
 
 
-type MissionObjective = LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState | MabEnabled
+type MissionObjective = LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState | MabEnabled | AccountLocked
 
 
 def load_objectives(path: Path) -> tuple[MissionObjective, ...]:

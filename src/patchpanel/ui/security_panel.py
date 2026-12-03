@@ -11,6 +11,8 @@ class SecurityPanel:
         self.layout = layout
         self.tab = 0
         self.offset = 0
+        self.selection = 0
+        self.accounts = {}
 
     def rows(self) -> list[str]:
         if self.tab == 2:
@@ -48,10 +50,12 @@ class SecurityPanel:
             return rows
 
         rows = []
+        self.accounts.clear()
         for domain in domains:
             rows.append(domain.name)
             rows.extend(f"    OU   {ou.name}" for ou in domain.organizational_units)
             for user in domain.users.values():
+                self.accounts[len(rows)] = user
                 rows.append(f"    User   {user.name}   {'Locked' if user.locked else 'Enabled'}")
             for group in domain.groups.values():
                 kind = "Privileged group" if group.privileged else "Group"
@@ -66,13 +70,25 @@ class SecurityPanel:
             step = -1 if event.key == pygame.K_LEFT else 1
             self.tab = (self.tab + step) % len(self.tabs)
             self.offset = 0
+            self.selection = 0
+        elif event.key == pygame.K_l and self.tab == 0:
+            self.rows()
+            user = self.accounts.get(self.selection)
+            if user is not None:
+                user.locked = True
         elif event.key in (pygame.K_UP, pygame.K_DOWN):
-            self.offset = max(0, self.offset + (1 if event.key == pygame.K_DOWN else -1))
+            step = 1 if event.key == pygame.K_DOWN else -1
+            if self.tab == 0:
+                self.selection = max(0, min(len(self.rows()) - 1, self.selection + step))
+            else:
+                self.offset = max(0, self.offset + step)
 
     def draw(self, screen: pygame.Surface, font: pygame.font.Font) -> None:
         view = screen.subsurface(screen.get_rect().inflate(-48, -72))
         view.fill(BACKGROUND)
         header = "Blue Team triage    [Tab] Change view    [Up/Down] Scroll    [Esc] Close"
+        if self.tab == 0:
+            header += "    [L] Lock selected user"
         view.blit(font.render(header, True, TEXT), (12, 10))
         line = font.get_linesize() + 5
         for index, title in enumerate(self.tabs):
@@ -82,6 +98,9 @@ class SecurityPanel:
         if not rows:
             rows = [("No directory connected", "No directory events", "No firewall alerts")[self.tab]]
         count = max(1, (view.get_height() - 12) // line - 2)
+        if self.tab == 0:
+            self.offset = max(self.selection - count + 1, min(self.selection, self.offset))
         self.offset = min(self.offset, max(0, len(rows) - count))
         for index, row in enumerate(rows[self.offset:self.offset + count], 2):
-            view.blit(font.render(row, True, TEXT), (12, 10 + index * line))
+            color = ACCENT if self.tab == 0 and index - 2 + self.offset == self.selection else TEXT
+            view.blit(font.render(row, True, color), (12, 10 + index * line))
