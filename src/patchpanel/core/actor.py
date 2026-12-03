@@ -1,7 +1,10 @@
+from collections.abc import Set
 from dataclasses import dataclass, field
 
 from patchpanel.core.cabling import EthernetCable
-from patchpanel.core.events import EventBus
+from patchpanel.core.events import EventBus, FootstepEmitted
+from patchpanel.core.spatial.grid import Position, TileGrid
+from patchpanel.core.spatial.noise import MovementMode, footstep_level
 from patchpanel.core.world import Door
 
 
@@ -26,6 +29,7 @@ class Actor:
     room_id: str
     position: tuple[int, int]
     inventory: list[Badge | EthernetCable | RogueImplant] = field(default_factory=list)
+    movement_mode: MovementMode = MovementMode.WALK
 
     def __post_init__(self) -> None:
         self.in_transit = False
@@ -33,6 +37,22 @@ class Actor:
     @property
     def badge_level(self) -> int | None:
         return max((item.level for item in self.inventory if isinstance(item, Badge)), default=None)
+
+    def step(
+        self, destination: Position, grid: TileGrid, events: EventBus, *,
+        closed_doors: Set[Position] = frozenset(),
+    ) -> bool:
+        """Move one cardinal tile within the room and publish its footstep."""
+        x, y = self.position
+        if self.in_transit or not grid.contains(x, y) or not grid.contains(*destination):
+            return False
+        tile = grid.tile_at(*destination)
+        if abs(x - destination[0]) + abs(y - destination[1]) != 1 or tile.blocks_movement or destination in closed_doors:
+            return False
+        self.position = destination
+        level = footstep_level(tile.surface, self.movement_mode)
+        events.publish(FootstepEmitted(self.id, self.room_id, destination, level, tile.surface, self.movement_mode))
+        return True
 
     def move_through(self, door: Door, arrival_position: tuple[int, int], events: EventBus) -> bool:
         if self.in_transit:
