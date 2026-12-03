@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from patchpanel.core.clock import SimClock
-from patchpanel.core.events import AlertRaised, Event, EventBus
+from patchpanel.core.events import AlertRaised, CameraHeartbeatLost, Event, EventBus
 from patchpanel.core.spatial.grid import Position
 
 
@@ -26,7 +26,7 @@ class GuardActivity(Event):
 @dataclass(frozen=True)
 class PhysicalIncident(Event):
     tick: int
-    activity: AlertRaised | GuardActivity
+    activity: AlertRaised | GuardActivity | CameraHeartbeatLost
 
 
 class PhysicalIncidentFeed:
@@ -36,8 +36,9 @@ class PhysicalIncidentFeed:
         self._events = events
         events.subscribe(AlertRaised, self._record)
         events.subscribe(GuardActivity, self._record)
+        events.subscribe(CameraHeartbeatLost, self._record)
 
-    def _record(self, activity: AlertRaised | GuardActivity) -> None:
+    def _record(self, activity: AlertRaised | GuardActivity | CameraHeartbeatLost) -> None:
         entry = PhysicalIncident(self._clock.tick, activity)
         self.entries.append(entry)
         self._events.publish(entry)
