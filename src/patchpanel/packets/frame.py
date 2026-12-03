@@ -5,12 +5,15 @@ from typing import ClassVar
 
 from patchpanel.addresses import normalize_mac
 from patchpanel.packets.arp import ArpReply, ArpRequest
+from patchpanel.packets.bgp import BgpMessage
 from patchpanel.packets.dhcp import DhcpMessage
 from patchpanel.packets.dns import DnsQuery, DnsResponse
 from patchpanel.packets.eapol import EapolPayload
 from patchpanel.packets.http_tls import WebMessage
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest, IcmpTimeExceeded
+from patchpanel.packets.ipsec import EspSummary, IsakmpSummary
 from patchpanel.packets.kerberos import KerberosMessage
+from patchpanel.packets.lacp import LacpPdu
 from patchpanel.packets.name_resolution import NameQuery, NameResponse
 from patchpanel.packets.ntlm import NtlmMessage
 from patchpanel.packets.radius import RadiusPacket
@@ -54,7 +57,7 @@ class TcpFlag(IntFlag):
 
 @dataclass(frozen=True)
 class TcpSegment(L4Payload):
-    data: TransportData | RemoteAccessMessage | WebMessage | NtlmMessage = b""
+    data: TransportData | RemoteAccessMessage | WebMessage | NtlmMessage | BgpMessage = b""
     protocol: ClassVar[int] = 6
     sequence: int = 0
     acknowledgment: int = 0
@@ -68,6 +71,7 @@ class TcpSegment(L4Payload):
 
 @dataclass(frozen=True)
 class UdpDatagram(L4Payload):
+    data: TransportData | IsakmpSummary = b""
     protocol: ClassVar[int] = 17
 
 
@@ -76,7 +80,7 @@ class L3Payload:
     source_ip: IPv4Address
     destination_ip: IPv4Address
     protocol: int
-    payload: L4Payload | IcmpEchoRequest | IcmpEchoReply | IcmpTimeExceeded | bytes
+    payload: L4Payload | IcmpEchoRequest | IcmpEchoReply | IcmpTimeExceeded | EspSummary | bytes
     ttl: int = 64
 
     def __post_init__(self) -> None:
@@ -84,7 +88,7 @@ class L3Payload:
             raise ValueError("IPv4 TTL must be an integer between 0 and 255")
         if not 0 <= self.protocol <= 255:
             raise ValueError("IP protocol must be between 0 and 255")
-        if isinstance(self.payload, (TcpSegment, UdpDatagram)) and self.payload.protocol != self.protocol:
+        if isinstance(self.payload, (TcpSegment, UdpDatagram, EspSummary)) and self.payload.protocol != self.protocol:
             raise ValueError("IP protocol does not match the transport payload")
 
 
@@ -93,7 +97,7 @@ class EthernetFrame:
     source_mac: str
     destination_mac: str
     ethertype: int
-    payload: L2Payload | L3Payload | ArpRequest | ArpReply | EapolPayload
+    payload: L2Payload | L3Payload | ArpRequest | ArpReply | EapolPayload | LacpPdu
     vlan_id: int | None = None
 
     def __post_init__(self) -> None:
