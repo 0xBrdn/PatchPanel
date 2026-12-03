@@ -2,10 +2,13 @@ from collections.abc import Callable
 
 import pygame
 
+from patchpanel.core.actor import Actor
 from patchpanel.ui.hud import MissionStatus, current_room, draw_hud
 from patchpanel.ui.interaction import draw_prompt, nearest_interaction
+from patchpanel.ui.inventory import InventoryModal
 from patchpanel.ui.player import Player, movement_input
-from patchpanel.ui.room_map import RoomMap, example_map
+from patchpanel.ui.room_map import TILE, RoomMap, example_map
+from patchpanel.ui.theme import SURFACE, TEXT
 
 WINDOW_SIZE = (960, 640)
 TICKS_PER_SECOND = 60
@@ -23,12 +26,14 @@ def run(
     player = Player.spawn(room_map)
     room_names = {room.id: room.name for room in room_map.world.rooms}
     room_id = None
+    modal = None
     mission_ms = 0
     pygame.display.init()
     owns_font = not pygame.font.get_init()
     try:
         pygame.font.init()
         font = pygame.font.Font(None, 22)
+        hint = font.render("[I] Inventory", True, TEXT, SURFACE)
         screen = pygame.display.set_mode(WINDOW_SIZE)
         pygame.display.set_caption("PatchPanel")
         clock = pygame.time.Clock()
@@ -36,14 +41,36 @@ def run(
 
         while True:
             elapsed_ms = clock.tick(TICKS_PER_SECOND)
-            if any(event.type == pygame.QUIT for event in pygame.event.get()):
-                return
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    return
+                if event.type != pygame.KEYDOWN or player is None:
+                    continue
+                if modal is not None:
+                    if event.key in (pygame.K_ESCAPE, pygame.K_i):
+                        modal = None
+                    else:
+                        modal.handle(event.key)
+                elif event.key in (pygame.K_i, pygame.K_c):
+                    room_id = current_room(room_map, player.position, room_id)
+                    target = nearest_interaction(room_map, player.position)
+                    jack = None
+                    if event.key == pygame.K_c:
+                        if target is None or target.label != "[C] Plug Cable":
+                            continue
+                        jack = target.target_id
+                    if room_id is not None:
+                        actor = next((a for a in room_map.world.actors if a.id == "player"), None)
+                        if actor is None:
+                            actor = Actor("player", room_id, (int(player.position.x // TILE), int(player.position.y // TILE)))
+                            room_map.world.actors.append(actor)
+                        modal = InventoryModal(room_map.world, actor, room_id, jack)
 
             mission_ms += elapsed_ms
             direction = movement_input()
             tick_credit += min(elapsed_ms, MAX_FRAME_MS) * TICKS_PER_SECOND
             while tick_credit >= 1000:
-                if player is not None:
+                if player is not None and modal is None:
                     player.move(direction, 1 / TICKS_PER_SECOND, room_map)
                 if update is not None:
                     update(1 / TICKS_PER_SECOND)
@@ -57,6 +84,10 @@ def run(
                 if interaction is not None:
                     draw_prompt(screen, font, interaction)
             draw_hud(screen, font, room_names.get(room_id, "—"), mission, mission_ms)
+            if modal is not None:
+                modal.draw(screen, font)
+            elif player is not None:
+                screen.blit(hint, hint.get_rect(bottomright=(screen.get_width() - 8, screen.get_height() - 8)))
             pygame.display.flip()
     finally:
         if owns_font:
