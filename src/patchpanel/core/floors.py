@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from patchpanel.core.clock import SimClock
+from patchpanel.core.perimeter import Fence, OutdoorZone
 from patchpanel.core.world import Door
 
 
@@ -146,10 +147,25 @@ class Floor:
 class Building:
     id: str
     floors: tuple[Floor, ...]
+    outdoor_zones: tuple[OutdoorZone, ...] = ()
+    fences: tuple[Fence, ...] = ()
 
     def __post_init__(self) -> None:
         if len({floor.number for floor in self.floors}) != len(self.floors):
             raise ValueError(f"Duplicate floor number in building {self.id}")
+
+        rooms = {room for floor in self.floors for room in floor.room_ids}
+        zone_rooms = {zone.room_id for zone in self.outdoor_zones}
+        if len(zone_rooms) != len(self.outdoor_zones) or not zone_rooms <= rooms:
+            raise ValueError(f"Outdoor zones must identify distinct rooms in building {self.id}")
+        boundaries: set[frozenset[str]] = set()
+        for fence in self.fences:
+            boundary = frozenset((fence.room_a_id, fence.room_b_id))
+            if not boundary <= rooms or boundary.isdisjoint(zone_rooms):
+                raise ValueError(f"A perimeter fence must border an outdoor zone in building {self.id}")
+            if boundary in boundaries:
+                raise ValueError(f"Duplicate perimeter fence in building {self.id}")
+            boundaries.add(boundary)
 
 
 @dataclass(frozen=True)
