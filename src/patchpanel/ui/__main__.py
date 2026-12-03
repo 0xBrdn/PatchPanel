@@ -3,6 +3,7 @@ from collections.abc import Callable
 import pygame
 
 from patchpanel.core.actor import Actor
+from patchpanel.core.mission_monitor import MissionMonitor
 from patchpanel.ui.hud import MissionStatus, current_room, draw_hud
 from patchpanel.ui.interaction import draw_prompt, nearest_interaction
 from patchpanel.ui.inventory import InventoryModal
@@ -21,10 +22,12 @@ MAX_FRAME_MS = 250
 
 def run(
     update: Callable[[float], None] | None = None, *, room_map: RoomMap | None = None,
-    mission: MissionStatus | None = None,
+    mission: MissionStatus | None = None, monitor: MissionMonitor | None = None,
 ) -> None:
     if mission is None:
-        mission = MissionStatus()
+        mission = MissionStatus(role=monitor.role if monitor else "Blue")
+    if monitor is not None and mission.role != monitor.role:
+        raise ValueError("HUD and mission monitor roles must match")
     if room_map is None:
         room_map = example_map()
     player = Player.spawn(room_map)
@@ -108,6 +111,8 @@ def run(
                     update(1 / TICKS_PER_SECOND)
                 tick_credit -= 1000
 
+            if monitor is not None:
+                monitor.advance(elapsed_ms)
             room_map.draw(screen)
             if player is not None:
                 room_id = current_room(room_map, player.position, room_id)
@@ -115,7 +120,7 @@ def run(
                 interaction = nearest_interaction(room_map, player.position)
                 if interaction is not None:
                     draw_prompt(screen, font, interaction)
-            draw_hud(screen, font, room_names.get(room_id, "—"), mission, mission_ms)
+            draw_hud(screen, font, room_names.get(room_id, "—"), mission, mission_ms, monitor)
             if inspector is not None:
                 inspector.draw(screen, font)
             elif console is not None:
