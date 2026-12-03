@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.ad import AccessEntry, Domain, Permission, ResourcePermissions
 
+pytestmark = pytest.mark.v1
+
 
 def test_nested_memberships_handle_cycles_and_live_changes() -> None:
     domain = Domain("lab.example")

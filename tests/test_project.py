@@ -1,5 +1,9 @@
 import tomllib
 from pathlib import Path
+import pytest
+
+pytestmark = pytest.mark.v1
+
 
 
 def test_project_name() -> None:

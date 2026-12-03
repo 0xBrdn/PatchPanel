@@ -4,6 +4,8 @@ import pytest
 
 from patchpanel.core.loader import SchemaError, load_yaml
 
+pytestmark = pytest.mark.v1
+
 
 def test_load_yaml(tmp_path: Path) -> None:
     path = tmp_path / "map.yaml"

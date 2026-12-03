@@ -1,12 +1,16 @@
 from dataclasses import replace
 from ipaddress import IPv4Address
 
+import pytest
+
 from patchpanel.core.world import NetworkInterface
 from patchpanel.network.host import HostNic
 from patchpanel.packets.arp import ArpReply, ArpRequest
 from patchpanel.packets.dhcp import DhcpAck, DhcpDiscover, DhcpOffer, DhcpRequest
 from patchpanel.packets.frame import EthernetFrame, L3Payload, UdpDatagram
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest
+
+pytestmark = pytest.mark.v1
 
 
 MAC = "02:00:00:00:00:01"

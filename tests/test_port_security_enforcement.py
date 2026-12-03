@@ -9,6 +9,8 @@ from patchpanel.network.port_security import PortSecurity, ViolationMode
 from patchpanel.network.switch import Switch
 from patchpanel.packets.frame import EthernetFrame, L2Payload
 
+pytestmark = pytest.mark.v1
+
 
 FIRST = EthernetFrame("02:00:00:00:00:01", "ff:ff:ff:ff:ff:ff", 0x88B5, L2Payload())
 SECOND = replace(FIRST, source_mac="02:00:00:00:00:02")

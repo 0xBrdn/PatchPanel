@@ -4,6 +4,8 @@ import pytest
 
 from patchpanel.packets.frame import EthernetFrame, L2Payload, L3Payload, L4Payload
 
+pytestmark = pytest.mark.v1
+
 
 def test_frame_carries_raw_link_layer_data() -> None:
     frame = EthernetFrame("02-AA-00-00-00-01", "FF-FF-FF-FF-FF-FF", 0x88B5, L2Payload(b"hello"))

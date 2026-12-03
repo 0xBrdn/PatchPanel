@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.cli.ios.parser import complete_line
 
+pytestmark = pytest.mark.v1
+
 
 COMMANDS = ("show ip interface", "show ip interface brief", "shutdown", "interface <interface>")
 PORTS = ("GigabitEthernet0/1", "GigabitEthernet0/10", "Loopback0")

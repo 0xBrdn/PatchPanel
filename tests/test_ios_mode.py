@@ -1,4 +1,8 @@
+import pytest
+
 from patchpanel.cli.ios.mode import IosMode
+
+pytestmark = pytest.mark.v1
 
 
 def test_ios_modes_have_distinct_identifiers() -> None:

@@ -1,9 +1,13 @@
+import pytest
+
 from patchpanel.cli.linux.parser import LinuxShell
 from patchpanel.cli.linux.state import ShellState
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.host import HostNic
 from patchpanel.network.radius import RadiusServer
 from patchpanel.network.switch import Dot1xState, Switch
+
+pytestmark = pytest.mark.v1
 
 
 def test_manage_wired_profile_and_authenticate_through_switch() -> None:

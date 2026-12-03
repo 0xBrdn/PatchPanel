@@ -8,6 +8,8 @@ from patchpanel.network.switch import Dot1xState, Switch
 from patchpanel.packets.frame import EthernetFrame, L2Payload
 from patchpanel.packets.radius import AccessAccept
 
+pytestmark = pytest.mark.v1
+
 
 SECRET = b"switch secret"
 MAC = "02:00:00:00:00:01"

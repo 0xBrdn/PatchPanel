@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.cli.ios.parser import IncompleteCommand, InvalidInput, format_command_error, match_command
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize(
     ("line", "prompt", "column"),

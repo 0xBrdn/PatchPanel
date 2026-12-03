@@ -5,6 +5,8 @@ import pytest
 from patchpanel.packets.dns import DnsQuery
 from patchpanel.packets.frame import L3Payload, TcpFlag, TcpSegment, UdpDatagram
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize("transport", [TcpSegment, UdpDatagram])
 def test_dns_over_ipv4(transport: type[TcpSegment | UdpDatagram]) -> None:

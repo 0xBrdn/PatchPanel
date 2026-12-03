@@ -1,8 +1,12 @@
 from ipaddress import IPv4Address, IPv4Network
 
+import pytest
+
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.router import Route, Router
 from patchpanel.packets.frame import L3Payload
+
+pytestmark = pytest.mark.v1
 
 
 def router(name: str, **addresses: str) -> Router:

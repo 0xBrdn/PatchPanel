@@ -1,11 +1,15 @@
 from dataclasses import replace
 from ipaddress import IPv4Address
 
+import pytest
+
 from patchpanel.core.world import NetworkInterface
 from patchpanel.network.dhcp import DhcpServer
 from patchpanel.network.host import HostNic
 from patchpanel.packets.dhcp import DhcpOffer, DhcpRequest
 from patchpanel.packets.frame import EthernetFrame, L3Payload, UdpDatagram
+
+pytestmark = pytest.mark.v1
 
 
 SERVER = IPv4Address("192.0.2.1")

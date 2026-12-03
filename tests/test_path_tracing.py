@@ -3,6 +3,8 @@ import pytest
 from patchpanel.core.cabling import Cabling, EthernetCable, PortRef
 from patchpanel.core.world import PatchPanel
 
+pytestmark = pytest.mark.v1
+
 
 def test_trace_follows_current_wiring_in_both_directions() -> None:
     cabling = Cabling()

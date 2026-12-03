@@ -1,3 +1,5 @@
+import pytest
+
 from patchpanel.ad import AuthenticationService, Domain
 from patchpanel.cli.linux.parser import LinuxShell
 from patchpanel.cli.linux.state import ShellState
@@ -6,6 +8,8 @@ from patchpanel.network.host import HostNic
 from patchpanel.network.radius import RadiusServer, password_request
 from patchpanel.network.switch import Dot1xState, Switch
 from patchpanel.packets.radius import AccessReject
+
+pytestmark = pytest.mark.v1
 
 
 def test_directory_supplicant_uses_current_credentials_lockout_audit_and_vlan() -> None:

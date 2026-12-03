@@ -3,6 +3,8 @@ import pytest
 from patchpanel.cli.linux.parser import CommandResult, LinuxShell
 from patchpanel.cli.linux.state import File, ShellState
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.fixture
 def shell() -> LinuxShell:

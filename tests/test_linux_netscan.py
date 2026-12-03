@@ -7,6 +7,8 @@ from patchpanel.cli.linux.state import ListeningSocket, Service, ShellState
 from patchpanel.core.world import NetworkInterface
 from patchpanel.network.host import HostNic
 
+pytestmark = pytest.mark.v1
+
 
 def host(name: str, suffix: int) -> ShellState:
     state = ShellState("alice", name)

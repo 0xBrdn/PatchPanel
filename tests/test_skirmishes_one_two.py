@@ -12,6 +12,8 @@ from patchpanel.core.mission_score import score_mission
 from patchpanel.ui.inventory import InventoryModal
 from patchpanel.ui.menu import scenarios
 
+pytestmark = pytest.mark.v1
+
 
 def skirmish(number):
     root = Path(__file__).resolve().parents[1] / "scenarios"

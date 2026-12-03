@@ -11,6 +11,8 @@ from patchpanel.core.events import (
 )
 from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice
 
+pytestmark = pytest.mark.v1
+
 
 def test_door_attempts_notify_all_subscribers() -> None:
     events = EventBus()

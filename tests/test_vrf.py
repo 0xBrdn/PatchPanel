@@ -6,6 +6,8 @@ from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.router import Router
 from patchpanel.packets.frame import L3Payload
 
+pytestmark = pytest.mark.v1
+
 
 def make_router(name: str, *ports: str) -> Router:
     interfaces = [NetworkInterface(port, 1000, link_up=True) for port in ports]

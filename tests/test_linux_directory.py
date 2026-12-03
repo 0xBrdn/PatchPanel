@@ -6,6 +6,8 @@ from patchpanel.ad.permissions import AccessEntry, Permission, ResourcePermissio
 from patchpanel.cli.linux.parser import LinuxShell
 from patchpanel.cli.linux.state import ShellState
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.fixture
 def shell():

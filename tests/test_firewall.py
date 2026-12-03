@@ -9,6 +9,8 @@ from patchpanel.network.firewall import Firewall, Zone
 from patchpanel.packets.frame import L3Payload, TcpFlag, TcpSegment, UdpDatagram
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest
 
+pytestmark = pytest.mark.v1
+
 
 QUERY = L3Payload(IPv4Address("192.0.2.1"), IPv4Address("198.51.100.2"), 17, UdpDatagram(49152, 53))
 REPLY = L3Payload(QUERY.destination_ip, QUERY.source_ip, 17, UdpDatagram(53, 49152))

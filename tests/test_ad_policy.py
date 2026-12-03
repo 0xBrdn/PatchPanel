@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.ad import Domain, PasswordPolicy, WorkstationPolicy
 
+pytestmark = pytest.mark.v1
+
 
 def test_password_policy_applies_to_creation_and_replacement() -> None:
     domain = Domain("lab.example", password_policy=PasswordPolicy(min_length=8, min_categories=3))

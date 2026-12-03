@@ -4,6 +4,8 @@ import pytest
 
 from patchpanel.ad import AuthenticationService, AuthMethod, Domain
 
+pytestmark = pytest.mark.v1
+
 
 def test_logon_events_cover_success_and_each_failure_path() -> None:
     domain = Domain("lab.example")

@@ -1,8 +1,12 @@
 from dataclasses import replace
 
+import pytest
+
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.switch import StpState, Switch
 from patchpanel.packets.frame import EthernetFrame, L2Payload
+
+pytestmark = pytest.mark.v1
 
 
 BROADCAST = EthernetFrame("02:00:00:00:00:01", "ff:ff:ff:ff:ff:ff", 0x88B5, L2Payload())

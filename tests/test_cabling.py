@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.core.cabling import Cabling, EthernetCable, PortRef
 
+pytestmark = pytest.mark.v1
+
 
 def test_unplugging_one_end_leaves_the_other_connected() -> None:
     wiring = Cabling()

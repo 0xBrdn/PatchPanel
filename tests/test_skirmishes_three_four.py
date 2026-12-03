@@ -9,6 +9,8 @@ from patchpanel.core.mission_monitor import Outcome
 from patchpanel.ui.menu import scenarios
 from patchpanel.ui.security_panel import SecurityPanel
 
+pytestmark = pytest.mark.v1
+
 
 def skirmish(number):
     root = Path(__file__).resolve().parents[1] / "scenarios"

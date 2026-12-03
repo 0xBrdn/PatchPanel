@@ -5,6 +5,8 @@ pygame = pytest.importorskip("pygame")
 from patchpanel.ui.player import HALF_SIZE, SPEED, Player
 from patchpanel.ui.room_map import TILE, example_map
 
+pytestmark = pytest.mark.v1
+
 
 def test_diagonal_speed_and_wall_sliding():
     layout = example_map()

@@ -7,6 +7,8 @@ from patchpanel.core.cabling import Cabling, EthernetCable, PortRef
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.switch import Switch
 
+pytestmark = pytest.mark.v1
+
 
 def test_shutdown_and_no_shutdown_update_the_live_link() -> None:
     uplink = NetworkInterface("GigabitEthernet0/1", 1000)

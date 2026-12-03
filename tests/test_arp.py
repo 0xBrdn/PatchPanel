@@ -5,6 +5,8 @@ import pytest
 from patchpanel.packets.arp import ArpReply, ArpRequest
 from patchpanel.packets.frame import EthernetFrame
 
+pytestmark = pytest.mark.v1
+
 
 def test_arp_request_and_reply_in_ethernet_frames() -> None:
     host = IPv4Address("192.0.2.1")

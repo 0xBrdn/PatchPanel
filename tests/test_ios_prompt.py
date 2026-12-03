@@ -3,6 +3,8 @@ import pytest
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.prompt import render_prompt
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize(
     ("hostname", "mode", "expected"),

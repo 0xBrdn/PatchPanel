@@ -8,6 +8,8 @@ from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.switch import Switch
 from patchpanel.packets.frame import L3Payload, TcpSegment
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.fixture
 def session() -> IosSession:

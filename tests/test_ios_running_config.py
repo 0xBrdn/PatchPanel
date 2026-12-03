@@ -6,6 +6,8 @@ from patchpanel.cli.ios.session import IosSession
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.switch import Switch
 
+pytestmark = pytest.mark.v1
+
 
 def test_show_and_copy_use_current_device_configuration() -> None:
     ports = [NetworkInterface("Gi1", 1000), NetworkInterface("Gi2", 1000, admin_up=False)]

@@ -10,6 +10,8 @@ from patchpanel.core.mission_monitor import Outcome
 from patchpanel.network.switch import Dot1xState
 from patchpanel.ui.menu import scenarios
 
+pytestmark = pytest.mark.v1
+
 
 def test_chapter_three_authenticates_staff_and_rejects_the_visitor():
     chapter = next(s for s in scenarios(Path(__file__).resolve().parents[1] / "scenarios")

@@ -5,6 +5,8 @@ pygame = pytest.importorskip("pygame")
 from patchpanel.ui.ios_console import IosConsole
 from patchpanel.ui.room_map import example_map
 
+pytestmark = pytest.mark.v1
+
 
 def test_console_binds_to_selected_device_and_preserves_configuration():
     pygame.font.init()

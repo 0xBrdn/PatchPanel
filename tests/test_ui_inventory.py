@@ -6,6 +6,8 @@ from patchpanel.core.cabling import EthernetCable, PortRef
 from patchpanel.ui.inventory import InventoryModal
 from patchpanel.ui.room_map import example_map
 
+pytestmark = pytest.mark.v1
+
 
 def test_cabling_from_inventory():
     world = example_map().world

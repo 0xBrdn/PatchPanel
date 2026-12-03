@@ -1,10 +1,14 @@
 from ipaddress import IPv4Address
 
+import pytest
+
 from patchpanel.cli.linux.parser import CommandResult, LinuxShell
 from patchpanel.cli.linux.state import ShellState
 from patchpanel.core.world import NetworkInterface
 from patchpanel.network.host import HostNic
 from patchpanel.packets.frame import EthernetFrame, L3Payload, UdpDatagram
+
+pytestmark = pytest.mark.v1
 
 
 def test_tcpdump_reads_only_the_requested_simulated_interface() -> None:

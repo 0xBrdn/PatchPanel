@@ -9,6 +9,8 @@ from patchpanel.packets.capture import CapturedFrame
 from patchpanel.packets.dhcp import DhcpAck, DhcpDiscover, DhcpOffer
 from patchpanel.packets.frame import EthernetFrame, L3Payload, UdpDatagram
 
+pytestmark = pytest.mark.v1
+
 
 DESK = PortRef("switch", "desk")
 UPLINK = PortRef("switch", "uplink")

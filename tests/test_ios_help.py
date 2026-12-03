@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.cli.ios.parser import InvalidInput, resolve_help
 
+pytestmark = pytest.mark.v1
+
 
 COMMANDS = ("show ip interface", "show ip interface brief", "show interfaces status", "shutdown")
 

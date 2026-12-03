@@ -6,6 +6,8 @@ from patchpanel.cli.ios.session import IosSession
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.switch import Switch
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.fixture
 def switch() -> Switch:

@@ -5,6 +5,8 @@ import pytest
 from patchpanel.packets.frame import UdpDatagram
 from patchpanel.packets.radius import AccessAccept, AccessReject, AccessRequest
 
+pytestmark = pytest.mark.v1
+
 
 def test_request_authentication() -> None:
     request = AccessRequest.create(255, b"secret")

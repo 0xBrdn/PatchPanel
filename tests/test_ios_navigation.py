@@ -4,6 +4,8 @@ from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import IncompleteCommand, InvalidInput
 from patchpanel.cli.ios.session import IosSession
 
+pytestmark = pytest.mark.v1
+
 
 def test_navigate_between_exec_and_global_configuration() -> None:
     session = IosSession("Switch")

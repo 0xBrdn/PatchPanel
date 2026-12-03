@@ -7,6 +7,8 @@ from patchpanel.core.mission_monitor import MissionMonitor, Outcome
 from patchpanel.core.mission_score import score_mission
 from patchpanel.core.topology import World
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize(("role", "met", "posture"), [
     ("Blue", 0, "Weak"), ("Blue", 1, "Mixed"), ("Blue", 3, "Strong"),
