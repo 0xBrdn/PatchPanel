@@ -2,11 +2,13 @@ from dataclasses import dataclass, field
 
 import pygame
 
+from patchpanel.ad.domain import Domain
 from patchpanel.cli.linux.state import ShellState
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import EthernetCable
 from patchpanel.core.topology import World
 from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, Room, WallJack
+from patchpanel.network.firewall import Firewall
 from patchpanel.network.switch import Switch
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
 
@@ -28,6 +30,9 @@ class RoomMap:
 
     host_tiles: dict[str, tuple[int, int]] = field(default_factory=dict)
     linux_hosts: dict[str, ShellState] = field(default_factory=dict)
+
+    domains: list[Domain] = field(default_factory=list)
+    firewalls: dict[str, Firewall] = field(default_factory=dict)
 
     def walkable(self, tile: tuple[int, int]) -> bool:
         for door in self.world.doors:
@@ -92,8 +97,12 @@ def example_map() -> RoomMap:
             ]),
         ],
     )
+    directory = Domain("office.example")
+    office = directory.add_ou("Office")
+    directory.add_group("Operators", office)
     return RoomMap(
         world,
+        domains=[directory],
         rooms={"office": pygame.Rect(2, 4, 16, 12), "closet": pygame.Rect(17, 4, 11, 12)},
         doors={"closet-door": (17, 10)},
         racks={"rack": (24, 7), "office-rack": (5, 7)},

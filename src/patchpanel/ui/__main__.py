@@ -11,6 +11,7 @@ from patchpanel.ui.linux_console import LinuxConsole
 from patchpanel.ui.packet_inspector import PacketInspector
 from patchpanel.ui.player import Player, movement_input
 from patchpanel.ui.room_map import TILE, RoomMap, example_map
+from patchpanel.ui.security_panel import SecurityPanel
 from patchpanel.ui.theme import SURFACE, TEXT
 
 WINDOW_SIZE = (960, 640)
@@ -39,6 +40,7 @@ def run(
         pygame.font.init()
         font = pygame.font.Font(None, 22)
         hint = font.render("[I] Inventory    [P] Packets", True, TEXT, SURFACE)
+        blue_hint = font.render("[I] Inventory    [P] Packets    [B] Security", True, TEXT, SURFACE)
         screen = pygame.display.set_mode(WINDOW_SIZE)
         pygame.display.set_caption("PatchPanel")
         clock = pygame.time.Clock()
@@ -46,6 +48,8 @@ def run(
 
         while True:
             elapsed_ms = clock.tick(TICKS_PER_SECOND)
+            if isinstance(inspector, SecurityPanel) and mission.role != "Blue":
+                inspector = None
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     return
@@ -70,6 +74,8 @@ def run(
                         modal = None
                     else:
                         modal.handle(event.key)
+                elif event.key == pygame.K_b and mission.role == "Blue":
+                    inspector = SecurityPanel(room_map)
                 elif event.key == pygame.K_p:
                     inspector = PacketInspector(room_map)
                 elif event.key == pygame.K_e:
@@ -117,7 +123,8 @@ def run(
             elif modal is not None:
                 modal.draw(screen, font)
             elif player is not None:
-                screen.blit(hint, hint.get_rect(bottomright=(screen.get_width() - 8, screen.get_height() - 8)))
+                active_hint = blue_hint if mission.role == "Blue" else hint
+                screen.blit(active_hint, active_hint.get_rect(bottomright=(screen.get_width() - 8, screen.get_height() - 8)))
             pygame.display.flip()
     finally:
         if owns_font:
