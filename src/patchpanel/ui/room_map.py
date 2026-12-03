@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 import pygame
 
 from patchpanel.core.topology import World
-from patchpanel.core.world import Door, Rack, Room, WallJack
+from patchpanel.core.world import Door, PhysicalDevice, Rack, Room, WallJack
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
 
 TILE = 32
@@ -68,6 +68,7 @@ def example_map() -> RoomMap:
         doors=[Door("closet-door", "office", "closet", locked=True)],
         racks=[Rack("rack", "closet")],
         wall_jacks=[WallJack("jack", "office")],
+        devices=[PhysicalDevice("switch", "switch", "closet", rack_id="rack")],
     )
     return RoomMap(
         world,
