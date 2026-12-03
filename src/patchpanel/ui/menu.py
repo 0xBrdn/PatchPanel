@@ -1,10 +1,15 @@
 from dataclasses import dataclass
+from ipaddress import IPv4Interface
 from pathlib import Path
 from typing import Literal
 
 import msgspec
 import pygame
 
+from patchpanel.cli.ios.mode import IosMode
+from patchpanel.cli.ios.session import IosSession
+from patchpanel.cli.linux.state import Service
+from patchpanel.ui.linux_console import host_state
 from patchpanel.core.loader import load_yaml
 from patchpanel.core.mission import MissionState, load_objectives
 from patchpanel.core.mission_monitor import MissionMonitor
@@ -39,7 +44,25 @@ class Scenario:
             layout.ios_devices.update((d.id, Switch(d)) for d in world.devices if d.kind in ("switch", "router"))
         else:
             layout = example_map()
-        state = MissionState(layout.world, layout.ios_devices, layout.firewalls, {d.name: d for d in layout.domains})
+        configs = msgspec.convert(settings.get("initial_ios", {}), dict[str, list[str]])
+        for name, commands in configs.items():
+            session = IosSession(name, IosMode.CONFIG, layout.ios_devices[name], layout.world.cabling)
+            for command in commands:
+                session.execute(command)
+        addresses = msgspec.convert(settings.get("host_addresses", {}), dict[str, dict[str, str]])
+        for name, interfaces in addresses.items():
+            state = host_state(layout, name)
+            for port, cidr in interfaces.items():
+                address = IPv4Interface(cidr)
+                nic, _ = state.interfaces[port]
+                nic.address = address.ip
+                state.interfaces[port] = nic, address.network.prefixlen
+        services = msgspec.convert(settings.get("services", {}), dict[str, dict[str, Service]])
+        for name, units in services.items():
+            if not any(device.id == name for device in layout.world.devices):
+                raise ValueError(f"Unknown service host: {name}")
+            host_state(layout, name).services.update(units)
+        state = MissionState(layout.world, layout.ios_devices, layout.firewalls, {d.name: d for d in layout.domains}, layout.linux_hosts)
         monitor = MissionMonitor(load_objectives(self.path), state, role=role, duration_ms=settings["duration_ms"],
                                  detection_limit=settings.get("detection_limit", 100))
         return layout, monitor
@@ -76,7 +99,8 @@ def main_menu(screen, font, choices: list[Scenario]):
         hint = "Up/Down: navigate    Left/Right: change    Enter: select    Esc: quit"
         screen.blit(font.render(hint, True, TEXT), (x, y + 335))
         if briefing and not error:
-            screen.blit(font.render(briefing, True, TEXT), (x, y + 375))
+            for i, line in enumerate(briefing.splitlines()):
+                screen.blit(font.render(line, True, TEXT), (x, y + 375 + i * font.get_linesize()))
         if error:
             screen.blit(font.render(error, True, WARNING), (x, y + 375))
         pygame.display.flip()

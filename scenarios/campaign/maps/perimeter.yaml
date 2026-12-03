@@ -1,0 +1,32 @@
+rooms: [{id: office, name: Perimeter lab}]
+racks:
+  - {id: access, room_id: office}
+  - {id: distribution, room_id: office}
+  - {id: perimeter, room_id: office}
+devices:
+  - id: SW1
+    kind: switch
+    room_id: office
+    rack_id: access
+    interfaces: &switch_ports
+      - {id: Gi0/1, speed_mbps: 1000}
+      - {id: Gi0/2, speed_mbps: 1000}
+  - {id: SW2, kind: switch, room_id: office, rack_id: distribution, interfaces: *switch_ports}
+  - id: EDGE
+    kind: router
+    room_id: office
+    rack_id: perimeter
+    interfaces: [{id: WAN, speed_mbps: 1000}, {id: LAN, speed_mbps: 1000}]
+  - id: web
+    kind: server
+    room_id: office
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:02:01"}]
+  - id: client
+    kind: workstation
+    room_id: office
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:02:02"}]
+cables:
+  - {id: web-lead, ports: [{owner_id: web, port_id: eth0}, {owner_id: SW1, port_id: Gi0/1}]}
+  - {id: trunk, ports: [{owner_id: SW1, port_id: Gi0/2}, {owner_id: SW2, port_id: Gi0/2}]}
+  - {id: gateway, ports: [{owner_id: SW2, port_id: Gi0/1}, {owner_id: EDGE, port_id: LAN}]}
+  - {id: outside, ports: [{owner_id: EDGE, port_id: WAN}, {owner_id: client, port_id: eth0}]}

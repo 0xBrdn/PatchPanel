@@ -2,12 +2,15 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import msgspec
 
 from patchpanel.ad.domain import Domain
 from patchpanel.ad.events import EventId
+from patchpanel.cli.linux.state import ShellState
+from patchpanel.network.acl import AclAction
+from patchpanel.packets.frame import L3Payload, TcpSegment
 from patchpanel.core.loader import SchemaError, load_yaml
 from patchpanel.core.topology import World
 from patchpanel.network.firewall import Firewall
@@ -20,6 +23,7 @@ class MissionState:
     switches: Mapping[str, Switch] = field(default_factory=dict)
     firewalls: Mapping[str, Firewall] = field(default_factory=dict)
     domains: Mapping[str, Domain] = field(default_factory=dict)
+    hosts: Mapping[str, ShellState] = field(default_factory=dict)
 
 
 type VlanId = Annotated[int, msgspec.Meta(ge=1, le=4094)]
@@ -73,6 +77,50 @@ class TrunkVlan(SwitchPortObjective, tag="trunk_vlan"):
         return config.trunk and config.native_vlan == self.native and config.trunk_allowed == self.allowed
 
 
+class PortSecurityState(SwitchPortObjective, tag="port_security"):
+    enabled: bool
+
+    def matches(self, state: MissionState) -> bool:
+        switch = self.target(state)
+        return switch is not None and switch.port_security(self.port).enabled == self.enabled
+
+
+class TcpAcl(SwitchPortObjective, tag="tcp_acl"):
+    direction: Literal["in", "out"]
+    source: str
+    destination: str
+    destination_port: Annotated[int, msgspec.Meta(ge=0, le=65535)]
+    action: AclAction
+
+    def __post_init__(self):
+        IPv4Address(self.source)
+        IPv4Address(self.destination)
+
+    def matches(self, state: MissionState) -> bool:
+        switch = self.target(state)
+        if switch is None:
+            return False
+        router = switch.routing
+        number = router.access_groups.get((self.port, self.direction))
+        acl = router.access_lists.get(number)
+        if acl is None:
+            return False
+        packet = L3Payload(IPv4Address(self.source), IPv4Address(self.destination), 6,
+                           TcpSegment(49152, self.destination_port))
+        return acl.evaluate(packet) == self.action
+
+
+class ServiceState(Objective, tag="service_state"):
+    host: str
+    unit: str
+    active: bool
+
+    def matches(self, state: MissionState) -> bool:
+        host = state.hosts.get(self.host)
+        service = host.services.get(self.unit) if host else None
+        return service is not None and service.active == self.active
+
+
 class Dot1xStatus(SwitchPortObjective, tag="dot1x_status"):
     status: Dot1xState | None
 
@@ -120,7 +168,7 @@ class DirectoryEvent(Objective, tag="ad_event"):
         )
 
 
-type MissionObjective = LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent
+type MissionObjective = LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState
 
 
 def load_objectives(path: Path) -> tuple[MissionObjective, ...]:
