@@ -25,3 +25,8 @@ class Gadget:
 @dataclass(frozen=True)
 class RogueImplant(Gadget):
     """The original inventory implant."""
+
+
+@dataclass(frozen=True)
+class BlankCard:
+    id: str

@@ -2,7 +2,7 @@ import pygame
 
 from patchpanel.core.actor import Actor, Badge
 from patchpanel.core.cabling import EthernetCable, PortRef
-from patchpanel.core.gadgets import Gadget, RogueImplant
+from patchpanel.core.gadgets import BlankCard, Gadget, RogueImplant
 from patchpanel.core.topology import World
 from patchpanel.ui.theme import ACCENT, SURFACE, TEXT, WARNING
 
@@ -73,6 +73,8 @@ class InventoryModal:
             item = self.items[self.item]
             if isinstance(item, Badge):
                 kind = f"Badge (level {item.level})"
+            elif isinstance(item, BlankCard):
+                kind = "Blank card"
             elif isinstance(item, Gadget):
                 kind = "Implant" if isinstance(item, RogueImplant) else "Gadget"
                 if item.uses is not None:
