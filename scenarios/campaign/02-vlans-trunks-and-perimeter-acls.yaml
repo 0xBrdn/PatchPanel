@@ -1,0 +1,34 @@
+briefing: |
+  Place SW1 Gi0/1 and SW2 Gi0/1 in VLAN 20. Enable port security on SW1 Gi0/1.
+  Trunk Gi0/2 on both switches: native VLAN 1, allow only VLANs 10 and 20.
+  On EDGE WAN inbound, permit HTTPS to 192.0.2.10 and deny SSH to it.
+  Stop telnet on the web server.
+duration_ms: 1200000
+topology: maps/perimeter.yaml
+layout:
+  rooms: {office: [2, 4, 25, 12]}
+  racks: {access: [6, 8], distribution: [12, 8], perimeter: [18, 8]}
+  jacks: {}
+  host_tiles: {web: [6, 12], client: [21, 12]}
+initial_ios:
+  EDGE:
+    - interface WAN
+    - ip address 198.51.100.1 255.255.255.0
+    - exit
+    - interface LAN
+    - ip address 192.0.2.1 255.255.255.0
+host_addresses:
+  web: {eth0: 192.0.2.10/24}
+  client: {eth0: 198.51.100.2/24}
+services:
+  web:
+    telnet.service: {description: Legacy terminal service, active: true}
+objectives:
+  - {id: Web access VLAN, type: access_vlan, switch: SW1, port: Gi0/1, vlan: 20}
+  - {id: Gateway access VLAN, type: access_vlan, switch: SW2, port: Gi0/1, vlan: 20}
+  - {id: Access trunk, type: trunk_vlan, switch: SW1, port: Gi0/2, native: 1, allowed: [10, 20]}
+  - {id: Distribution trunk, type: trunk_vlan, switch: SW2, port: Gi0/2, native: 1, allowed: [10, 20]}
+  - {id: Secure server port, type: port_security, switch: SW1, port: Gi0/1, enabled: true}
+  - {id: Allow HTTPS, type: tcp_acl, switch: EDGE, port: WAN, direction: in, source: 198.51.100.2, destination: 192.0.2.10, destination_port: 443, action: permit}
+  - {id: Block SSH, type: tcp_acl, switch: EDGE, port: WAN, direction: in, source: 198.51.100.2, destination: 192.0.2.10, destination_port: 22, action: deny}
+  - {id: Disable legacy terminal service, type: service_state, host: web, unit: telnet.service, active: false}
