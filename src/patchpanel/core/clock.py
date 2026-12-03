@@ -18,6 +18,10 @@ class SimClock:
         return self._tick
 
     @property
+    def tick_seconds(self) -> float:
+        return self._tick_seconds
+
+    @property
     def sim_time(self) -> float:
         """Elapsed simulation time in seconds."""
         return self._tick * self._tick_seconds
