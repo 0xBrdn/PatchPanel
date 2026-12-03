@@ -6,6 +6,7 @@ import msgspec
 
 from patchpanel.core.detection.radio import WitnessRadio
 from patchpanel.core.detection.suspicion import SuspicionTier
+from patchpanel.core.events import CameraDetected, EventBus
 from patchpanel.core.loader import SchemaError, load_yaml
 from patchpanel.core.npc import NPC, Role
 
@@ -38,6 +39,17 @@ class ObservationRule(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
 
 class ObservationRules(msgspec.Struct, forbid_unknown_fields=True):
     rules: dict[str, ObservationRule]
+
+    def monitor_camera(self, camera_id: str, witness: NPC, events: EventBus, *, radio: WitnessRadio | None = None) -> None:
+        """Route new sightings from the assigned camera to its observer."""
+        if "camera_sighting" not in self.rules:
+            raise ValueError("Camera monitoring requires a camera_sighting observation rule")
+
+        def on_sighting(event: CameraDetected) -> None:
+            if event.camera_id == camera_id and event.actor_id != witness.id:
+                self.observe(witness, "camera_sighting", radio=radio)
+
+        events.subscribe(CameraDetected, on_sighting)
 
     def observe(
         self, witness: NPC, trigger: str, *, subject: Role | None = None,
