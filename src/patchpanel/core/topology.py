@@ -7,6 +7,7 @@ import yaml
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import Cabling, EthernetCable, PortRef, Riser
 from patchpanel.core.clock import SimClock
+from patchpanel.core.detection.incidents import PhysicalIncidentFeed
 from patchpanel.core.detection.suspicion import SuspicionMeter
 from patchpanel.core.floors import Building, Campus, ElevatorLayout, Stairs
 from patchpanel.core.loader import SchemaError, load_yaml
@@ -34,6 +35,7 @@ class World(_Fixtures):
     risers: tuple[Riser, ...] = field(default=(), kw_only=True)
     clock: SimClock = field(default_factory=SimClock, kw_only=True, compare=False)
     npc_manager: NPCManager | None = field(default=None, init=False, compare=False, repr=False)
+    incidents: PhysicalIncidentFeed = field(init=False, compare=False, repr=False)
     cabling: Cabling = field(init=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -62,6 +64,7 @@ class World(_Fixtures):
         self.cabling = Cabling(
             devices=self.devices, panels=self.panels, wall_jacks=self.wall_jacks, risers=self.risers,
         )
+        self.incidents = PhysicalIncidentFeed(self.clock, self.cabling.events)
 
 
 @dataclass
