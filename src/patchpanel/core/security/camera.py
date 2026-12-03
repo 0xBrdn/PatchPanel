@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from patchpanel.core.events import CameraDetected
+from patchpanel.core.security.camera_network import CameraNetwork
 from patchpanel.core.spatial.grid import Position
 from patchpanel.core.topology import World
 from patchpanel.core.floors import FloorPosition
@@ -26,9 +27,12 @@ class Camera:
     sweep_arc_degrees: float = 0.0
     sweep_period_ticks: int = 120
     state: CameraState = CameraState.ONLINE
+    network: CameraNetwork | None = field(default=None, kw_only=True)
     _visible: set[str] = field(default_factory=set, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
+        if self.network is not None and self.network.device.id != self.id:
+            raise ValueError("Camera and network device IDs must match")
         if not 0 <= self.sweep_arc_degrees <= 360:
             raise ValueError("Sweep arc must be between 0 and 360 degrees")
         if type(self.sweep_period_ticks) is not int or self.sweep_period_ticks < 1:
