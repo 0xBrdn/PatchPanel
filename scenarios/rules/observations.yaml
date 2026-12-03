@@ -16,3 +16,4 @@ rules:
   unknown_laptop_connected: {points: 15}
   camera_tampered: {points: 30}
   loud_tool_noise: {points: 20}
+  camera_sighting: {points: 5}
