@@ -1,6 +1,10 @@
-from dataclasses import dataclass
+from collections.abc import Set
+from dataclasses import dataclass, field
 from enum import StrEnum
 
+from patchpanel.core.events import CameraDetected
+from patchpanel.core.spatial.grid import Position
+from patchpanel.core.topology import World
 from patchpanel.core.floors import FloorPosition
 from patchpanel.core.spatial.vision import VisionCone
 
@@ -22,6 +26,7 @@ class Camera:
     sweep_arc_degrees: float = 0.0
     sweep_period_ticks: int = 120
     state: CameraState = CameraState.ONLINE
+    _visible: set[str] = field(default_factory=set, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if not 0 <= self.sweep_arc_degrees <= 360:
@@ -44,3 +49,34 @@ class Camera:
             displacement = phase - 1
         heading = (self.facing_degrees + displacement * 2 * self.sweep_arc_degrees) % 360
         return VisionCone((self.position.x, self.position.y), heading, self.fov_degrees, self.range_tiles)
+
+    def scan(
+        self, world: World, *, closed_doors: Set[Position] = frozenset(),
+        opaque_furniture: Set[Position] = frozenset(),
+    ) -> tuple[str, ...]:
+        """Return visible actor IDs and publish sightings when actors enter the live view."""
+        if self.state != CameraState.ONLINE:
+            self._visible.clear()
+            return ()
+        floor = next((floor for building in world.campus.buildings if building.id == self.position.building_id
+                      for floor in building.floors if floor.number == self.position.floor_number), None)
+        if floor is None or floor.grid is None:
+            self._visible.clear()
+            return ()
+        tick = world.clock.tick
+        cone = self.cone_at(tick)
+        lighting = {room.id: room.lighting for room in world.rooms}
+        visible = []
+        sightings = []
+        for actor in world.actors:
+            if actor.in_transit or actor.room_id not in floor.room_ids:
+                continue
+            if cone.can_see(floor.grid, actor.position, lighting=lighting[actor.room_id],
+                            closed_doors=closed_doors, opaque_furniture=opaque_furniture):
+                visible.append(actor.id)
+                if actor.id not in self._visible:
+                    sightings.append(CameraDetected(self.id, actor.id, actor.room_id, actor.position, tick))
+        self._visible = set(visible)
+        for sighting in sightings:
+            world.cabling.events.publish(sighting)
+        return tuple(visible)
