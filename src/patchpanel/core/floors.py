@@ -3,7 +3,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 
+from patchpanel.core.actor import Actor
 from patchpanel.core.clock import SimClock
+from patchpanel.core.events import ElevatorCalled, EventBus, FloorChanged, StairsUsed
 from patchpanel.core.perimeter import Fence, OutdoorZone
 from patchpanel.core.world import Door
 
@@ -14,6 +16,7 @@ class FloorPosition:
     floor_number: int
     x: int
     y: int
+    room_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -86,6 +89,7 @@ class Elevator:
         self._door_ticks = door_ticks
         self._stops: deque[int] = deque()
         self._maintenance = False
+        self._passengers: dict[int, list[tuple[Actor, Callable[[], None]]]] = {}
 
     def call(self, floor: int) -> bool:
         if self._maintenance or floor not in self._floors:
@@ -104,6 +108,15 @@ class Elevator:
             return False
         return self.call(floor)
 
+    def _board(self, actor: Actor, origin: int, destination: int, on_arrival: Callable[[], None]) -> bool:
+        if actor.in_transit or self.state is not ElevatorState.DOORS_OPEN or self.current_floor != origin:
+            return False
+        if origin == destination or not self.select_floor(destination, actor.badge_level):
+            return False
+        actor.in_transit = True
+        self._passengers.setdefault(destination, []).append((actor, on_arrival))
+        return True
+
     def set_maintenance(self, enabled: bool) -> None:
         """Discard waiting calls and finish any trip already in motion."""
         self._maintenance = enabled
@@ -114,6 +127,9 @@ class Elevator:
                 self._stops.append(destination)
             else:
                 self._stops.clear()
+            for floor in self._passengers.keys() - set(self._stops):
+                for actor, _ in self._passengers.pop(floor):
+                    actor.in_transit = False
             if self.state is ElevatorState.IDLE:
                 self.state = ElevatorState.MAINTENANCE
         elif self.state is ElevatorState.MAINTENANCE:
@@ -135,6 +151,9 @@ class Elevator:
         self.current_floor = self._stops.popleft()
         self.state = ElevatorState.DOORS_OPEN
         self._clock.schedule(self._door_ticks, self._dispatch)
+        for actor, arrive in self._passengers.pop(self.current_floor, []):
+            actor.in_transit = False
+            arrive()
 
 
 @dataclass(frozen=True)
@@ -210,3 +229,59 @@ class Campus:
                 if room_id in floor.room_ids:
                     return FloorPosition(building.id, floor.number, x, y)
         raise KeyError(room_id)
+
+    def landing_room(self, landing: FloorPosition) -> str | None:
+        for building in self.buildings:
+            if building.id == landing.building_id:
+                for floor in building.floors:
+                    if floor.number == landing.floor_number:
+                        if landing.room_id in floor.room_ids:
+                            return landing.room_id
+                        if landing.room_id is None and len(floor.room_ids) == 1:
+                            return floor.room_ids[0]
+        return None
+
+    def _at_landing(self, actor: Actor, landing: FloorPosition) -> bool:
+        return (not actor.in_transit and actor.room_id == self.landing_room(landing)
+                and actor.position == (landing.x, landing.y))
+
+    @staticmethod
+    def _arrive(actor: Actor, origin: FloorPosition, end: FloorPosition, room: str, events: EventBus) -> None:
+        actor.in_transit = False
+        actor.room_id = room
+        actor.position = (end.x, end.y)
+        events.publish(FloorChanged(actor.id, end.building_id, origin.floor_number, end.floor_number))
+
+    def use_stairs(self, actor: Actor, stairs: Stairs, clock: SimClock, events: EventBus) -> bool:
+        if stairs not in self.stairs:
+            return False
+        origin, end = stairs.start, stairs.end
+        if not self._at_landing(actor, origin):
+            origin, end = end, origin
+            if not self._at_landing(actor, origin):
+                return False
+        room = self.landing_room(end)
+        if room is None or not stairs.traverse(
+            origin, clock, lambda landing: self._arrive(actor, origin, landing, room, events), actor.badge_level
+        ):
+            return False
+        actor.in_transit = True
+        events.publish(StairsUsed(actor.id, stairs.id, origin.floor_number, end.floor_number, stairs.noisy))
+        return True
+
+    def call_elevator(self, actor: Actor, car: Elevator, events: EventBus) -> bool:
+        if car in self.elevators:
+            for landing in car.landings:
+                if self._at_landing(actor, landing) and car.call(landing.floor_number):
+                    events.publish(ElevatorCalled(actor.id, car.id, landing.floor_number))
+                    return True
+        return False
+
+    def ride_elevator(self, actor: Actor, car: Elevator, floor: int, events: EventBus) -> bool:
+        if car not in self.elevators:
+            return False
+        origin = next((p for p in car.landings if self._at_landing(actor, p)), None)
+        end = next((p for p in car.landings if p.floor_number == floor), None)
+        if origin is None or end is None or (room := self.landing_room(end)) is None:
+            return False
+        return car._board(actor, origin.floor_number, floor, lambda: self._arrive(actor, origin, end, room, events))

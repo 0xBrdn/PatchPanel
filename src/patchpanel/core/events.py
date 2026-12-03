@@ -37,6 +37,30 @@ class LinkStateChanged(Event):
     link_up: bool
 
 
+@dataclass(frozen=True)
+class FloorChanged(Event):
+    actor_id: str
+    building_id: str
+    from_floor: int
+    to_floor: int
+
+
+@dataclass(frozen=True)
+class ElevatorCalled(Event):
+    actor_id: str
+    elevator_id: str
+    floor_number: int
+
+
+@dataclass(frozen=True)
+class StairsUsed(Event):
+    actor_id: str
+    stairs_id: str
+    from_floor: int
+    to_floor: int
+    noisy: bool
+
+
 type PhysicalEvent = CablePlugged | CableUnplugged | DoorAccessed | LinkStateChanged
 
 
