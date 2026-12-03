@@ -11,6 +11,15 @@ class EthernetCable:
     id: str
 
 
+@dataclass(frozen=True)
+class Riser:
+    """A fixed cable run between wall jacks on different floors."""
+
+    id: str
+    jack_a_id: str
+    jack_b_id: str
+
+
 class Cabling:
     def __init__(
         self,
@@ -18,6 +27,7 @@ class Cabling:
         devices: Iterable[PhysicalDevice] = (),
         wall_jacks: Iterable[WallJack] = (),
         panels: Iterable[PatchPanel] = (),
+        risers: Iterable[Riser] = (),
         events: EventBus | None = None,
     ) -> None:
         self.events = events if events is not None else EventBus()
@@ -28,6 +38,14 @@ class Cabling:
             for interface in device.interfaces
         }
         self._wall_jacks = {jack.id: jack for jack in wall_jacks}
+        self._risers = tuple(risers)
+        if len({riser.id for riser in self._risers}) != len(self._risers):
+            raise ValueError("Duplicate riser ID")
+        for riser in self._risers:
+            if riser.jack_a_id == riser.jack_b_id:
+                raise ValueError(f"Riser {riser.id} requires two different wall jacks")
+            if {riser.jack_a_id, riser.jack_b_id} - self._wall_jacks.keys():
+                raise ValueError(f"Unknown wall jack on riser {riser.id}")
         self._rear_links = self._rear_wiring(panels)
         self._refresh_links()
 
@@ -80,19 +98,21 @@ class Cabling:
         for change in changes:
             self.events.publish(change)
 
-    @staticmethod
-    def _rear_wiring(panels: Iterable[PatchPanel]) -> dict[PortRef, PortRef]:
+    def _rear_wiring(self, panels: Iterable[PatchPanel]) -> dict[PortRef, PortRef]:
         rear_links: dict[PortRef, PortRef] = {}
+
+        def connect(left: PortRef, right: PortRef) -> None:
+            if left in rear_links or right in rear_links:
+                raise ValueError(f"Ambiguous rear wiring between {left} and {right}")
+            rear_links[left] = right
+            rear_links[right] = left
+
+        for riser in self._risers:
+            connect(PortRef(riser.jack_a_id), PortRef(riser.jack_b_id))
         for panel in panels:
             for front_id, jack_id in panel.wall_jack_by_front_port.items():
-                if jack_id is None:
-                    continue
-                jack = PortRef(jack_id)
-                front = PortRef(panel.id, front_id)
-                if jack in rear_links or front in rear_links:
-                    raise ValueError(f"Ambiguous rear wiring between {jack} and {front}")
-                rear_links[jack] = front
-                rear_links[front] = jack
+                if jack_id is not None:
+                    connect(PortRef(jack_id), PortRef(panel.id, front_id))
         return rear_links
 
     def trace_path(

@@ -5,7 +5,7 @@ import msgspec
 import yaml
 
 from patchpanel.core.actor import Actor, Badge, RogueImplant
-from patchpanel.core.cabling import Cabling, EthernetCable, PortRef
+from patchpanel.core.cabling import Cabling, EthernetCable, PortRef, Riser
 from patchpanel.core.floors import Campus
 from patchpanel.core.loader import SchemaError, load_yaml
 from patchpanel.core.world import Door, PatchPanel, PhysicalDevice, Rack, Room, WallJack
@@ -26,6 +26,7 @@ class World(_Fixtures):
     actors: list[Actor] = field(default_factory=list)
     cables: list[EthernetCable] = field(default_factory=list)
     campus: Campus | None = field(default=None, kw_only=True)
+    risers: tuple[Riser, ...] = field(default=(), kw_only=True)
     cabling: Cabling = field(init=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -38,7 +39,22 @@ class World(_Fixtures):
             }
             if len(room_ids) != len(set(room_ids)) or assigned != set(room_ids):
                 raise ValueError("Campus floors must contain each world room exactly once")
-        self.cabling = Cabling(devices=self.devices, panels=self.panels, wall_jacks=self.wall_jacks)
+        if self.risers:
+            floors_by_room = {
+                room: (building.id, floor.number)
+                for building in self.campus.buildings for floor in building.floors for room in floor.room_ids
+            }
+            floors_by_jack = {jack.id: floors_by_room.get(jack.room_id) for jack in self.wall_jacks}
+            for riser in self.risers:
+                start = floors_by_jack.get(riser.jack_a_id)
+                end = floors_by_jack.get(riser.jack_b_id)
+                if start is None or end is None:
+                    raise ValueError(f"Unknown wall jack or room on riser {riser.id}")
+                if start[0] != end[0] or start[1] == end[1]:
+                    raise ValueError(f"Riser {riser.id} must connect different floors of one building")
+        self.cabling = Cabling(
+            devices=self.devices, panels=self.panels, wall_jacks=self.wall_jacks, risers=self.risers,
+        )
 
 
 @dataclass
