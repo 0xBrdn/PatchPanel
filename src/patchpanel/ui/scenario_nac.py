@@ -37,12 +37,15 @@ def configure_nac(layout: RoomMap, settings: NacSettings) -> None:
         layout.ios_devices[name] = Switch(device, radius=(radius, secret))
 
     def exchange(source: PortRef, frame: EthernetFrame) -> EthernetFrame | None:
-        path = layout.world.cabling.trace_path(source)
-        peer = path[-1]
-        switch = layout.ios_devices.get(peer.owner_id)
-        if len(path) < 2 or switch is None or peer.port_id is None:
+        wiring = layout.world.cabling
+        peer = wiring.transmit(source, frame)
+        if peer is None:
             return None
-        return switch.forward_frames(frame, peer.port_id, monotonic()).get(peer.port_id)
+        switch = layout.ios_devices.get(peer.owner_id)
+        if switch is None or peer.port_id is None:
+            return None
+        reply = switch.forward_frames(frame, peer.port_id, monotonic()).get(peer.port_id)
+        return reply if reply is not None and wiring.transmit(peer, reply) == source else None
 
     for name, profiles in settings.supplicants.items():
         if not any(device.id == name for device in layout.world.devices):
