@@ -1,6 +1,6 @@
 from collections import deque
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 from patchpanel.core.actor import Actor
@@ -60,6 +60,27 @@ class ElevatorState(Enum):
     MAINTENANCE = "maintenance"
 
 
+@dataclass(frozen=True)
+class ElevatorLayout:
+    id: str
+    landings: tuple[FloorPosition, ...]
+    ticks_per_floor: int
+    door_ticks: int
+    badge_levels: dict[int, int] = field(default_factory=dict)
+    starting_floor: int | None = None
+    maintenance: bool = False
+
+    def build(self, clock: SimClock) -> "Elevator":
+        car = Elevator(self.id, self.landings, clock, ticks_per_floor=self.ticks_per_floor,
+                       door_ticks=self.door_ticks, badge_levels=self.badge_levels)
+        if self.starting_floor is not None:
+            if self.starting_floor not in {landing.floor_number for landing in self.landings}:
+                raise ValueError(f"Unknown starting floor for elevator {self.id}: {self.starting_floor}")
+            car.current_floor = self.starting_floor
+        car.set_maintenance(self.maintenance)
+        return car
+
+
 class Elevator:
     def __init__(
         self,
@@ -90,6 +111,11 @@ class Elevator:
         self._stops: deque[int] = deque()
         self._maintenance = False
         self._passengers: dict[int, list[tuple[Actor, Callable[[], None]]]] = {}
+
+    def layout(self) -> ElevatorLayout:
+        """Capture the car configuration and starting landing for a map."""
+        return ElevatorLayout(self.id, self.landings, self._ticks_per_floor, self._door_ticks,
+                              dict(self._badge_levels), self.current_floor, self._maintenance)
 
     def call(self, floor: int) -> bool:
         if self._maintenance or floor not in self._floors:

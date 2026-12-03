@@ -1,4 +1,4 @@
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
 
 import msgspec
@@ -6,7 +6,8 @@ import yaml
 
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import Cabling, EthernetCable, PortRef, Riser
-from patchpanel.core.floors import Campus
+from patchpanel.core.clock import SimClock
+from patchpanel.core.floors import Building, Campus, ElevatorLayout, Stairs
 from patchpanel.core.loader import SchemaError, load_yaml
 from patchpanel.core.world import Door, PatchPanel, PhysicalDevice, Rack, Room, WallJack
 
@@ -27,6 +28,7 @@ class World(_Fixtures):
     cables: list[EthernetCable] = field(default_factory=list)
     campus: Campus | None = field(default=None, kw_only=True)
     risers: tuple[Riser, ...] = field(default=(), kw_only=True)
+    clock: SimClock = field(default_factory=SimClock, kw_only=True, compare=False)
     cabling: Cabling = field(init=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -85,7 +87,40 @@ class _ActorRecord:
 
 
 @dataclass
+class _CampusRecord:
+    buildings: tuple[Building, ...]
+    stairs: tuple[Stairs, ...] = ()
+    elevators: tuple[ElevatorLayout, ...] = ()
+
+    def build(self, clock: SimClock, doors: list[Door]) -> Campus:
+        by_id = {door.id: door for door in doors}
+
+        def shared(door: Door | None) -> Door | None:
+            if door is None:
+                return None
+            existing = by_id.setdefault(door.id, door)
+            if existing != door:
+                raise ValueError(f"Conflicting definitions for door {door.id}")
+            return existing
+
+        buildings = tuple(
+            replace(building, fences=tuple(replace(fence, gate=shared(fence.gate)) for fence in building.fences))
+            for building in self.buildings
+        )
+        stairs = tuple(replace(stair, door=shared(stair.door)) for stair in self.stairs)
+        campus = Campus(buildings, stairs, tuple(layout.build(clock) for layout in self.elevators))
+        landings = [p for stair in stairs for p in (stair.start, stair.end)]
+        landings.extend(p for car in campus.elevators for p in car.landings)
+        for landing in landings:
+            if landing.room_id is not None and campus.landing_room(landing) is None:
+                raise ValueError(f"Unknown room for connector landing: {landing}")
+        return campus
+
+
+@dataclass
 class _Topology(_Fixtures):
+    campus: _CampusRecord | None = None
+    risers: tuple[Riser, ...] = ()
     actors: list[_ActorRecord] = field(default_factory=list)
     cables: list[_CableRecord] = field(default_factory=list)
 
@@ -128,16 +163,18 @@ def _validate_references(data: _Topology) -> set[PortRef]:
     return ports
 
 
-def load_world(path: Path) -> World:
+def load_world(path: Path, *, clock: SimClock | None = None) -> World:
     raw = load_yaml(path)
     try:
         if unknown := raw.keys() - {f.name for f in fields(_Topology)}:
             raise ValueError(f"Unknown topology sections: {sorted(unknown)}")
         data = msgspec.convert(raw, _Topology)
         ports = _validate_references(data)
+        clock = clock if clock is not None else SimClock()
         world = World(
             data.rooms, data.doors, data.racks, data.wall_jacks, data.panels, data.devices,
             actors=[record.actor() for record in data.actors],
+            campus=data.campus.build(clock, data.doors) if data.campus else None, risers=data.risers, clock=clock,
         )
         for record in data.cables:
             cable = EthernetCable(record.id)
@@ -152,12 +189,18 @@ def load_world(path: Path) -> World:
 
 
 def save_world(world: World, path: Path) -> None:
-    if world.campus != Campus.single_floor(tuple(room.id for room in world.rooms)):
-        raise SchemaError(f"{path}: the legacy map format cannot represent this campus")
-    data = {
+    campus = world.campus
+    assert campus is not None
+    layout = _CampusRecord(campus.buildings, campus.stairs, tuple(car.layout() for car in campus.elevators))
+    data: dict[str, object] = {
+        "schema_version": 2,
+        "campus": msgspec.to_builtins(layout),
+        "risers": msgspec.to_builtins(world.risers),
+    }
+    data.update({
         f.name: [asdict(item) for item in getattr(world, f.name)]
         for f in fields(_Fixtures)
-    }
+    })
     data["actors"] = [
         {
             **asdict(actor),
