@@ -1,0 +1,18 @@
+schema_version: 2
+rules:
+  restricted_zone_entry:
+    points: 30
+    modifiers:
+      - {context: has_badge, factor: 0}
+      - {observer: security_guard, factor: 1.5}
+      - {subject: visitor, context: escorted, factor: 0.3}
+  rack_opened:
+    points: 30
+    modifiers:
+      - {context: it_vest, factor: 0}
+      - {observer: it_technician, factor: 1.5}
+  tailgating: {points: 15}
+  running_in_office: {points: 5}
+  unknown_laptop_connected: {points: 15}
+  camera_tampered: {points: 30}
+  loud_tool_noise: {points: 20}
