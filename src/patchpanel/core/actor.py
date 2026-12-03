@@ -38,6 +38,10 @@ class Actor:
     def badge_level(self) -> int | None:
         return max((item.level for item in self.inventory if isinstance(item, Badge)), default=None)
 
+    @property
+    def badge_ids(self) -> tuple[str, ...]:
+        return tuple(item.id for item in self.inventory if isinstance(item, Badge))
+
     def step(
         self, destination: Position, grid: TileGrid, events: EventBus, *,
         closed_doors: Set[Position] = frozenset(),
@@ -64,7 +68,7 @@ class Actor:
         else:
             return False
 
-        if not door.attempt_access(events, self.badge_level):
+        if not door.attempt_access(events, self.badge_level, badge_ids=self.badge_ids, from_room=self.room_id):
             return False
         self.room_id = destination
         self.position = arrival_position
