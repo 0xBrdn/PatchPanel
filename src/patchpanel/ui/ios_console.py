@@ -5,7 +5,6 @@ from patchpanel.cli.ios.session import IosSession
 from patchpanel.network.switch import Switch
 from patchpanel.ui.room_map import RoomMap
 from patchpanel.ui.terminal import Terminal
-from patchpanel.ui.theme import ACCENT, SURFACE, TEXT
 
 
 class IosConsole:
@@ -37,14 +36,9 @@ class IosConsole:
         except ValueError as error:
             return f"% {error}"
 
+    @property
+    def closed(self) -> bool:
+        return self.session.mode is None
+
     def draw(self, screen: pygame.Surface, font: pygame.font.Font) -> None:
-        box = screen.get_rect().inflate(-80, -100)
-        pygame.draw.rect(screen, SURFACE, box)
-        pygame.draw.rect(screen, ACCENT, box, 1)
-        title = font.render(f"IOS console   {self.session.hostname}     [Esc] Close", True, TEXT)
-        screen.blit(title, (box.x + 12, box.y + 8))
-        body = box.inflate(-16, -16)
-        header = title.get_height() + 6
-        body.y += header
-        body.height -= header
-        self.terminal.draw(screen, body)
+        self.terminal.draw_overlay(screen, font, f"IOS console   {self.session.hostname}")

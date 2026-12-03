@@ -1,0 +1,36 @@
+import pygame
+
+from patchpanel.cli.linux.parser import LinuxShell
+from patchpanel.cli.linux.state import ShellState
+from patchpanel.network.host import HostNic
+from patchpanel.ui.room_map import RoomMap
+from patchpanel.ui.terminal import Terminal
+
+
+class LinuxConsole:
+    def __init__(self, layout: RoomMap, target_id: str):
+        if target_id not in layout.linux_hosts:
+            device = next(device for device in layout.world.devices if device.id == target_id)
+            state = ShellState("operator", device.id)
+            for interface in device.interfaces:
+                if interface.mac_address is not None:
+                    state.attach_interface(HostNic(interface), 32)
+            layout.linux_hosts[target_id] = state
+        self.shell = LinuxShell(layout.linux_hosts[target_id])
+        self.closed = False
+        self.terminal = Terminal(self.execute, self.prompt)
+
+    def prompt(self) -> str:
+        state = self.shell.state
+        path = "~" if state.cwd == state.env["HOME"] else state.cwd
+        return f"{state.user}@{state.hostname}:{path}$ "
+
+    def execute(self, line: str) -> str:
+        if line.strip() == "exit":
+            self.closed = True
+            return ""
+        result = self.shell.execute(line)
+        return result.stdout + result.stderr
+
+    def draw(self, screen: pygame.Surface, font: pygame.font.Font) -> None:
+        self.terminal.draw_overlay(screen, font, f"Linux shell   {self.shell.state.hostname}")

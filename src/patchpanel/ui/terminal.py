@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 import pygame
 
-from patchpanel.ui.theme import ACCENT, BACKGROUND, TEXT
+from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT
 
 
 class Terminal:
@@ -111,3 +111,15 @@ class Terminal:
         view.blit(font.render(visible, True, TEXT), (4, y))
         x = 4 + (caret - start) * cell
         pygame.draw.line(view, ACCENT, (x, y), (x, y + height - 1))
+
+    def draw_overlay(self, screen: pygame.Surface, font: pygame.font.Font, heading: str) -> None:
+        box = screen.get_rect().inflate(-80, -100)
+        pygame.draw.rect(screen, SURFACE, box)
+        pygame.draw.rect(screen, ACCENT, box, 1)
+        title = font.render(f"{heading}     [Esc] Close", True, TEXT)
+        screen.blit(title, (box.x + 12, box.y + 8))
+        body = box.inflate(-16, -16)
+        header = title.get_height() + 6
+        body.y += header
+        body.height -= header
+        self.draw(screen, body)

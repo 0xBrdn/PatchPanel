@@ -11,6 +11,7 @@ class Interaction:
     target_id: str
     label: str
     center: tuple[int, int]
+    console: str | None = None
 
 
 def nearest_interaction(layout: RoomMap, position: pygame.Vector2) -> Interaction | None:
@@ -19,21 +20,26 @@ def nearest_interaction(layout: RoomMap, position: pygame.Vector2) -> Interactio
     candidates = []
     for door in layout.world.doors:
         if rooms.intersection((door.room_a_id, door.room_b_id)) and door.id not in layout.open_doors:
-            candidates.append((door.id, "[F] Open Door", layout.doors[door.id]))
+            candidates.append((door.id, "[F] Open Door", layout.doors[door.id], None))
     for jack in layout.world.wall_jacks:
         if jack.room_id in rooms:
-            candidates.append((jack.id, "[C] Plug Cable", layout.jacks[jack.id]))
+            candidates.append((jack.id, "[C] Plug Cable", layout.jacks[jack.id], None))
     for device in layout.world.devices:
         if device.kind in ("switch", "router") and device.room_id in rooms and device.rack_id in layout.racks:
-            candidates.append((device.id, f"[E] Open {device.kind.title()} Console", layout.racks[device.rack_id]))
+            candidates.append((device.id, f"[E] Open {device.kind.title()} Console", layout.racks[device.rack_id], "ios"))
+
+        elif device.kind in ("server", "workstation", "laptop") and device.room_id in rooms:
+            location = layout.host_tiles.get(device.id, layout.racks.get(device.rack_id))
+            if location is not None:
+                candidates.append((device.id, "[E] Open Linux Shell", location, "linux"))
 
     nearest = None
     limit = (1.5 * TILE) ** 2
-    for target_id, label, (x, y) in candidates:
+    for target_id, label, (x, y), console in candidates:
         center = (x * TILE + TILE // 2, y * TILE + TILE // 2)
         distance = position.distance_squared_to(center)
         if distance <= limit and (nearest is None or distance < limit):
-            nearest = Interaction(target_id, label, center)
+            nearest = Interaction(target_id, label, center, console)
             limit = distance
     return nearest
 

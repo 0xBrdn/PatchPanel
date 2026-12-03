@@ -7,6 +7,7 @@ from patchpanel.ui.hud import MissionStatus, current_room, draw_hud
 from patchpanel.ui.interaction import draw_prompt, nearest_interaction
 from patchpanel.ui.inventory import InventoryModal
 from patchpanel.ui.ios_console import IosConsole
+from patchpanel.ui.linux_console import LinuxConsole
 from patchpanel.ui.player import Player, movement_input
 from patchpanel.ui.room_map import TILE, RoomMap, example_map
 from patchpanel.ui.theme import SURFACE, TEXT
@@ -51,7 +52,7 @@ def run(
                         console = None
                     else:
                         console.terminal.handle(event)
-                        if console.session.mode is None:
+                        if console.closed:
                             console = None
                     continue
                 if event.type != pygame.KEYDOWN or player is None:
@@ -63,8 +64,9 @@ def run(
                         modal.handle(event.key)
                 elif event.key == pygame.K_e:
                     target = nearest_interaction(room_map, player.position)
-                    if target is not None and target.label.startswith("[E]"):
-                        console = IosConsole(room_map, target.target_id)
+                    if target is not None and target.console is not None:
+                        console_type = LinuxConsole if target.console == "linux" else IosConsole
+                        console = console_type(room_map, target.target_id)
                 elif event.key in (pygame.K_i, pygame.K_c):
                     room_id = current_room(room_map, player.position, room_id)
                     target = nearest_interaction(room_map, player.position)
