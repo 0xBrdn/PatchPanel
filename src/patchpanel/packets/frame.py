@@ -10,7 +10,9 @@ from patchpanel.packets.dns import DnsQuery, DnsResponse
 from patchpanel.packets.eapol import EapolPayload
 from patchpanel.packets.http_tls import WebMessage
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest, IcmpTimeExceeded
+from patchpanel.packets.kerberos import KerberosMessage
 from patchpanel.packets.name_resolution import NameQuery, NameResponse
+from patchpanel.packets.ntlm import NtlmMessage
 from patchpanel.packets.radius import RadiusPacket
 from patchpanel.packets.remote_access import RemoteAccessMessage
 from patchpanel.packets.snmp import SnmpMessage
@@ -24,6 +26,7 @@ class L2Payload:
 
 type TransportData = (
     bytes | DhcpMessage | DnsQuery | DnsResponse | NameQuery | NameResponse | RadiusPacket | SnmpMessage | SyslogMessage
+    | KerberosMessage
 )
 
 
@@ -51,7 +54,7 @@ class TcpFlag(IntFlag):
 
 @dataclass(frozen=True)
 class TcpSegment(L4Payload):
-    data: TransportData | RemoteAccessMessage | WebMessage = b""
+    data: TransportData | RemoteAccessMessage | WebMessage | NtlmMessage = b""
     protocol: ClassVar[int] = 6
     sequence: int = 0
     acknowledgment: int = 0
