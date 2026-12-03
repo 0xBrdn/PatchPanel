@@ -1,0 +1,68 @@
+schema_version: 2
+
+# Scenario balance defaults. Use time is measured in simulation ticks.
+gadgets:
+  badusb:
+    name: USB input device
+    cost_credits: 3
+    use_ticks: 1
+    noise_points: 5
+    detectable: true
+    blue_counters: [usb_port_policy, endpoint_monitoring]
+  lan_tap:
+    name: LAN tap
+    cost_credits: 4
+    use_ticks: 1
+    noise_points: 3
+    detectable: true
+    blue_counters: [link_monitoring, physical_audit]
+  jammer:
+    name: Wi-Fi and RFID jammer
+    cost_credits: 5
+    use_ticks: 1
+    noise_points: 8
+    detectable: true
+    blue_counters: [reader_monitoring, rf_detector]
+  rfid_cloner:
+    name: RFID cloner
+    cost_credits: 4
+    use_ticks: 120
+    noise_points: 2
+    detectable: true
+    blue_counters: [anti_passback, badge_audit]
+  implant:
+    name: Rogue implant
+    cost_credits: 3
+    use_ticks: 60
+    noise_points: 3
+    detectable: true
+    blue_counters: [port_security, physical_audit]
+
+countermeasures:
+  usb_port_policy:
+    name: Workstation USB policy
+    effect: Block USB input on restricted workstations.
+  endpoint_monitoring:
+    name: Endpoint monitoring
+    effect: Correlate USB insertion events with workstation telemetry.
+  link_monitoring:
+    name: Link monitoring
+    effect: Flag brief link outages and changes in baseline latency.
+  physical_audit:
+    name: Physical inspection
+    effect: Identify unlisted devices and cable attachments.
+  reader_monitoring:
+    name: Badge reader monitoring
+    effect: Surface reader outages in access logs.
+  rf_detector:
+    name: RF detector
+    effect: Indicate active interference in the game area.
+  anti_passback:
+    name: Anti-passback
+    effect: Reject repeated entry using the same credential without an intervening exit.
+  badge_audit:
+    name: Badge anomaly monitoring
+    effect: Correlate badge scans that share a credential across distinct cards.
+  port_security:
+    name: Switch port security
+    effect: Restrict unrecognized devices on protected switch ports.
