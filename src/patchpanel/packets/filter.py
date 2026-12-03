@@ -3,6 +3,7 @@ from ipaddress import IPv4Address
 
 from patchpanel.addresses import normalize_mac
 from patchpanel.packets.arp import ArpReply, ArpRequest
+from patchpanel.packets.decode import message_kind, message_summary, packet_message
 from patchpanel.packets.dhcp import DhcpMessage
 from patchpanel.packets.dns import DnsQuery, DnsResponse
 from patchpanel.packets.eapol import EAPOL_ETHERTYPE
@@ -30,6 +31,9 @@ def _protocols(frame: EthernetFrame) -> set[str]:
                     names.add("dhcp")
                 elif isinstance(packet.payload.data, RadiusPacket):
                     names.add("radius")
+    protocol, _ = message_kind(packet_message(frame))
+    if protocol:
+        names.add(protocol)
     return names
 
 
@@ -41,8 +45,15 @@ class PacketFilter:
     source_mac: str | None = None
     destination_mac: str | None = None
     vlan_id: int | None = None
+    port: int | None = None
+    source_port: int | None = None
+    destination_port: int | None = None
+    contains: str | None = None
 
     def __post_init__(self) -> None:
+        for port in (self.port, self.source_port, self.destination_port):
+            if port is not None and not 0 <= port <= 65535:
+                raise ValueError("invalid transport port")
         if self.protocol is not None:
             object.__setattr__(self, "protocol", self.protocol.lower())
         if self.source_mac is not None:
@@ -56,6 +67,23 @@ class PacketFilter:
             source_ip, destination_ip = frame.payload.source_ip, frame.payload.destination_ip
         elif isinstance(frame.payload, (ArpRequest, ArpReply)):
             source_ip, destination_ip = frame.payload.sender_ip, frame.payload.target_ip
+        if any(port is not None for port in (self.port, self.source_port, self.destination_port)):
+            ip = frame.payload
+            if frame.ethertype != 0x0800 or not isinstance(ip, L3Payload) or ip.protocol not in (6, 17):
+                return False
+            transport = ip.payload
+            if not isinstance(transport, L4Payload):
+                return False
+            if self.port is not None and self.port not in (transport.source_port, transport.destination_port):
+                return False
+            if self.source_port not in (None, transport.source_port) or self.destination_port not in (None, transport.destination_port):
+                return False
+        if self.contains is not None:
+            message = packet_message(frame)
+            visible = (message.decode("utf-8", errors="replace") if isinstance(message, bytes)
+                       else message_summary(message) or str(message))
+            if self.contains not in visible:
+                return False
         return (
             (self.protocol is None or self.protocol in _protocols(frame))
             and (self.source_ip is None or self.source_ip == source_ip)

@@ -1,15 +1,20 @@
 from collections import deque
 from dataclasses import dataclass
+from typing import Literal
 
 from patchpanel.core.events import PortRef
 from patchpanel.packets.filter import PacketFilter
 from patchpanel.packets.frame import EthernetFrame
 
 
+type NatView = Literal["pre", "post"]
+
+
 @dataclass(frozen=True)
 class CapturedFrame:
     interface: PortRef
     frame: EthernetFrame
+    nat_view: NatView | None = None
 
 
 class CaptureBuffer:
@@ -25,11 +30,13 @@ class CaptureBuffer:
     def detach(self) -> None:
         self._interface = None
 
-    def record(self, interface: PortRef, frame: EthernetFrame) -> None:
+    def record(self, interface: PortRef, frame: EthernetFrame, *, nat_view: NatView | None = None) -> None:
         if interface == self._interface:
-            self._frames.append(CapturedFrame(interface, frame))
+            self._frames.append(CapturedFrame(interface, frame, nat_view))
 
-    def snapshot(self, packet_filter: PacketFilter | None = None) -> tuple[CapturedFrame, ...]:
-        if packet_filter is None:
-            return tuple(self._frames)
-        return tuple(entry for entry in self._frames if packet_filter.matches(entry.frame))
+    def snapshot(self, packet_filter: PacketFilter | None = None, *, nat_view: NatView | None = None) -> tuple[CapturedFrame, ...]:
+        return tuple(
+            entry for entry in self._frames
+            if (nat_view is None or entry.nat_view == nat_view)
+            and (packet_filter is None or packet_filter.matches(entry.frame))
+        )
