@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Set
 from heapq import heappop, heappush
 
 from patchpanel.core.spatial.grid import Position, TileGrid
@@ -12,10 +12,11 @@ def find_path(
     *,
     doors: Mapping[Position, Door] | None = None,
     badge_level: int | None = None,
+    blocked: Set[Position] = frozenset(),
 ) -> tuple[Position, ...]:
     """Return a shortest cardinal path including both endpoints, or an empty tuple."""
     def walkable(position: Position) -> bool:
-        if not grid.contains(*position) or grid.tile_at(*position).blocks_movement:
+        if position in blocked or not grid.contains(*position) or grid.tile_at(*position).blocks_movement:
             return False
         door = doors.get(position) if doors is not None else None
         return door is None or door.allows_access(badge_level)
