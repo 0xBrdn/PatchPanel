@@ -2,6 +2,8 @@ from dataclasses import dataclass, field
 
 import pygame
 
+from patchpanel.core.actor import Actor, Badge, RogueImplant
+from patchpanel.core.cabling import EthernetCable
 from patchpanel.core.topology import World
 from patchpanel.core.world import Door, PhysicalDevice, Rack, Room, WallJack
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
@@ -67,7 +69,8 @@ def example_map() -> RoomMap:
         rooms=[Room("office", "Office"), Room("closet", "Network closet")],
         doors=[Door("closet-door", "office", "closet", locked=True)],
         racks=[Rack("rack", "closet")],
-        wall_jacks=[WallJack("jack", "office")],
+        wall_jacks=[WallJack("jack", "office"), WallJack("desk-jack", "office")],
+        actors=[Actor("player", "office", (10, 10), [EthernetCable("patch-lead"), Badge("staff", 1), RogueImplant("implant")])],
         devices=[PhysicalDevice("switch", "switch", "closet", rack_id="rack")],
     )
     return RoomMap(
@@ -75,5 +78,5 @@ def example_map() -> RoomMap:
         rooms={"office": pygame.Rect(2, 4, 16, 12), "closet": pygame.Rect(17, 4, 11, 12)},
         doors={"closet-door": (17, 10)},
         racks={"rack": (24, 7)},
-        jacks={"jack": (8, 4)},
+        jacks={"jack": (8, 4), "desk-jack": (4, 15)},
     )
