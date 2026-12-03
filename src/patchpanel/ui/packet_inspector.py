@@ -1,0 +1,127 @@
+from dataclasses import fields, is_dataclass
+from textwrap import wrap
+
+import pygame
+
+from patchpanel.packets.display import compile_filter, frame_summary
+from patchpanel.packets.frame import EthernetFrame
+from patchpanel.ui.linux_console import host_state
+from patchpanel.ui.room_map import RoomMap
+from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
+
+
+def frame_details(frame: EthernetFrame) -> list[str]:
+    header = bytes.fromhex((frame.destination_mac + frame.source_mac).replace(":", ""))
+    if frame.vlan_id is not None:
+        header += b"\x81\x00" + frame.vlan_id.to_bytes(2)
+    header += frame.ethertype.to_bytes(2)
+    lines = ["Ethernet header (hex)   " + header.hex(" ")]
+    layer = frame
+    while is_dataclass(layer):
+        values = []
+        child = None
+        for field in fields(layer):
+            if not field.repr:
+                continue
+            value = getattr(layer, field.name)
+            if field.name in ("payload", "data") and (is_dataclass(value) or isinstance(value, bytes)):
+                child = value
+            else:
+                values.append(f"{field.name}={value}")
+        lines.extend(wrap(f"{type(layer).__name__}   " + "   ".join(values), 88))
+        layer = child
+    if isinstance(layer, bytes):
+        lines.extend(f"{i:04x}   {layer[i:i + 16].hex(' ')}" for i in range(0, len(layer), 16))
+    return lines
+
+
+class PacketInspector:
+    def __init__(self, layout: RoomMap):
+        self.sources = []
+        for device in layout.world.devices:
+            if device.kind in ("workstation", "laptop", "server") or device.id in layout.linux_hosts:
+                state = host_state(layout, device.id)
+                self.sources.extend((f"{device.id}/{name}", buffer) for name, buffer in state.captures.items())
+        self.source = 0
+        self.expression = ""
+        self.matches = compile_filter("")
+        self.error = ""
+        self.selected = None
+        self.offset = 0
+
+    def rows(self):
+        if not self.sources:
+            return []
+        return [entry for entry in self.sources[self.source][1].snapshot() if self.matches(entry.frame)]
+
+    def index(self, rows):
+        return next((i for i, row in enumerate(rows) if row is self.selected), len(rows) - 1)
+
+    def handle(self, event: pygame.event.Event) -> None:
+        if event.type != pygame.KEYDOWN:
+            return
+        if event.key == pygame.K_TAB and self.sources:
+            self.source = (self.source + 1) % len(self.sources)
+        elif event.key in (pygame.K_UP, pygame.K_DOWN):
+            rows = self.rows()
+            if rows:
+                step = -1 if event.key == pygame.K_UP else 1
+                self.selected = rows[max(0, min(len(rows) - 1, self.index(rows) + step))]
+            self.offset = 0
+            return
+        elif event.key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN):
+            self.offset = max(0, self.offset + (5 if event.key == pygame.K_PAGEDOWN else -5))
+            return
+        elif event.key == pygame.K_END:
+            pass
+        elif event.key == pygame.K_BACKSPACE:
+            self.expression = self.expression[:-1]
+        elif event.unicode and event.unicode.isprintable():
+            self.expression += event.unicode
+        else:
+            return
+        try:
+            self.matches = compile_filter(self.expression)
+            self.error = ""
+        except (ValueError, IndexError) as error:
+            self.error = "Incomplete filter" if isinstance(error, IndexError) else str(error)
+        self.selected = None
+        self.offset = 0
+
+    def draw(self, screen: pygame.Surface, font: pygame.font.Font) -> None:
+        view = screen.subsurface(screen.get_rect().inflate(-48, -72))
+        view.fill(BACKGROUND)
+        line = font.get_linesize() + 4
+
+        def write(row, text, color=TEXT, x=10):
+            view.blit(font.render(text, True, color), (x, 8 + row * line))
+
+        source = self.sources[self.source][0] if self.sources else "No capture interfaces"
+        write(0, f"Mini-Wireshark    {source}     [Tab] Interface    [Esc] Close", ACCENT)
+        write(1, "Filter: " + self.expression[-70:] + "|")
+        write(2, self.error or "Filter by protocol, host, port or VLAN. Use Up/Down to select a packet.", WARNING if self.error else TEXT)
+        write(3, "No.", ACCENT)
+        write(3, "Source MAC", ACCENT, 68)
+        write(3, "Destination MAC", ACCENT, 255)
+        write(3, "Summary", ACCENT, 442)
+        rows = [] if self.error else self.rows()
+        if not rows:
+            write(4, "No matching packets" if self.expression else "Waiting for packets")
+            return
+        index = self.index(rows)
+        first = max(0, index - 6)
+        for i in range(first, min(first + 7, len(rows))):
+            y = 4 + i - first
+            if i == index:
+                view.fill(SURFACE, (0, 8 + y * line, view.get_width(), line))
+            frame = rows[i].frame
+            write(y, str(i + 1))
+            write(y, frame.source_mac, x=68)
+            write(y, frame.destination_mac, x=255)
+            write(y, frame_summary(frame), x=442)
+        write(11, "Frame details    [PgUp/PgDn] Scroll    [End] Follow latest", ACCENT)
+        details = frame_details(rows[index].frame)
+        count = max(1, (view.get_height() - 8) // line - 12)
+        self.offset = min(self.offset, max(0, len(details) - count))
+        for i, text in enumerate(details[self.offset:self.offset + count], 12):
+            write(i, text)

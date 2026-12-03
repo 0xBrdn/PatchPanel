@@ -7,16 +7,20 @@ from patchpanel.ui.room_map import RoomMap
 from patchpanel.ui.terminal import Terminal
 
 
+def host_state(layout: RoomMap, target_id: str) -> ShellState:
+    if target_id not in layout.linux_hosts:
+        device = next(device for device in layout.world.devices if device.id == target_id)
+        state = ShellState("operator", device.id)
+        for interface in device.interfaces:
+            if interface.mac_address is not None:
+                state.attach_interface(HostNic(interface), 32)
+        layout.linux_hosts[target_id] = state
+    return layout.linux_hosts[target_id]
+
+
 class LinuxConsole:
     def __init__(self, layout: RoomMap, target_id: str):
-        if target_id not in layout.linux_hosts:
-            device = next(device for device in layout.world.devices if device.id == target_id)
-            state = ShellState("operator", device.id)
-            for interface in device.interfaces:
-                if interface.mac_address is not None:
-                    state.attach_interface(HostNic(interface), 32)
-            layout.linux_hosts[target_id] = state
-        self.shell = LinuxShell(layout.linux_hosts[target_id])
+        self.shell = LinuxShell(host_state(layout, target_id))
         self.closed = False
         self.terminal = Terminal(self.execute, self.prompt)
 
