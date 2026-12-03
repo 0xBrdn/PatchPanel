@@ -1,2 +1,108 @@
 # PatchPanel
-A 2D physical-to-network cybersecurity &amp; infrastructure sandbox game in Python — featuring Cisco IOS CLI, Linux shell, 802.1X, mini-AD, and packet inspection.
+
+PatchPanel is a 2D network infrastructure simulator. Walk up to a rack, patch a cable, configure a switch, and inspect the resulting traffic. The IOS consoles, Linux shells, directory accounts, and packet captures operate on the scenario's in-memory devices.
+
+## Install and play
+
+From the repository root, use Python 3.12 or later and install the project in editable mode so the scenario picker can find the YAML files in the checkout.
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[ui,test]'
+python -m patchpanel.ui
+```
+
+On Windows PowerShell, create the environment with `py -3.12 -m venv .venv` and activate it with `.venv\Scripts\Activate.ps1`.
+
+Choose **Blue Team** and **Small Office LAN and Cabling** for a first mission. Read the briefing, select **Start**, and press **Enter**. In the office, press **I** to inspect your patch lead and the available ports. To check the result, approach the switch rack, press **E**, and enter `show interfaces status`.
+
+![Archive Office with the player between the access rack and two hosts, and five minutes on the mission clock](docs/screenshots/archive-office.png)
+
+## Scenarios and scoring
+
+The **Office sandbox** is untimed. Each campaign chapter and skirmish starts a fresh world. The timer continues while a console or panel is open. Complete every objective before time expires. Missions played as Red also track noise from new failed logons, privileged group additions, and firewall alerts. Reaching the detection limit ends the mission.
+
+| Campaign | Task |
+| --- | --- |
+| 1. Small Office LAN and Cabling | Restore a desk link through a wall jack and patch panel. Assign its switch port to the staff VLAN. |
+| 2. VLANs, Trunks and Perimeter ACLs | Carry the required VLANs between switches, restrict perimeter traffic, and harden the server. |
+| 3. 802.1X, RADIUS and Mini-AD | Authenticate a staff workstation and verify the directory's rejection of an unregistered visitor. |
+| 4. Live Breach and Incident Response | Correlate a capture with a switch port and a directory event. Contain the incident while keeping the archive connected. |
+
+The four timed Blue Team skirmishes cover **Rogue Jack in Meeting Room B**, **DHCP Spoof and ARP Poisoning**, **Broken 802.1X Supplicant**, and **AD Privilege Escalation**. Chapter 4 also requires Blue. The debrief lists each objective and scores the percentage met at mission end. Its security posture rating reflects the defender's perspective, so completing Red objectives lowers that rating.
+
+## Controls
+
+| Where | Keys | Action |
+| --- | --- | --- |
+| Main menu | Up/Down, Left/Right, Enter | Choose a field, change the role or scenario, then start. |
+| Map | WASD or arrows | Move. Approach a fixture to see its prompt. |
+| Console | E near a rack or host | Open the selected device. Enter runs a command. Esc closes the overlay. |
+| Terminal editing | Left/Right, Home/End, Backspace/Delete | Move the cursor or edit input. Up/Down recalls commands. Page Up/Down or the mouse wheel scrolls output. |
+| IOS help | Tab, `?` | Complete a keyword or show choices for the current mode and cursor position. |
+| Cabling | I anywhere, C near a wall jack | Open inventory. Up/Down selects an item, Left/Right selects a room port, and Enter connects or disconnects the selected cable. I or Esc closes. |
+| Packet inspector | P, Tab, Up/Down | Open captures, cycle interfaces, and select a frame. Type a filter, use Backspace to edit, Page Up/Down to scroll details, and End to follow new arrivals. |
+| Blue Team security | B, Tab or Left/Right | Switch between directory, AD events, and firewall alerts. Up/Down selects or scrolls. L locks the selected directory user. |
+| Navigation | Esc | Close the current overlay. On the map, return to the menu. Enter or Esc leaves the debrief. |
+
+## CLI reference
+
+### IOS switches and routers
+
+The prompt shows the current mode. From `>`, enter `enable` for privileged EXEC, then `configure terminal` for global configuration. Use `exit` to leave a submode or `end` to return to privileged EXEC. Interface names come from the selected device.
+
+| Task | Commands and examples |
+| --- | --- |
+| Inspect switching | `show interfaces status`, `show ip interface brief`, `show vlan brief`, `show mac address-table` |
+| Inspect routing and policy | In privileged EXEC use `show ip route`, `show ip route vrf NAME`, `show arp`, `show access-lists`, `ping ADDRESS` |
+| Configure VLANs | In global config use `vlan 20`, then `name Staff`. Under `interface Gi0/1` use `switchport mode access` and `switchport access vlan 20`. |
+| Configure trunks and links | Under an interface use `switchport mode trunk`, `switchport trunk allowed vlan 10,20`, `shutdown`, or `no shutdown`. |
+| Route and filter | Global config supports `ip route NETWORK MASK GATEWAY`, `ip vrf NAME`, `router ospf PROCESS`, and numbered `access-list` rules. Under an interface use `ip address ADDRESS MASK` or `ip access-group NUMBER in` or `out`. |
+| Control admission | Use `dot1x system-auth-control` globally and `authentication port-control auto` under the interface. Interface commands include `mab` and `switchport port-security`. Inspect with `show dot1x all` or `show port-security interface Gi0/1` in privileged EXEC. |
+| Record configuration | `show running-config` and `copy running-config startup-config` work in privileged EXEC. Device configuration survives closing and reopening its console during the mission. |
+
+### Linux hosts
+
+Each host has its own files, working directory, services, and interfaces. Use the shell prompt to verify which host you opened. Pipelines pass command output to the next command, for example `journalctl -u network-monitor | grep DHCP`.
+
+| Task | Commands and examples |
+| --- | --- |
+| Files and text | `pwd`, `cd /etc`, `ls -al`, `cat /etc/hostname`, `echo`, `grep -i PATTERN`, `chmod MODE PATH` |
+| Interfaces and listeners | `ip addr`, `ip route`, `ip neigh`, `ss -tulnp`, `macchanger --show eth0` |
+| Connectivity and DNS | `ping ADDRESS`, `traceroute ADDRESS`, `dig NAME`, `nslookup NAME`. Results depend on the host's configured interfaces and simulated exchanges. |
+| Services and logs | `systemctl status UNIT`, `systemctl start UNIT`, `systemctl stop UNIT`, `systemctl restart UNIT`, `journalctl -u UNIT -n 10` |
+| Wired authentication | `wpa_cli status`, `wpa_cli set_network 0 identity NAME`, `wpa_cli reassociate`. Use `-i INTERFACE` before the subcommand to select a NIC. |
+| Capture and inventory | `tcpdump -i eth0 arp` reads the interface capture. `netscan` (alias `nmap`) reports configured visible peers and listeners. |
+| Directory exercises | `ldapsearch` reads the simulated directory through the host's authenticated session. `kerberoast` replays a training journal event. `lateral-login` checks a simulated workstation permission. |
+| Close the shell | `exit` |
+
+The packet inspector and `tcpdump` share a filter parser. Try `arp`, `host 192.0.2.10`, or `udp and dst port 53`. An empty result can mean that the selected interface has no captured traffic matching the filter. In the archive mission, select `archive-srv/eth0` to inspect its recorded ARP request.
+
+![Packet inspector showing the archive server's ARP capture, Ethernet header bytes, and decoded sender and target addresses](docs/screenshots/packet-inspector.png)
+
+## Architecture
+
+| Location | Responsibility |
+| --- | --- |
+| [core](src/patchpanel/core/) | Loads the physical topology, resolves cable and panel connections, publishes link events, evaluates objectives, tracks outcomes, and scores completed missions. |
+| [network](src/patchpanel/network/) | Models hosts, switching, VLANs, routing, firewall rules, port security, and RADIUS admission. |
+| [packets](src/patchpanel/packets/) | Defines structured frames and protocol payloads, bounded interface captures, display filters, and packet summaries. |
+| [ad](src/patchpanel/ad/) | Stores domain accounts and groups, authenticates users, evaluates permissions and policies, and records security events. |
+| [cli](src/patchpanel/cli/) | Parses IOS and Linux commands and applies them to the selected device or host state. |
+| [ui](src/patchpanel/ui/) | Runs the Pygame loop, builds scenarios from YAML, handles input, and renders the map, consoles, inspectors, and debrief. |
+| [campaign](scenarios/campaign/) and [skirmish](scenarios/skirmish/) | Define briefings, time limits, topology paths, layout coordinates, initial settings, and objectives. Each scenario's topology path is relative to its YAML file. |
+| [tests](tests/) | Covers individual models, command handlers, UI interactions, and playable scenario outcomes. |
+
+For an end-to-end example, Chapter 1's inventory calls the cabling model when a lead is plugged in. The model follows the patch panel's rear wiring and updates the connected interfaces. IOS reads those interfaces, and the mission monitor evaluates their link state alongside the switch's VLAN configuration. The debrief reads the monitor's final results. [Chapter 1 definition](scenarios/campaign/01-small-office-lan-and-cabling.yaml) · [Integration test](tests/test_campaign_chapter_one.py)
+
+## Run the tests
+
+```sh
+python -m pytest -q
+python -m pytest -q tests/test_campaign_chapter_one.py
+```
+
+For headless UI tests on Linux or macOS, use `SDL_VIDEODRIVER=dummy python -m pytest -q`. Install both extras from the setup command to include the Pygame tests.
+
+Released under the [MIT License](LICENSE).
