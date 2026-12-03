@@ -1,5 +1,7 @@
-from collections.abc import Callable
+from collections import deque
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from enum import Enum
 
 from patchpanel.core.clock import SimClock
 from patchpanel.core.world import Door
@@ -47,6 +49,93 @@ class Stairs:
         return True
 
 
+class ElevatorState(Enum):
+    IDLE = "idle"
+    MOVING = "moving"
+    DOORS_OPEN = "doors_open"
+    MAINTENANCE = "maintenance"
+
+
+class Elevator:
+    def __init__(
+        self,
+        id: str,
+        landings: tuple[FloorPosition, ...],
+        clock: SimClock,
+        *,
+        ticks_per_floor: int,
+        door_ticks: int,
+        badge_levels: Mapping[int, int] | None = None,
+    ) -> None:
+        floors = {landing.floor_number for landing in landings}
+        if len(floors) < 2 or len(floors) != len(landings) or len({p.building_id for p in landings}) != 1:
+            raise ValueError("Elevator landings must be on distinct floors of one building")
+        if any(type(ticks) is not int or ticks < 1 for ticks in (ticks_per_floor, door_ticks)):
+            raise ValueError("Elevator timings must be positive whole ticks")
+        self._badge_levels = dict(badge_levels or {})
+        if self._badge_levels.keys() - floors or any(level < 0 for level in self._badge_levels.values()):
+            raise ValueError("Badge levels must be nonnegative and refer to served floors")
+        self.id = id
+        self.landings = landings
+        self.current_floor = landings[0].floor_number
+        self.state = ElevatorState.IDLE
+        self._clock = clock
+        self._floors = floors
+        self._ticks_per_floor = ticks_per_floor
+        self._door_ticks = door_ticks
+        self._stops: deque[int] = deque()
+        self._maintenance = False
+
+    def call(self, floor: int) -> bool:
+        if self._maintenance or floor not in self._floors:
+            return False
+        if self.state is ElevatorState.DOORS_OPEN and floor == self.current_floor:
+            return True
+        if floor not in self._stops:
+            self._stops.append(floor)
+        if self.state is ElevatorState.IDLE:
+            self._dispatch()
+        return True
+
+    def select_floor(self, floor: int, badge_level: int | None = None) -> bool:
+        required = self._badge_levels.get(floor)
+        if required is not None and (badge_level is None or badge_level < required):
+            return False
+        return self.call(floor)
+
+    def set_maintenance(self, enabled: bool) -> None:
+        """Discard waiting calls and finish any trip already in motion."""
+        self._maintenance = enabled
+        if enabled:
+            if self.state is ElevatorState.MOVING:
+                destination = self._stops[0]
+                self._stops.clear()
+                self._stops.append(destination)
+            else:
+                self._stops.clear()
+            if self.state is ElevatorState.IDLE:
+                self.state = ElevatorState.MAINTENANCE
+        elif self.state is ElevatorState.MAINTENANCE:
+            self.state = ElevatorState.IDLE
+
+    def _dispatch(self) -> None:
+        if self._maintenance:
+            self.state = ElevatorState.MAINTENANCE
+        elif not self._stops:
+            self.state = ElevatorState.IDLE
+        elif self._stops[0] == self.current_floor:
+            self._arrive()
+        else:
+            self.state = ElevatorState.MOVING
+            distance = abs(self._stops[0] - self.current_floor)
+            self._clock.schedule(distance * self._ticks_per_floor, self._arrive)
+
+    def _arrive(self) -> None:
+        self.current_floor = self._stops.popleft()
+        self.state = ElevatorState.DOORS_OPEN
+        self._clock.schedule(self._door_ticks, self._dispatch)
+
+
 @dataclass(frozen=True)
 class Floor:
     number: int
@@ -67,6 +156,7 @@ class Building:
 class Campus:
     buildings: tuple[Building, ...]
     stairs: tuple[Stairs, ...] = ()
+    elevators: tuple[Elevator, ...] = ()
 
     def __post_init__(self) -> None:
         if len({building.id for building in self.buildings}) != len(self.buildings):
@@ -86,6 +176,13 @@ class Campus:
             for landing in (stair.start, stair.end):
                 if (landing.building_id, landing.floor_number) not in floors:
                     raise ValueError(f"Unknown floor for stairs {stair.id}: {landing}")
+
+        if len({car.id for car in self.elevators}) != len(self.elevators):
+            raise ValueError("Duplicate elevator ID")
+        for car in self.elevators:
+            for landing in car.landings:
+                if (landing.building_id, landing.floor_number) not in floors:
+                    raise ValueError(f"Unknown floor for elevator {car.id}: {landing}")
 
     @classmethod
     def single_floor(cls, room_ids: tuple[str, ...]) -> "Campus":
