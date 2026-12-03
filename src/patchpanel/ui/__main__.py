@@ -6,6 +6,7 @@ from patchpanel.core.actor import Actor
 from patchpanel.ui.hud import MissionStatus, current_room, draw_hud
 from patchpanel.ui.interaction import draw_prompt, nearest_interaction
 from patchpanel.ui.inventory import InventoryModal
+from patchpanel.ui.ios_console import IosConsole
 from patchpanel.ui.player import Player, movement_input
 from patchpanel.ui.room_map import TILE, RoomMap, example_map
 from patchpanel.ui.theme import SURFACE, TEXT
@@ -27,6 +28,7 @@ def run(
     room_names = {room.id: room.name for room in room_map.world.rooms}
     room_id = None
     modal = None
+    console = None
     mission_ms = 0
     pygame.display.init()
     owns_font = not pygame.font.get_init()
@@ -44,6 +46,14 @@ def run(
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     return
+                if console is not None:
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                        console = None
+                    else:
+                        console.terminal.handle(event)
+                        if console.session.mode is None:
+                            console = None
+                    continue
                 if event.type != pygame.KEYDOWN or player is None:
                     continue
                 if modal is not None:
@@ -51,6 +61,10 @@ def run(
                         modal = None
                     else:
                         modal.handle(event.key)
+                elif event.key == pygame.K_e:
+                    target = nearest_interaction(room_map, player.position)
+                    if target is not None and target.label.startswith("[E]"):
+                        console = IosConsole(room_map, target.target_id)
                 elif event.key in (pygame.K_i, pygame.K_c):
                     room_id = current_room(room_map, player.position, room_id)
                     target = nearest_interaction(room_map, player.position)
@@ -70,7 +84,7 @@ def run(
             direction = movement_input()
             tick_credit += min(elapsed_ms, MAX_FRAME_MS) * TICKS_PER_SECOND
             while tick_credit >= 1000:
-                if player is not None and modal is None:
+                if player is not None and modal is None and console is None:
                     player.move(direction, 1 / TICKS_PER_SECOND, room_map)
                 if update is not None:
                     update(1 / TICKS_PER_SECOND)
@@ -84,7 +98,9 @@ def run(
                 if interaction is not None:
                     draw_prompt(screen, font, interaction)
             draw_hud(screen, font, room_names.get(room_id, "—"), mission, mission_ms)
-            if modal is not None:
+            if console is not None:
+                console.draw(screen, font)
+            elif modal is not None:
                 modal.draw(screen, font)
             elif player is not None:
                 screen.blit(hint, hint.get_rect(bottomright=(screen.get_width() - 8, screen.get_height() - 8)))

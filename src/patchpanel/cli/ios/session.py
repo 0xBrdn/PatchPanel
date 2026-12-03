@@ -54,23 +54,55 @@ class IosSession:
     def prompt(self) -> str:
         return render_prompt(self.hostname, self.mode) if self.mode is not None else ""
 
+    def commands(self) -> tuple[str, ...]:
+        if self.mode is None:
+            return ()
+        transitions = _TRANSITIONS[self.mode]
+        if self.switch is None:
+            return tuple(transitions)
+        ports = [port.id.lower() for port in self.switch.device.interfaces]
+        if self.mode in (IosMode.USER, IosMode.PRIV):
+            privileged = (*_CONFIG_FILES, "show arp", "show ip route", "show ip route vrf <name>", "show access-lists", "show dot1x all", "ping <address>")
+            if self.mode is IosMode.PRIV:
+                privileged += tuple(f"show port-security interface {name}" for name in ports)
+            return (*transitions, *_SHOW, *(privileged if self.mode is IosMode.PRIV else ()))
+        if self.mode in (IosMode.CONFIG, IosMode.CONFIG_IF):
+            names = (*ports, *self.switch.routing.subinterfaces)
+            commands = [*transitions, *(f"interface {name}" for name in names)]
+            if self.mode is IosMode.CONFIG:
+                commands.extend(routing.GLOBAL_COMMANDS)
+                commands.extend(("access-list <number> permit", "access-list <number> deny"))
+                commands.extend(("vlan <id>", "dot1x system-auth-control", "no dot1x system-auth-control"))
+            if self.selected_interface is not None:
+                commands.extend((
+                    "shutdown", "no shutdown", "switchport mode access", "switchport mode trunk",
+                    "switchport access vlan <id>", "switchport trunk allowed vlan <list>",
+                    "authentication port-control auto", "no authentication port-control auto", "mab", "no mab",
+                    *CONFIG_COMMANDS, *routing.INTERFACE_COMMANDS,
+                ))
+            if self.selected_subinterface is not None:
+                commands.extend(routing.INTERFACE_COMMANDS)
+            return tuple(commands)
+        if self.mode is IosMode.CONFIG_ROUTER:
+            return (*transitions, "network <address> <wildcard> area <area>")
+        if self.mode is IosMode.CONFIG_VLAN and self.selected_vlan is not None:
+            return (*transitions, "name <name>")
+        return tuple(transitions)
+
     def execute(self, line: str) -> str | None:
         if self.mode is None:
             raise RuntimeError("IOS session is closed")
         transitions = _TRANSITIONS[self.mode]
         if self.switch is not None and self.mode in (IosMode.USER, IosMode.PRIV):
-            privileged = (*_CONFIG_FILES, "show arp", "show ip route", "show ip route vrf <name>", "show access-lists", "show dot1x all", "ping <address>")
             if self.mode is IosMode.PRIV:
                 ports = {port.id.lower(): port for port in self.switch.device.interfaces}
-                privileged += tuple(f"show port-security interface {name}" for name in ports)
                 words = tokenize(line)
                 if len(words) == 4 and all(
                     keyword.startswith(word.lower())
                     for keyword, word in zip(("show", "port-security", "interface"), words[:3])
                 ):
                     line = complete_line(line.rstrip(), ["show port-security interface <interface>"], ports)
-            commands = (*transitions, *_SHOW, *(privileged if self.mode is IosMode.PRIV else ()))
-            tokens = match_command(line, commands)
+            tokens = match_command(line, self.commands())
             command = " ".join(tokens)
             if tokens[:2] == ("show", "port-security"):
                 return show_port_security(self.switch, ports[tokens[3]])
@@ -97,7 +129,7 @@ class IosSession:
             if command in _SHOW:
                 return _SHOW[command](self.switch)
         elif self.switch is not None and self.mode is IosMode.CONFIG_ROUTER:
-            tokens = match_command(line, (*transitions, "network <address> <wildcard> area <area>"))
+            tokens = match_command(line, self.commands())
             if tokens[0] == "network":
                 network = routing.wildcard_network(tokens[1], tokens[2])
                 area = IPv4Address(int(tokens[4]) if tokens[4].isdecimal() else tokens[4])
@@ -109,7 +141,7 @@ class IosSession:
                 return None
             command = tokens[0]
         elif self.switch is not None and self.mode is IosMode.CONFIG_VLAN and self.selected_vlan is not None:
-            tokens = match_command(line, (*transitions, "name <name>"))
+            tokens = match_command(line, self.commands())
             if tokens[0] == "name":
                 self.switch.add_vlan(self.selected_vlan, tokens[1])
                 return None
@@ -118,28 +150,15 @@ class IosSession:
             ports = {port.id.lower(): port for port in self.switch.device.interfaces}
             logical = {name.lower(): name for name in self.switch.routing.subinterfaces}
             names = (*ports, *logical)
-            commands = [*transitions, *(f"interface {name}" for name in names)]
             words = tokenize(line)
             rule_args = ()
             if self.mode is IosMode.CONFIG:
-                commands.extend(routing.GLOBAL_COMMANDS)
-                commands.extend(("access-list <number> permit", "access-list <number> deny"))
                 if words and "access-list".startswith(words[0].lower()):
                     rule_args = words[3:]
                     line = " ".join(words[:3])
-                commands.extend(("vlan <id>", "dot1x system-auth-control", "no dot1x system-auth-control"))
-            if self.selected_interface is not None:
-                commands.extend((
-                    "shutdown", "no shutdown", "switchport mode access", "switchport mode trunk",
-                    "switchport access vlan <id>", "switchport trunk allowed vlan <list>",
-                    "authentication port-control auto", "no authentication port-control auto", "mab", "no mab",
-                    *CONFIG_COMMANDS, *routing.INTERFACE_COMMANDS,
-                ))
-            if self.selected_subinterface is not None:
-                commands.extend(routing.INTERFACE_COMMANDS)
             if len(words) == 2 and "interface".startswith(words[0].lower()):
                 line = complete_line(line.rstrip(), ["interface <interface>"], names)
-            tokens = match_command(line, commands)
+            tokens = match_command(line, self.commands())
             router = self.switch.routing
             if tokens[0] == "access-list":
                 routing.append_rule(router, tokens + rule_args)

@@ -24,8 +24,8 @@ def nearest_interaction(layout: RoomMap, position: pygame.Vector2) -> Interactio
         if jack.room_id in rooms:
             candidates.append((jack.id, "[C] Plug Cable", layout.jacks[jack.id]))
     for device in layout.world.devices:
-        if device.kind == "switch" and device.room_id in rooms and device.rack_id in layout.racks:
-            candidates.append((device.id, "[E] Open Switch Console", layout.racks[device.rack_id]))
+        if device.kind in ("switch", "router") and device.room_id in rooms and device.rack_id in layout.racks:
+            candidates.append((device.id, f"[E] Open {device.kind.title()} Console", layout.racks[device.rack_id]))
 
     nearest = None
     limit = (1.5 * TILE) ** 2
