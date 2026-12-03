@@ -40,7 +40,7 @@ class Stairs:
         origin: FloorPosition,
         clock: SimClock,
         on_arrival: Callable[[FloorPosition], None],
-        badge_level: int | None = None,
+        badge_level: int | None = None, *, actor: Actor | None = None, events: EventBus | None = None,
     ) -> bool:
         if origin == self.start:
             destination = self.end
@@ -48,8 +48,14 @@ class Stairs:
             destination = self.start
         else:
             return False
-        if self.door is not None and not self.door.allows_access(badge_level):
-            return False
+        if self.door is not None:
+            if self.door.controller is not None:
+                if actor is None or events is None:
+                    return False
+                if not self.door.attempt_access(events, badge_ids=actor.badge_ids, from_room=actor.room_id):
+                    return False
+            elif not self.door.allows_access(badge_level):
+                return False
         clock.schedule(self.traversal_ticks, lambda: on_arrival(destination))
         return True
 
@@ -290,7 +296,8 @@ class Campus:
                 return False
         room = self.landing_room(end)
         if room is None or not stairs.traverse(
-            origin, clock, lambda landing: self._arrive(actor, origin, landing, room, events), actor.badge_level
+            origin, clock, lambda landing: self._arrive(actor, origin, landing, room, events), actor.badge_level,
+            actor=actor, events=events,
         ):
             return False
         actor.in_transit = True
