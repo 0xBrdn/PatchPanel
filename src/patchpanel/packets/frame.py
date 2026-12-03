@@ -10,6 +10,7 @@ from patchpanel.packets.dns import DnsQuery, DnsResponse
 from patchpanel.packets.eapol import EapolPayload
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest, IcmpTimeExceeded
 from patchpanel.packets.radius import RadiusPacket
+from patchpanel.packets.remote_access import RemoteAccessMessage
 from patchpanel.packets.snmp import SnmpMessage
 from patchpanel.packets.syslog import SyslogMessage
 
@@ -19,11 +20,14 @@ class L2Payload:
     data: bytes = b""
 
 
+type TransportData = bytes | DhcpMessage | DnsQuery | DnsResponse | RadiusPacket | SnmpMessage | SyslogMessage
+
+
 @dataclass(frozen=True)
 class L4Payload:
     source_port: int
     destination_port: int
-    data: bytes | DhcpMessage | DnsQuery | DnsResponse | RadiusPacket | SnmpMessage | SyslogMessage = b""
+    data: TransportData = b""
 
     def __post_init__(self) -> None:
         if not (0 <= self.source_port <= 65535 and 0 <= self.destination_port <= 65535):
@@ -43,6 +47,7 @@ class TcpFlag(IntFlag):
 
 @dataclass(frozen=True)
 class TcpSegment(L4Payload):
+    data: TransportData | RemoteAccessMessage = b""
     protocol: ClassVar[int] = 6
     sequence: int = 0
     acknowledgment: int = 0
