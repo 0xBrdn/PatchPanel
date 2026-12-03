@@ -16,6 +16,7 @@ from patchpanel.core.mission_monitor import MissionMonitor
 from patchpanel.core.topology import load_world
 from patchpanel.network.switch import Switch
 from patchpanel.ui.room_map import RoomMap, example_map
+from patchpanel.ui.scenario_nac import NacSettings, configure_nac
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
 
 
@@ -44,6 +45,8 @@ class Scenario:
             layout.ios_devices.update((d.id, Switch(d)) for d in world.devices if d.kind in ("switch", "router"))
         else:
             layout = example_map()
+        if "nac" in settings:
+            configure_nac(layout, msgspec.convert(settings["nac"], NacSettings))
         configs = msgspec.convert(settings.get("initial_ios", {}), dict[str, list[str]])
         for name, commands in configs.items():
             session = IosSession(name, IosMode.CONFIG, layout.ios_devices[name], layout.world.cabling)

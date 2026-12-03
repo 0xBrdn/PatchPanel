@@ -1,0 +1,21 @@
+rooms: [{id: office, name: Identity Lab}]
+racks: [{id: access, room_id: office}]
+devices:
+  - id: NAC1
+    kind: switch
+    room_id: office
+    rack_id: access
+    interfaces:
+      - {id: Gi0/1, speed_mbps: 1000}
+      - {id: Gi0/2, speed_mbps: 1000}
+  - id: staff-pc
+    kind: workstation
+    room_id: office
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:03:10"}]
+  - id: visitor
+    kind: laptop
+    room_id: office
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:03:20"}]
+cables:
+  - {id: staff-link, ports: [{owner_id: staff-pc, port_id: eth0}, {owner_id: NAC1, port_id: Gi0/1}]}
+  - {id: visitor-link, ports: [{owner_id: visitor, port_id: eth0}, {owner_id: NAC1, port_id: Gi0/2}]}
