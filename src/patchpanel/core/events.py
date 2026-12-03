@@ -29,6 +29,17 @@ class CableUnplugged(Event):
 
 
 @dataclass(frozen=True)
+class BadgeScanned(Event):
+    door_id: str
+    badge_id: str | None
+    credential_id: str | None
+    from_room: str | None
+    tick: int
+    granted: bool
+    reason: str
+
+
+@dataclass(frozen=True)
 class DoorAccessed(Event):
     door_id: str
     granted: bool
