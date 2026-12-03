@@ -1,5 +1,10 @@
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import overload
+
+
+class Event:
+    """Base class for events published on the simulation bus."""
 
 
 @dataclass(frozen=True)
@@ -9,25 +14,25 @@ class PortRef:
 
 
 @dataclass(frozen=True)
-class CablePlugged:
+class CablePlugged(Event):
     cable_id: str
     port: PortRef
 
 
 @dataclass(frozen=True)
-class CableUnplugged:
+class CableUnplugged(Event):
     cable_id: str
     port: PortRef
 
 
 @dataclass(frozen=True)
-class DoorAccessed:
+class DoorAccessed(Event):
     door_id: str
     granted: bool
 
 
 @dataclass(frozen=True)
-class LinkStateChanged:
+class LinkStateChanged(Event):
     port: PortRef
     link_up: bool
 
@@ -37,11 +42,30 @@ type PhysicalEvent = CablePlugged | CableUnplugged | DoorAccessed | LinkStateCha
 
 class EventBus:
     def __init__(self) -> None:
-        self._listeners: list[Callable[[PhysicalEvent], None]] = []
+        self._listeners: list[tuple[type[Event], Callable[..., None]]] = []
 
-    def subscribe(self, listener: Callable[[PhysicalEvent], None]) -> None:
-        self._listeners.append(listener)
+    @overload
+    def subscribe(self, listener: Callable[..., None]) -> None: ...
 
-    def publish(self, event: PhysicalEvent) -> None:
-        for listener in tuple(self._listeners):
-            listener(event)
+    @overload
+    def subscribe[E: Event](self, event_type: type[E], listener: Callable[[E], None]) -> None: ...
+
+    def subscribe(
+        self,
+        event_type: type[Event] | Callable[..., None] = Event,
+        listener: Callable[..., None] | None = None,
+    ) -> None:
+        """Subscribe to a type and its subclasses, or to all events with a listener alone."""
+        if listener is None:
+            if isinstance(event_type, type) and issubclass(event_type, Event):
+                raise TypeError("An event type requires a listener")
+            self._listeners.append((Event, event_type))
+        elif isinstance(event_type, type) and issubclass(event_type, Event):
+            self._listeners.append((event_type, listener))
+        else:
+            raise TypeError("Expected an Event subclass")
+
+    def publish(self, event: Event) -> None:
+        for event_type, listener in tuple(self._listeners):
+            if isinstance(event, event_type):
+                listener(event)
