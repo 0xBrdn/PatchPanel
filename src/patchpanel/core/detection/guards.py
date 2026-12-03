@@ -3,6 +3,7 @@ from collections.abc import Mapping, Set
 from dataclasses import dataclass
 
 from patchpanel.core.actor import Actor
+from patchpanel.core.detection.incidents import GuardAction, GuardActivity
 from patchpanel.core.events import AlertRaised, EventBus
 from patchpanel.core.npc import NPC, BehaviorState, Clothing, Role
 from patchpanel.core.npc.goals import GoalExecutor, GoalStatus
@@ -34,18 +35,25 @@ class GuardResponse:
         self._goal: GoalExecutor | None = None
         self._search: deque[Position] = deque()
         self._subject_id: str | None = None
+        self._report: AlertRaised | None = None
         events.subscribe(AlertRaised, self._on_alert)
 
     def _on_alert(self, alert: AlertRaised) -> None:
         if alert.room_id == self.guard.room_id and self.guard.state != BehaviorState.CHASING:
-            self.investigate(alert.position)
+            self.investigate(alert.position, report=alert)
 
-    def investigate(self, position: Position) -> None:
+    def _log(self, action: GuardAction, position: Position, subject_id: str | None = None) -> None:
+        self._events.publish(GuardActivity(action, self.guard.id, self.guard.room_id, position, subject_id, self._report))
+
+    def investigate(self, position: Position, *, report: AlertRaised | None = None) -> None:
+        self._report = report
         self.guard.transition_to(BehaviorState.INVESTIGATING)
         self._subject_id = None
         self._goal = GoalExecutor(self.guard, position)
         x, y = position
         self._search = deque(((x, y - 1), (x + 1, y), (x, y + 1), (x - 1, y)))
+
+        self._log(GuardAction.INVESTIGATING, position)
 
     def _within_reach(self, subject: Actor) -> bool:
         x, y = self.guard.position
@@ -59,10 +67,12 @@ class GuardResponse:
         if check.accepts(disguise, pretext):
             self._goal = None
             self.guard.transition_to(BehaviorState.IDLE)
+            self._log(GuardAction.CLEARED, subject.position, subject.id)
             return True
         self._subject_id = subject.id
         self._goal = GoalExecutor(self.guard, subject.position)
         self.guard.transition_to(BehaviorState.CHASING)
+        self._log(GuardAction.PURSUING, subject.position, subject.id)
         return False
 
     def advance(
@@ -74,7 +84,7 @@ class GuardResponse:
             return GoalStatus.ARRIVED
         if self.guard.state == BehaviorState.CHASING:
             if visible_subject is None or visible_subject.id != self._subject_id:
-                self.investigate(self._goal.destination)
+                self.investigate(self._goal.destination, report=self._report)
             else:
                 if self._within_reach(visible_subject):
                     self._goal.destination = visible_subject.position
@@ -92,4 +102,5 @@ class GuardResponse:
                     return GoalStatus.MOVING
             self._goal = None
             self.guard.transition_to(BehaviorState.IDLE)
+            self._log(GuardAction.SEARCH_ENDED, self.guard.position)
         return result
