@@ -9,6 +9,7 @@ from patchpanel.ui.theme import ACCENT, SURFACE, TEXT, WARNING
 
 class InventoryModal:
     def __init__(self, world: World, actor: Actor, room: str | None, jack: str | None = None):
+        self.world = world
         self.cabling = world.cabling
         self.ports = [PortRef(j.id) for j in world.wall_jacks if j.room_id == room]
         for device in world.devices:
@@ -38,7 +39,7 @@ class InventoryModal:
         elif key in (pygame.K_LEFT, pygame.K_RIGHT) and self.ports:
             self.port = (self.port + (1 if key == pygame.K_RIGHT else -1)) % len(self.ports)
         elif key == pygame.K_u and self.items and isinstance(gadget := self.items[self.item], Gadget):
-            remaining = self.actor.use_gadget(gadget, self.cabling.events)
+            remaining = self.world.use_gadget(self.actor, gadget)
             if remaining is None:
                 self.message = "Gadget unavailable."
             else:
