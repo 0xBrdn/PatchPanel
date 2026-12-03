@@ -9,6 +9,7 @@ from patchpanel.core.cabling import Cabling, EthernetCable, PortRef, Riser
 from patchpanel.core.clock import SimClock
 from patchpanel.core.floors import Building, Campus, ElevatorLayout, Stairs
 from patchpanel.core.loader import SchemaError, load_yaml
+from patchpanel.core.npc import NPC, Clothing, Role
 from patchpanel.core.spatial.noise import MovementMode
 from patchpanel.core.world import Door, PatchPanel, PhysicalDevice, Rack, Room, WallJack
 
@@ -77,9 +78,17 @@ class _ActorRecord:
     position: tuple[int, int]
     inventory: list[dict[str, object]] = field(default_factory=list)
     movement_mode: MovementMode = MovementMode.WALK
+    role: Role | None = None
+    clothing: Clothing | None = None
 
     def actor(self) -> Actor:
-        actor = Actor(self.id, self.room_id, self.position, movement_mode=self.movement_mode)
+        if self.role is not None:
+            actor = NPC(self.id, self.room_id, self.position, movement_mode=self.movement_mode,
+                        role=self.role, clothing=self.clothing or Clothing())
+        elif self.clothing is not None:
+            raise ValueError(f"Clothing requires an NPC role on actor {self.id}")
+        else:
+            actor = Actor(self.id, self.room_id, self.position, movement_mode=self.movement_mode)
         for record in self.inventory:
             tag = record.get("type")
             if not isinstance(tag, str) or tag not in _ITEM_TYPES:
