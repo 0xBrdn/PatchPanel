@@ -49,6 +49,9 @@ class Cabling:
         self._rear_links = self._rear_wiring(panels)
         self._refresh_links()
 
+    def cable_at(self, port: PortRef) -> EthernetCable | None:
+        return self._connections.get(port)
+
     def ports_for(self, cable: EthernetCable) -> tuple[PortRef, ...]:
         return tuple(port for port, attached in self._connections.items() if attached == cable)
 
