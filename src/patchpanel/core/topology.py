@@ -9,7 +9,7 @@ from patchpanel.core.cabling import Cabling, EthernetCable, PortRef, Riser
 from patchpanel.core.clock import SimClock
 from patchpanel.core.floors import Building, Campus, ElevatorLayout, Stairs
 from patchpanel.core.loader import SchemaError, load_yaml
-from patchpanel.core.npc import NPC, Clothing, Role
+from patchpanel.core.npc import NPC, BehaviorState, Clothing, Role
 from patchpanel.core.spatial.noise import MovementMode
 from patchpanel.core.world import Door, PatchPanel, PhysicalDevice, Rack, Room, WallJack
 
@@ -80,11 +80,14 @@ class _ActorRecord:
     movement_mode: MovementMode = MovementMode.WALK
     role: Role | None = None
     clothing: Clothing | None = None
+    state: BehaviorState | None = None
 
     def actor(self) -> Actor:
         if self.role is not None:
             actor = NPC(self.id, self.room_id, self.position, movement_mode=self.movement_mode,
-                        role=self.role, clothing=self.clothing or Clothing())
+                        role=self.role, clothing=self.clothing or Clothing(), state=self.state or BehaviorState.IDLE)
+        elif self.state is not None:
+            raise ValueError(f"Behavior state requires an NPC role on actor {self.id}")
         elif self.clothing is not None:
             raise ValueError(f"Clothing requires an NPC role on actor {self.id}")
         else:
