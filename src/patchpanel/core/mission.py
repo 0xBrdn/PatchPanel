@@ -121,6 +121,12 @@ class ServiceState(Objective, tag="service_state"):
         return service is not None and service.active == self.active
 
 
+class MabEnabled(SwitchPortObjective, tag="mab_enabled"):
+    def matches(self, state: MissionState) -> bool:
+        switch = self.target(state)
+        return switch is not None and switch.mab_enabled(self.port)
+
+
 class Dot1xStatus(SwitchPortObjective, tag="dot1x_status"):
     status: Dot1xState | None
 
@@ -168,7 +174,7 @@ class DirectoryEvent(Objective, tag="ad_event"):
         )
 
 
-type MissionObjective = LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState
+type MissionObjective = LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState | MabEnabled
 
 
 def load_objectives(path: Path) -> tuple[MissionObjective, ...]:

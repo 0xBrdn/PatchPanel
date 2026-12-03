@@ -1,0 +1,29 @@
+briefing: |
+  Enable 802.1X on NAC1 Gi0/1 and Gi0/2. Create staff VLAN 20 for RADIUS assignment.
+  Enable MAB on Gi0/2 for approved legacy hardware. The visitor is unregistered.
+  Run wpa_cli reassociate on both hosts. Verify staff access and the visitor denial.
+duration_ms: 1200000
+topology: maps/identity-office.yaml
+layout:
+  rooms: {office: [2, 4, 25, 12]}
+  racks: {access: [14, 7]}
+  jacks: {}
+  host_tiles: {staff-pc: [6, 9], visitor: [21, 9]}
+nac:
+  domain: office.example
+  users: {Alice: chapter-three-training}
+  secret: chapter-three-radius
+  switches: [NAC1]
+  user_vlans: {Alice: 20}
+  mac_whitelist: ["02:00:00:00:03:30"]
+  supplicants:
+    staff-pc:
+      eth0: {username: Alice, password: chapter-three-training, eap_method: SIM-AD}
+    visitor:
+      eth0: {username: Visitor, password: visitor-training, eap_method: SIM-AD}
+objectives:
+  - {id: Authorize the staff port, type: dot1x_status, switch: NAC1, port: Gi0/1, status: authorized}
+  - {id: Confirm staff directory logon, type: ad_event, domain: office.example, account: Alice, event_id: 4624}
+  - {id: Enable legacy admission checks, type: mab_enabled, switch: NAC1, port: Gi0/2}
+  - {id: Keep the visitor port unauthorized, type: dot1x_status, switch: NAC1, port: Gi0/2, status: unauthorized}
+  - {id: Record the unregistered identity, type: ad_event, domain: office.example, account: Visitor, event_id: 4625}
