@@ -115,6 +115,15 @@ class AlertRaised(Event):
     observed_tick: int
 
 
+@dataclass(frozen=True)
+class GadgetUsed(Event):
+    actor_id: str
+    gadget_id: str
+    room_id: str
+    position: Position
+    detectable: bool
+
+
 type PhysicalEvent = CablePlugged | CableUnplugged | DoorAccessed | LinkStateChanged
 
 
