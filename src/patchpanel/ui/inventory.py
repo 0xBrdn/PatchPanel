@@ -2,6 +2,7 @@ import pygame
 
 from patchpanel.core.actor import Actor, Badge
 from patchpanel.core.cabling import EthernetCable, PortRef
+from patchpanel.core.gadgets import Gadget, RogueImplant
 from patchpanel.core.topology import World
 from patchpanel.ui.theme import ACCENT, SURFACE, TEXT, WARNING
 
@@ -36,6 +37,13 @@ class InventoryModal:
             self.item = (self.item + (1 if key == pygame.K_DOWN else -1)) % len(self.items)
         elif key in (pygame.K_LEFT, pygame.K_RIGHT) and self.ports:
             self.port = (self.port + (1 if key == pygame.K_RIGHT else -1)) % len(self.ports)
+        elif key == pygame.K_u and self.items and isinstance(gadget := self.items[self.item], Gadget):
+            remaining = self.actor.use_gadget(gadget, self.cabling.events)
+            if remaining is None:
+                self.message = "Gadget unavailable."
+            else:
+                self.items[self.item] = remaining
+                self.message = "Gadget used."
         elif key == pygame.K_RETURN and self.items and self.ports:
             cable = self.items[self.item]
             if not isinstance(cable, EthernetCable):
@@ -64,8 +72,14 @@ class InventoryModal:
             item = self.items[self.item]
             if isinstance(item, Badge):
                 kind = f"Badge (level {item.level})"
+            elif isinstance(item, Gadget):
+                kind = "Implant" if isinstance(item, RogueImplant) else "Gadget"
+                if item.uses is not None:
+                    kind += f" ({item.uses} uses)"
+                if item.battery is not None:
+                    kind += f" ({item.battery} charge)"
             else:
-                kind = "Cable" if isinstance(item, EthernetCable) else "Implant"
+                kind = "Cable"
             item_label = f"{self.item + 1}/{len(self.items)}   {kind}: {item.id}"
 
         port_label = "No ports in this room"
@@ -78,7 +92,7 @@ class InventoryModal:
         lines = [
             ("Physical inventory", ACCENT), (item_label, TEXT), (port_label, TEXT),
             ("Up/Down: item    Left/Right: port", TEXT),
-            ("Enter: connect/disconnect    Esc: close", TEXT), (self.message, WARNING),
+            ("Enter: connect/disconnect    U: use gadget    Esc: close", TEXT), (self.message, WARNING),
         ]
         for index, (line, color) in enumerate(lines):
             text = font.render(line, True, color)
