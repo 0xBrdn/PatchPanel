@@ -2,7 +2,8 @@ from collections.abc import Set
 from dataclasses import dataclass, field
 
 from patchpanel.core.cabling import EthernetCable
-from patchpanel.core.events import EventBus, FootstepEmitted
+from patchpanel.core.events import EventBus, FootstepEmitted, GadgetUsed
+from patchpanel.core.gadgets import Gadget, RogueImplant as RogueImplant
 from patchpanel.core.spatial.grid import Position, TileGrid
 from patchpanel.core.spatial.noise import MovementMode, footstep_level
 from patchpanel.core.world import Door
@@ -18,17 +19,12 @@ class Badge:
             raise ValueError("Badge level must be nonnegative")
 
 
-@dataclass(frozen=True)
-class RogueImplant:
-    id: str
-
-
 @dataclass
 class Actor:
     id: str
     room_id: str
     position: tuple[int, int]
-    inventory: list[Badge | EthernetCable | RogueImplant] = field(default_factory=list)
+    inventory: list[Badge | EthernetCable | Gadget] = field(default_factory=list)
     movement_mode: MovementMode = MovementMode.WALK
 
     def __post_init__(self) -> None:
@@ -41,6 +37,16 @@ class Actor:
     @property
     def badge_ids(self) -> tuple[str, ...]:
         return tuple(item.id for item in self.inventory if isinstance(item, Badge))
+
+    def use_gadget(self, gadget: Gadget, events: EventBus) -> Gadget | None:
+        for index, item in enumerate(self.inventory):
+            if item is gadget:
+                remaining = gadget.consume()
+                if remaining is not None:
+                    self.inventory[index] = remaining
+                    events.publish(GadgetUsed(self.id, gadget.id, self.room_id, self.position, gadget.detectable))
+                return remaining
+        return None
 
     def step(
         self, destination: Position, grid: TileGrid, events: EventBus, *,

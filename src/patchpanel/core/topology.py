@@ -4,7 +4,8 @@ from pathlib import Path
 import msgspec
 import yaml
 
-from patchpanel.core.actor import Actor, Badge, RogueImplant
+from patchpanel.core.actor import Actor, Badge
+from patchpanel.core.gadgets import Gadget, RogueImplant
 from patchpanel.core.cabling import Cabling, EthernetCable, PortRef, Riser
 from patchpanel.core.clock import SimClock
 from patchpanel.core.detection.incidents import PhysicalIncidentFeed
@@ -73,7 +74,7 @@ class _CableRecord:
     ports: list[PortRef] = field(default_factory=list)
 
 
-_ITEM_TYPES = {"badge": Badge, "cable": EthernetCable, "implant": RogueImplant}
+_ITEM_TYPES = {"badge": Badge, "cable": EthernetCable, "implant": RogueImplant, "gadget": Gadget}
 _ITEM_TAGS = {cls: tag for tag, cls in _ITEM_TYPES.items()}
 
 
