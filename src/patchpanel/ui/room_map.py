@@ -5,7 +5,8 @@ import pygame
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import EthernetCable
 from patchpanel.core.topology import World
-from patchpanel.core.world import Door, PhysicalDevice, Rack, Room, WallJack
+from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, Room, WallJack
+from patchpanel.network.switch import Switch
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
 
 TILE = 32
@@ -21,6 +22,8 @@ class RoomMap:
     jacks: dict[str, tuple[int, int]]
 
     open_doors: set[str] = field(default_factory=set)
+
+    ios_devices: dict[str, Switch] = field(default_factory=dict)
 
     def walkable(self, tile: tuple[int, int]) -> bool:
         for door in self.world.doors:
@@ -68,15 +71,18 @@ def example_map() -> RoomMap:
     world = World(
         rooms=[Room("office", "Office"), Room("closet", "Network closet")],
         doors=[Door("closet-door", "office", "closet", locked=True)],
-        racks=[Rack("rack", "closet")],
+        racks=[Rack("rack", "closet"), Rack("office-rack", "office")],
         wall_jacks=[WallJack("jack", "office"), WallJack("desk-jack", "office")],
         actors=[Actor("player", "office", (10, 10), [EthernetCable("patch-lead"), Badge("staff", 1), RogueImplant("implant")])],
-        devices=[PhysicalDevice("switch", "switch", "closet", rack_id="rack")],
+        devices=[
+            PhysicalDevice("switch", "switch", "closet", "rack", [NetworkInterface("Gi0/1", 1000)]),
+            PhysicalDevice("router", "router", "office", "office-rack", [NetworkInterface("Gi0/0", 1000)]),
+        ],
     )
     return RoomMap(
         world,
         rooms={"office": pygame.Rect(2, 4, 16, 12), "closet": pygame.Rect(17, 4, 11, 12)},
         doors={"closet-door": (17, 10)},
-        racks={"rack": (24, 7)},
+        racks={"rack": (24, 7), "office-rack": (5, 7)},
         jacks={"jack": (8, 4), "desk-jack": (4, 15)},
     )
