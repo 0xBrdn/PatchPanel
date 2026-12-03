@@ -6,6 +6,8 @@ from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.switch import Switch
 from patchpanel.packets.frame import EthernetFrame, L2Payload
 
+pytestmark = pytest.mark.v1
+
 
 FRAME = EthernetFrame("02:aa:00:00:00:01", "02:aa:00:00:00:02", 0x88B5, L2Payload())
 

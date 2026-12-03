@@ -5,6 +5,8 @@ import pytest
 from patchpanel.packets.dhcp import DhcpAck, DhcpDiscover, DhcpOffer, DhcpRequest
 from patchpanel.packets.frame import L4Payload
 
+pytestmark = pytest.mark.v1
+
 
 def test_initial_lease_exchange_preserves_client_and_transaction() -> None:
     server = IPv4Address("192.0.2.1")

@@ -103,6 +103,8 @@ python -m pytest -q
 python -m pytest -q tests/test_campaign_chapter_one.py
 ```
 
+Run the V1 regression suite with `python -m pytest -q -m v1`.
+
 For headless UI tests on Linux or macOS, use `SDL_VIDEODRIVER=dummy python -m pytest -q`. Install both extras from the setup command to include the Pygame tests.
 
 Released under the [PatchPanel Player License](LICENSE).

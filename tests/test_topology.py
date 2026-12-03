@@ -7,6 +7,8 @@ from patchpanel.core.cabling import EthernetCable, PortRef
 from patchpanel.core.loader import SchemaError
 from patchpanel.core.topology import load_world, save_world
 
+pytestmark = pytest.mark.v1
+
 
 def test_yaml_round_trip_restores_live_world_state(tmp_path: Path) -> None:
     source = tmp_path / "office.yaml"

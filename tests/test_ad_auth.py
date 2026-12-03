@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.ad import AuthenticationService, AuthMethod, Domain
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize("method", list(AuthMethod))
 def test_grant_resets_failure_count_and_expires_at_deadline(method: AuthMethod) -> None:

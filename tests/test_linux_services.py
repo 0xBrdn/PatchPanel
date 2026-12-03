@@ -1,7 +1,11 @@
 from ipaddress import IPv4Address
 
+import pytest
+
 from patchpanel.cli.linux.parser import LinuxShell
 from patchpanel.cli.linux.state import JournalEntry, ListeningSocket, Service, ShellState
+
+pytestmark = pytest.mark.v1
 
 
 def test_service_lifecycle_updates_status_journal_and_listeners() -> None:

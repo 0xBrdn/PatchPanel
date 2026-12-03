@@ -11,6 +11,8 @@ from patchpanel.packets.dns import DnsQuery
 from patchpanel.packets.filter import PacketFilter
 from patchpanel.packets.frame import EthernetFrame, L2Payload, L3Payload, UdpDatagram
 
+pytestmark = pytest.mark.v1
+
 
 SOURCE = IPv4Address("192.0.2.1")
 DESTINATION = IPv4Address("192.0.2.2")

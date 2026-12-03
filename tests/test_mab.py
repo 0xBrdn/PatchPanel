@@ -8,6 +8,8 @@ from patchpanel.network.switch import Dot1xState, Switch
 from patchpanel.packets.eapol import EAPOL_ETHERTYPE, EapolStart
 from patchpanel.packets.frame import EthernetFrame, L2Payload
 
+pytestmark = pytest.mark.v1
+
 
 MAC = "02:00:00:00:00:01"
 DATA = EthernetFrame(MAC, "ff:ff:ff:ff:ff:ff", 0x0800, L2Payload())

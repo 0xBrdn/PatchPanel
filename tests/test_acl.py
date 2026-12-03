@@ -6,6 +6,8 @@ import pytest
 from patchpanel.network.acl import AclAction, ExtendedRule, IPv4Acl, StandardRule
 from patchpanel.packets.frame import L3Payload, TcpSegment, UdpDatagram
 
+pytestmark = pytest.mark.v1
+
 
 PACKET = L3Payload(IPv4Address("192.0.2.7"), IPv4Address("198.51.100.8"), 6, TcpSegment(49152, 443))
 

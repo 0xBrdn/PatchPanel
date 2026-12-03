@@ -5,6 +5,8 @@ from patchpanel.core.cabling import EthernetCable
 from patchpanel.core.events import DoorAccessed, EventBus, PhysicalEvent
 from patchpanel.core.world import Door
 
+pytestmark = pytest.mark.v1
+
 
 def test_unlocked_door_allows_travel_in_both_directions() -> None:
     actor = Actor("player", "hall", (1, 0))

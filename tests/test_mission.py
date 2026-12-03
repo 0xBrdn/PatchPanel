@@ -12,6 +12,8 @@ from patchpanel.network.firewall import Firewall
 from patchpanel.network.switch import Switch
 from patchpanel.packets.frame import L3Payload, UdpDatagram
 
+pytestmark = pytest.mark.v1
+
 
 def test_objectives_follow_simulated_state(tmp_path):
     path = tmp_path / "mission.yaml"

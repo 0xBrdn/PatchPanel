@@ -12,6 +12,8 @@ from patchpanel.packets.eapol import (
 from patchpanel.packets.filter import PacketFilter
 from patchpanel.packets.frame import EthernetFrame
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize(
     ("payload", "packet_type", "code"),

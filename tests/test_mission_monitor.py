@@ -6,6 +6,8 @@ from patchpanel.core.mission import DirectoryEvent, MissionState
 from patchpanel.core.mission_monitor import MissionMonitor, Outcome
 from patchpanel.core.topology import World
 
+pytestmark = pytest.mark.v1
+
 
 def mission(role, limit=2):
     domain = Domain("lab")

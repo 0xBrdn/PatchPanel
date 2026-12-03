@@ -3,6 +3,8 @@ import pytest
 from patchpanel.core.cabling import Cabling, EthernetCable, PortRef
 from patchpanel.core.world import NetworkInterface, PatchPanel, PhysicalDevice, WallJack
 
+pytestmark = pytest.mark.v1
+
 
 def test_link_state_tracks_the_complete_path_and_wall_jack() -> None:
     nic = NetworkInterface("eth0", 1000)

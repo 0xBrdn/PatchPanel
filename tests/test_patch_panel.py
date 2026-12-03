@@ -1,4 +1,8 @@
+import pytest
+
 from patchpanel.core.world import PatchPanel, WallJack
+
+pytestmark = pytest.mark.v1
 
 
 def test_front_ports_identify_the_wall_jacks_wired_to_the_rear() -> None:

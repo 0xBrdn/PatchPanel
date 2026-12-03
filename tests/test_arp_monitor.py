@@ -9,6 +9,8 @@ from patchpanel.packets.arp import ArpReply, ArpRequest
 from patchpanel.packets.capture import CapturedFrame
 from patchpanel.packets.frame import EthernetFrame
 
+pytestmark = pytest.mark.v1
+
 
 ADDRESS = IPv4Address("192.0.2.1")
 EXPECTED = "02:aa:00:00:00:01"

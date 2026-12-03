@@ -17,3 +17,6 @@ test = ["pytest"]
 
 [tool.setuptools.dynamic]
 version = {attr = "patchpanel.__version__"}
+
+[tool.pytest.ini_options]
+markers = ["v1: PatchPanel V1 regression tests"]

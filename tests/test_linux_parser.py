@@ -3,6 +3,8 @@ import pytest
 from patchpanel.cli.linux.parser import Command, CommandResult, LinuxShell, parse_pipeline
 from patchpanel.cli.linux.state import ShellState
 
+pytestmark = pytest.mark.v1
+
 
 def test_parse_quotes_pipes_and_flags() -> None:
     first, second = parse_pipeline(r"""emit -an --label="two words" '|' a\|b ""|read -- -x""")

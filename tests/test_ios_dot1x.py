@@ -8,6 +8,8 @@ from patchpanel.network.radius import RadiusServer
 from patchpanel.network.switch import Dot1xState, Switch
 from patchpanel.packets.frame import EthernetFrame, L2Payload
 
+pytestmark = pytest.mark.v1
+
 
 def test_ios_dot1x_configuration_and_live_state() -> None:
     ports = [NetworkInterface(name, 1000, link_up=True) for name in ("Gi1", "Gi2")]

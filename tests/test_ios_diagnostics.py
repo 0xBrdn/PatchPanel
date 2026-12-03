@@ -11,6 +11,8 @@ from patchpanel.network.host import HostNic
 from patchpanel.network.switch import Switch
 from patchpanel.packets.dhcp import DhcpAck
 
+pytestmark = pytest.mark.v1
+
 
 def test_ping_resolves_peer_and_reports_live_arp_and_routes() -> None:
     port = NetworkInterface("Gi1", 1000, "02:00:00:00:00:01", link_up=True)

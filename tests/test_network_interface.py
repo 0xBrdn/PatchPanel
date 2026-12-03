@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 
+pytestmark = pytest.mark.v1
+
 
 def test_new_interface_is_enabled_without_a_link() -> None:
     port = NetworkInterface("eth0", 1000)

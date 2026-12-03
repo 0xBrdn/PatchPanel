@@ -11,6 +11,8 @@ from patchpanel.core.mission_monitor import Outcome
 from patchpanel.packets.frame import EthernetFrame, L2Payload, L3Payload, TcpSegment
 from patchpanel.ui.menu import scenarios
 
+pytestmark = pytest.mark.v1
+
 
 def test_chapter_two_enforces_perimeter_policy():
     root = Path(__file__).resolve().parents[1] / "scenarios"

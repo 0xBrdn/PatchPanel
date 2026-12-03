@@ -4,6 +4,8 @@ from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.port_security import PortSecurity, ViolationMode
 from patchpanel.network.switch import Switch
 
+pytestmark = pytest.mark.v1
+
 
 def test_port_security_settings_are_independent_per_port() -> None:
     ports = [NetworkInterface(name, 1000) for name in ("Gi1", "Gi2")]

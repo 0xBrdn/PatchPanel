@@ -5,6 +5,8 @@ pygame = pytest.importorskip("pygame")
 from patchpanel.ui.interaction import nearest_interaction
 from patchpanel.ui.room_map import TILE, example_map
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize(("tile", "target", "label"), [
     ((8, 5), "jack", "[C] Plug Cable"),

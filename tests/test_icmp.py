@@ -5,6 +5,8 @@ import pytest
 from patchpanel.packets.frame import L3Payload
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize(("model", "icmp_type"), [(IcmpEchoRequest, 8), (IcmpEchoReply, 0)])
 def test_ipv4_carries_echo_messages(

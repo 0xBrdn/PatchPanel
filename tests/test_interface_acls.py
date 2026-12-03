@@ -9,6 +9,8 @@ from patchpanel.network.router import Router
 from patchpanel.network.switch import Switch
 from patchpanel.packets.frame import L3Payload, TcpSegment
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize("kind", ["router", "switch"])
 def test_routed_interface_acls(kind: str) -> None:

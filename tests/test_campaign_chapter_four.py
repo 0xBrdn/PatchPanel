@@ -10,6 +10,8 @@ from patchpanel.ui.menu import scenarios
 from patchpanel.ui.packet_inspector import PacketInspector
 from patchpanel.ui.security_panel import SecurityPanel
 
+pytestmark = pytest.mark.v1
+
 
 def test_chapter_four_correlates_evidence_and_contains_incident():
     chapter = next(s for s in scenarios(Path(__file__).resolve().parents[1] / "scenarios")

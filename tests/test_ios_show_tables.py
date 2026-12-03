@@ -8,6 +8,8 @@ from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.switch import Switch
 from patchpanel.packets.frame import EthernetFrame, L2Payload
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.fixture
 def switch() -> Switch:

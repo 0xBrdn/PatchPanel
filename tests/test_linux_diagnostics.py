@@ -1,6 +1,8 @@
 from dataclasses import replace
 from ipaddress import IPv4Address
 
+import pytest
+
 from patchpanel.cli.linux.parser import LinuxShell
 from patchpanel.cli.linux.state import ShellState
 from patchpanel.core.world import NetworkInterface
@@ -8,6 +10,8 @@ from patchpanel.network.host import HostNic
 from patchpanel.packets.dns import DnsRecord, DnsResponse
 from patchpanel.packets.frame import EthernetFrame, L3Payload, UdpDatagram
 from patchpanel.packets.icmp import IcmpTimeExceeded
+
+pytestmark = pytest.mark.v1
 
 
 def host(last: int) -> HostNic:

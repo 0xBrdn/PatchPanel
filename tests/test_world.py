@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.core.world import Door
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize(
     ("locked", "badge_level", "allowed"),

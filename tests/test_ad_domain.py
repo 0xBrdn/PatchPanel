@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.ad import Domain
 
+pytestmark = pytest.mark.v1
+
 
 def test_domain_accounts_keep_salted_hashes_and_independent_lockout_state() -> None:
     domain = Domain("lab.example")

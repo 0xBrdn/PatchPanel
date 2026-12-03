@@ -1,10 +1,14 @@
 from ipaddress import IPv4Address
 
+import pytest
+
 from patchpanel.cli.linux.parser import LinuxShell
 from patchpanel.cli.linux.state import ListeningSocket, ShellState
 from patchpanel.core.world import NetworkInterface
 from patchpanel.network.host import HostNic
 from patchpanel.packets.dhcp import DhcpAck
+
+pytestmark = pytest.mark.v1
 
 
 def test_ip_reads_live_interface_route_and_neighbor_state() -> None:

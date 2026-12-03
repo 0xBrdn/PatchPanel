@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.packets.dns import DnsQuery, DnsRecord, DnsResponse
 
+pytestmark = pytest.mark.v1
+
 
 def test_dns_response_matches_the_question_and_carries_answers() -> None:
     query = DnsQuery(42, "switch.example.")

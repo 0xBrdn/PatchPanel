@@ -5,6 +5,8 @@ import pytest
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.router import Router
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.fixture
 def router() -> Router:

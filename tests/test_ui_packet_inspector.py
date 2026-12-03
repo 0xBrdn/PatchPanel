@@ -7,6 +7,8 @@ from patchpanel.packets.frame import EthernetFrame, L2Payload
 from patchpanel.ui.packet_inspector import PacketInspector, frame_details
 from patchpanel.ui.room_map import example_map
 
+pytestmark = pytest.mark.v1
+
 
 def test_filter_and_selection_follow_live_capture():
     layout = example_map()

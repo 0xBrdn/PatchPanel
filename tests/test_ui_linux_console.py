@@ -7,6 +7,8 @@ from patchpanel.ui.interaction import nearest_interaction
 from patchpanel.ui.linux_console import LinuxConsole
 from patchpanel.ui.room_map import TILE, example_map
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize("kind", ["server", "workstation", "laptop"])
 def test_linux_console_binds_to_the_selected_host(kind):

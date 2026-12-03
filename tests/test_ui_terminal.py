@@ -4,6 +4,8 @@ pygame = pytest.importorskip("pygame")
 
 from patchpanel.ui.terminal import Terminal
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.fixture
 def terminal():

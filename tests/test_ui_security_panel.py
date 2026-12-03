@@ -12,6 +12,8 @@ from patchpanel.packets.frame import L3Payload, UdpDatagram
 from patchpanel.ui.room_map import example_map
 from patchpanel.ui.security_panel import SecurityPanel
 
+pytestmark = pytest.mark.v1
+
 
 def test_directory_and_live_events_share_domain():
     layout = example_map()

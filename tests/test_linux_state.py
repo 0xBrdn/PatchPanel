@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.cli.linux.state import Directory, File, ShellState
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize(("user", "home"), [("alice", "/home/alice"), ("root", "/root")])
 def test_shell_starts_in_home(user: str, home: str) -> None:

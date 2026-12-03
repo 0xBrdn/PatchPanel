@@ -4,6 +4,8 @@ pygame = pytest.importorskip("pygame")
 
 from patchpanel.ui.menu import main_menu, scenarios
 
+pytestmark = pytest.mark.v1
+
 
 def test_select_role_and_discovered_mission(tmp_path, monkeypatch):
     folder = tmp_path / "campaign"

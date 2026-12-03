@@ -2,6 +2,8 @@ import pytest
 
 from patchpanel.cli.ios.parser import match_command, tokenize
 
+pytestmark = pytest.mark.v1
+
 
 COMMANDS = ("show ip interface", "show ip interface brief", "show interfaces status", "shutdown")
 

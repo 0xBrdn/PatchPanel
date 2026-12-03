@@ -5,6 +5,8 @@ import pytest
 from patchpanel.network.radius import RadiusServer, certificate_request, mab_request, password_request
 from patchpanel.packets.radius import AccessAccept, AccessReject, AccessRequest
 
+pytestmark = pytest.mark.v1
+
 
 SECRET = b"switch secret"
 MAC = "aa:bb:cc:dd:ee:ff"

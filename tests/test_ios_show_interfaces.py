@@ -5,6 +5,8 @@ from patchpanel.cli.ios.session import IosSession
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.switch import Switch
 
+pytestmark = pytest.mark.v1
+
 
 @pytest.mark.parametrize("mode", [IosMode.USER, IosMode.PRIV])
 def test_show_interfaces_reads_current_port_state(mode: IosMode) -> None:
