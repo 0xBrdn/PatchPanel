@@ -1,6 +1,6 @@
 import pygame
 
-from patchpanel.core.events import AlertRaised
+from patchpanel.core.events import AlertRaised, CameraHeartbeatLost
 from patchpanel.ui.room_map import RoomMap
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT
 
@@ -22,6 +22,8 @@ class SecurityPanel:
                 activity = entry.activity
                 if isinstance(activity, AlertRaised):
                     detail = f"Radio   {activity.witness_id}   {activity.trigger}"
+                elif isinstance(activity, CameraHeartbeatLost):
+                    detail = f"CCTV   {activity.camera_id}   Heartbeat lost"
                 else:
                     detail = f"Guard   {activity.guard_id}   {activity.action.value}"
                     if activity.subject_id is not None:
