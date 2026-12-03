@@ -10,6 +10,7 @@ from patchpanel.packets.dns import DnsQuery, DnsResponse
 from patchpanel.packets.eapol import EapolPayload
 from patchpanel.packets.http_tls import WebMessage
 from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest, IcmpTimeExceeded
+from patchpanel.packets.name_resolution import NameQuery, NameResponse
 from patchpanel.packets.radius import RadiusPacket
 from patchpanel.packets.remote_access import RemoteAccessMessage
 from patchpanel.packets.snmp import SnmpMessage
@@ -21,7 +22,9 @@ class L2Payload:
     data: bytes = b""
 
 
-type TransportData = bytes | DhcpMessage | DnsQuery | DnsResponse | RadiusPacket | SnmpMessage | SyslogMessage
+type TransportData = (
+    bytes | DhcpMessage | DnsQuery | DnsResponse | NameQuery | NameResponse | RadiusPacket | SnmpMessage | SyslogMessage
+)
 
 
 @dataclass(frozen=True)
