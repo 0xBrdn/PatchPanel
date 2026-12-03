@@ -6,6 +6,7 @@ import yaml
 
 from patchpanel.core.actor import Actor, Badge
 from patchpanel.core.gadgets import Gadget, RogueImplant
+from patchpanel.core.gadgets.jammer import Jammer, RadioInterference
 from patchpanel.core.cabling import Cabling, EthernetCable, PortRef, Riser
 from patchpanel.core.clock import SimClock
 from patchpanel.core.detection.incidents import PhysicalIncidentFeed
@@ -36,6 +37,7 @@ class World(_Fixtures):
     risers: tuple[Riser, ...] = field(default=(), kw_only=True)
     clock: SimClock = field(default_factory=SimClock, kw_only=True, compare=False)
     npc_manager: NPCManager | None = field(default=None, init=False, compare=False, repr=False)
+    interference: RadioInterference = field(init=False, compare=False, repr=False)
     incidents: PhysicalIncidentFeed = field(init=False, compare=False, repr=False)
     cabling: Cabling = field(init=False, compare=False)
 
@@ -65,7 +67,19 @@ class World(_Fixtures):
         self.cabling = Cabling(
             devices=self.devices, panels=self.panels, wall_jacks=self.wall_jacks, risers=self.risers,
         )
+        self.interference = RadioInterference(self.clock)
         self.incidents = PhysicalIncidentFeed(self.clock, self.cabling.events)
+
+    def use_gadget(self, actor: Actor, gadget: Gadget) -> Gadget | None:
+        if isinstance(gadget, Jammer):
+            if actor.in_transit:
+                return None
+            origin = self.campus.position_in_room(actor.room_id, *actor.position)
+            remaining = actor.use_gadget(gadget, self.cabling.events)
+            if remaining is not None:
+                self.interference.activate(origin, gadget)
+            return remaining
+        return actor.use_gadget(gadget, self.cabling.events)
 
 
 @dataclass
@@ -74,7 +88,7 @@ class _CableRecord:
     ports: list[PortRef] = field(default_factory=list)
 
 
-_ITEM_TYPES = {"badge": Badge, "cable": EthernetCable, "implant": RogueImplant, "gadget": Gadget}
+_ITEM_TYPES = {"badge": Badge, "cable": EthernetCable, "implant": RogueImplant, "gadget": Gadget, "jammer": Jammer}
 _ITEM_TAGS = {cls: tag for tag, cls in _ITEM_TYPES.items()}
 
 
