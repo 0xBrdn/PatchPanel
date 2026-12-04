@@ -49,7 +49,7 @@ class LightingPass:
     def draw(self, screen: pygame.Surface, origin: Position, facing: float, *, alarm: bool = False) -> None:
         cone = VisionCone(self._local(origin), facing, 100, 9)
         closed = {self._local(self.layout.doors[d.id]) for d in self.layout.world.doors
-                  if d.locked or d.id not in self.layout.open_doors}
+                  if not self.layout.door_open(d)}
         furniture = {self._local(tile) for tile in self.layout.racks.values()}
         area = visible_cells(screen.get_clip(), TILE).inflate(2, 2).clip(self.bounds)
         if not area.width or not area.height:
