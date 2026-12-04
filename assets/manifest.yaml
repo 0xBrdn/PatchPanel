@@ -248,3 +248,4 @@ sounds:
   files:
   - music/music_tension.wav
   gain: 0.45
+sprites: []
