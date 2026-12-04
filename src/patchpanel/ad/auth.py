@@ -157,12 +157,17 @@ class AuthenticationService:
         self.domain.record_logon(user.name, method)
         return user
 
-    def validate(self, token: str) -> User | None:
+    def session_user(self, token: str) -> User | None:
         entry = self._tickets.get(token)
         if entry is None:
             return None
         ticket, user = entry
         if ticket.expires_at <= self._clock() or user.locked or self.domain.users.get(ticket.username.casefold()) is not user:
-            del self._tickets[token]
             return None
+        return user
+
+    def validate(self, token: str) -> User | None:
+        user = self.session_user(token)
+        if user is None:
+            self._tickets.pop(token, None)
         return user
