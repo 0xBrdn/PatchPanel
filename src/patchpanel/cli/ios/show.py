@@ -71,8 +71,31 @@ def show_dot1x_all(switch: Switch) -> str:
     return f"System authentication control: {control}\n{_table(rows)}"
 
 
+def show_dhcp_snooping(switch: Switch) -> str:
+    snooping = switch.dhcp_snooping
+    status = "enabled" if snooping.enabled else "disabled"
+    vlans = ",".join(map(str, sorted(snooping.vlans))) or "none"
+    rows = [("Interface", "Trusted", "Rate limit (pps)")]
+    for port in switch.device.interfaces:
+        rate = snooping.rate_limit(port.id)
+        rows.append((port.id, "yes" if port.id in snooping.trusted_ports else "no", str(rate or "unlimited")))
+    return f"DHCP snooping is {status}\nConfigured VLANs: {vlans}\n{_table(rows)}"
+
+
+def show_dhcp_bindings(switch: Switch, now: float | None) -> str:
+    rows = [("MAC address", "IP address", "Expires at (s)", "VLAN", "Interface")]
+    for binding in sorted(switch.dhcp_snooping.bindings(now), key=lambda entry: (entry.vlan_id, entry.mac)):
+        rows.append((binding.mac, str(binding.address), f"{binding.expires_at:g}", str(binding.vlan_id), binding.port_id))
+    return _table(rows) + f"\nTotal bindings: {len(rows) - 1}"
+
+
 def running_config(switch: Switch, hostname: str) -> str:
     lines = [f"hostname {hostname}", *global_config(switch.routing)]
+    snooping = switch.dhcp_snooping
+    if snooping.enabled:
+        lines.append("ip dhcp snooping")
+    if snooping.vlans:
+        lines.append("ip dhcp snooping vlan " + ",".join(map(str, sorted(snooping.vlans))))
     if switch.system_auth_control:
         lines.append("dot1x system-auth-control")
     for vlan, name in sorted(switch.vlans.items()):
@@ -81,6 +104,10 @@ def running_config(switch: Switch, hostname: str) -> str:
         config = switch.port_vlans(port.id)
         lines.extend(("!", f"interface {port.id}"))
         lines.extend(interface_config(switch.routing, port.id))
+        if port.id in snooping.trusted_ports:
+            lines.append(" ip dhcp snooping trust")
+        if (rate := snooping.rate_limit(port.id)) is not None:
+            lines.append(f" ip dhcp snooping limit rate {rate}")
         if config.access_vlan != 1:
             lines.append(f" switchport access vlan {config.access_vlan}")
         if config.native_vlan != 1:

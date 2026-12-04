@@ -33,6 +33,9 @@ class DhcpSnooping:
         self._pending: dict[tuple[int, str], _PendingRequest] = {}
         self._bindings: dict[tuple[int, str], DhcpBinding] = {}
 
+    def rate_limit(self, port_id: str) -> int | None:
+        return self._limits.get(port_id)
+
     def set_rate_limit(self, port_id: str, packets_per_second: int | None) -> None:
         if packets_per_second is None:
             self._limits.pop(port_id, None)
@@ -42,8 +45,9 @@ class DhcpSnooping:
             self._limits[port_id] = packets_per_second
         self._arrivals.pop(port_id, None)
 
-    def bindings(self, now: float) -> tuple[DhcpBinding, ...]:
-        self._expire(now)
+    def bindings(self, now: float | None = None) -> tuple[DhcpBinding, ...]:
+        if now is not None:
+            self._expire(now)
         return tuple(self._bindings.values())
 
     def _expire(self, now: float) -> None:
