@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pygame
 
+from patchpanel.audio.backends import create_backend
 from patchpanel.core.actor import Actor
 from patchpanel.core.mission_monitor import MissionMonitor, Outcome
 from patchpanel.core.mission_score import score_mission
@@ -30,6 +31,7 @@ def run(
     menu_enabled: bool = False,
 ) -> None:
     pygame.display.init()
+    audio = create_backend()
     owns_font = not pygame.font.get_init()
     try:
         pygame.font.init()
@@ -45,6 +47,7 @@ def run(
             if not _play(screen, font, update, layout, MissionStatus(role=role), selected_monitor, True):
                 return
     finally:
+        audio.close()
         if owns_font:
             pygame.font.quit()
         pygame.display.quit()
