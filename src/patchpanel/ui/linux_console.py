@@ -26,7 +26,7 @@ class LinuxConsole:
 
     def prompt(self) -> str:
         state = self.shell.state
-        path = "~" if state.cwd == state.env["HOME"] else state.cwd
+        path = "~" if state.cwd == state.env.get("HOME") else state.cwd
         return f"{state.user}@{state.hostname}:{path}$ "
 
     def execute(self, line: str) -> str:
