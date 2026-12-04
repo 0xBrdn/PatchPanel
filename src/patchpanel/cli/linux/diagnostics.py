@@ -3,6 +3,7 @@ from secrets import randbelow
 
 from patchpanel.cli.linux.parser import Command, CommandResult
 from patchpanel.cli.linux.state import ShellState
+from patchpanel.network.iptables import Chain, Verdict
 from patchpanel.network.host import HostNic
 from patchpanel.packets.arp import ArpRequest
 from patchpanel.packets.dns import DnsQuery, DnsResponse
@@ -79,9 +80,14 @@ def _target(state: ShellState, name: str) -> IPv4Address:
 
 
 def _probe(state: ShellState, target: IPv4Address, identifier: int, sequence: int, ttl: int) -> IPv4Address | None:
-    if target.is_loopback or any(host.address == target and host.interface.admin_up for host, _ in state.interfaces.values()):
-        return target
     request = IcmpEchoRequest(identifier, sequence)
+    if target.is_loopback or any(host.address == target and host.interface.admin_up for host, _ in state.interfaces.values()):
+        for payload in (request, IcmpEchoReply(identifier, sequence)):
+            local = L3Payload(target, target, 1, payload, ttl)
+            for chain in (Chain.OUTPUT, Chain.INPUT):
+                if state.iptables.evaluate(chain, local) != Verdict.ACCEPT:
+                    return None
+        return target
     packet = _send(state, target, request, ttl)
     if packet is None or packet.protocol != 1:
         return None

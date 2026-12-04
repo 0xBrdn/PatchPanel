@@ -1,17 +1,19 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
-from ipaddress import IPv4Address
+from ipaddress import IPv4Address, IPv4Network
 from typing import Literal
 
 from patchpanel.ad.auth import AuthenticationService, AuthTicket
 from patchpanel.ad.permissions import ResourcePermissions
 from patchpanel.core.events import PortRef
+from patchpanel.network.iptables import Chain, IpTables, Verdict, rejection
 from patchpanel.network.host import HostNic
+from patchpanel.packets.arp import ArpRequest
 from patchpanel.packets.capture import CaptureBuffer
-from patchpanel.packets.frame import EthernetFrame
+from patchpanel.packets.frame import EthernetFrame, L3Payload
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,9 @@ class ShellState:
         self.sudo_allowed = sudo_allowed
         self.user = user
         self.hostname = hostname
+        self.iptables = IpTables()
+        self.ip_forward = False
+        self._links: dict[str, Callable[[EthernetFrame], EthernetFrame | None]] = {}
         self.interfaces: dict[str, tuple[HostNic, int]] = {}
         self.visible_peers: list[ShellState] = []
         self.directory: AuthenticationService | None = None
@@ -106,12 +111,15 @@ class ShellState:
         self.wpa_profiles.pop(host.interface.id, None)
         self.wpa_connected.discard(host.interface.id)
         self.interfaces[host.interface.id] = (host, prefix_length)
+        host.iptables = self.iptables
+        host.transit = lambda frame: self._forward(host, frame)
         port = PortRef(self.hostname, host.interface.id)
         capture = CaptureBuffer(256)
         capture.attach(port)
         self.captures[host.interface.id] = capture
         if exchange is None:
             self.exchanges.pop(host.interface.id, None)
+            self._links.pop(host.interface.id, None)
         else:
             def captured_exchange(frame: EthernetFrame) -> EthernetFrame | None:
                 capture.record(port, frame)
@@ -120,7 +128,53 @@ class ShellState:
                     capture.record(port, reply)
                 return reply
 
-            self.exchanges[host.interface.id] = captured_exchange
+            self._links[host.interface.id] = captured_exchange
+
+            def local_exchange(frame: EthernetFrame) -> EthernetFrame | None:
+                verdict = self.iptables.inspect(Chain.OUTPUT, frame)
+                if verdict != Verdict.ACCEPT:
+                    return rejection(frame, host.address) if verdict == Verdict.REJECT else None
+                reply = captured_exchange(frame)
+                if reply:
+                    verdict = self.iptables.inspect(Chain.INPUT, reply)
+                    if verdict == Verdict.REJECT and (error := rejection(reply, host.address)):
+                        captured_exchange(error)
+                    if verdict != Verdict.ACCEPT:
+                        return None
+                return reply
+
+            self.exchanges[host.interface.id] = local_exchange
+
+    def _forward(self, ingress: HostNic, frame: EthernetFrame) -> EthernetFrame | None:
+        packet = frame.payload
+        if not self.ip_forward or not isinstance(packet, L3Payload) or packet.ttl <= 1:
+            return None
+        routes = sorted(self.interfaces.values(), key=lambda route: route[1], reverse=True)
+        for host, prefix in routes:
+            if host is ingress or not host.address or not host.interface.admin_up or not host.interface.link_up:
+                continue
+            if packet.destination_ip not in IPv4Network((host.address, prefix), strict=False):
+                continue
+            verdict = self.iptables.evaluate(Chain.FORWARD, packet)
+            if verdict != Verdict.ACCEPT:
+                return rejection(frame, ingress.address) if verdict == Verdict.REJECT else None
+            exchange = self._links.get(host.interface.id)
+            if not exchange:
+                return None
+            if packet.destination_ip not in host.arp_cache:
+                request = ArpRequest(host.address, host.mac, packet.destination_ip)
+                answer = exchange(EthernetFrame(host.mac, "ff:ff:ff:ff:ff:ff", 0x0806, request))
+                if answer:
+                    host.receive(answer)
+            mac = host.arp_cache.get(packet.destination_ip)
+            if not mac:
+                return None
+            reply = exchange(EthernetFrame(host.mac, mac, 0x0800, replace(packet, ttl=packet.ttl - 1)))
+            if reply and isinstance(reply.payload, L3Payload) and reply.payload.ttl > 1:
+                if self.iptables.evaluate(Chain.FORWARD, reply.payload) == Verdict.ACCEPT:
+                    return EthernetFrame(ingress.mac, frame.source_mac, 0x0800, replace(reply.payload, ttl=reply.payload.ttl - 1))
+            return None
+        return None
 
     def _resolve(self, path: str) -> tuple[str, Directory | File]:
         if not path:
