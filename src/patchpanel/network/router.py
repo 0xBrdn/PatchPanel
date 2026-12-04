@@ -186,6 +186,10 @@ class Router:
                 return learned[network]
         return None
 
+    def bound_acl(self, port_id: str, direction: Literal["in", "out"]) -> IPv4Acl | int | None:
+        key = (port_id, direction)
+        return self.access_groups[key] if key in self.access_groups else self._interface_acls.get(key)
+
     def bind_acl(self, port_id: str, direction: Literal["in", "out"], acl: IPv4Acl | int | None) -> None:
         if port_id not in self._subinterfaces:
             self._physical_port(port_id)
