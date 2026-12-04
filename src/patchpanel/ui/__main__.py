@@ -184,7 +184,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
             if interaction is not None:
                 buffer.add(Layer.OVERLAYS, "interaction", partial(draw_prompt, screen, font, interaction))
         buffer.add(Layer.HUD, "status", partial(draw_hud, screen, font, room_names.get(room_id, "—"),
-                                                mission, mission_ms, monitor))
+                                                mission, mission_ms, monitor, frame_ms=elapsed_ms))
         if inspector is not None:
             buffer.add(Layer.HUD, "inspector", partial(inspector.draw, screen, font))
         elif console is not None:

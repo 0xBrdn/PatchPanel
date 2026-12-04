@@ -22,7 +22,8 @@ def current_room(layout: RoomMap, position: pygame.Vector2, previous: str | None
 
 
 def draw_hud(screen: pygame.Surface, font: pygame.font.Font, room_name: str,
-             status: MissionStatus, elapsed_ms: int, monitor: MissionMonitor | None = None) -> None:
+             status: MissionStatus, elapsed_ms: int, monitor: MissionMonitor | None = None,
+             *, frame_ms: float | None = None) -> None:
     minutes, seconds = divmod(elapsed_ms // 1000, 60)
     timer = f"Mission: {minutes:02}:{seconds:02}"
     if monitor is not None:
@@ -34,6 +35,8 @@ def draw_hud(screen: pygame.Surface, font: pygame.font.Font, room_name: str,
         (timer, TEXT),
         (f"Alerts: {status.active_alerts}", WARNING if status.active_alerts else TEXT),
     )
+    if frame_ms is not None:
+        fields += ((f"Frame: {frame_ms:.1f} ms", TEXT),)
     if monitor is not None and monitor.role == "Red":
         fields += ((f"Noise: {monitor.noise}/{monitor.detection_limit}", WARNING),)
     width = screen.get_width()

@@ -3,6 +3,7 @@ from collections.abc import Iterable
 
 import pygame
 
+from patchpanel.ui.render.culling import visible_cells
 from patchpanel.ui.theme import BACKGROUND, SURFACE
 
 TILE = 32
@@ -64,8 +65,13 @@ class TilemapRenderer:
 
     def draw(self, screen: pygame.Surface) -> None:
         screen.fill(BACKGROUND)
-        for key, tiles in self._tiles.items():
-            if key not in self._chunks:
-                self._chunks[key] = self._render_chunk(tiles)
-            x, y = key
-            screen.blit(self._chunks[key], (x * TILE * _CHUNK, y * TILE * _CHUNK))
+        side = TILE * _CHUNK
+        area = visible_cells(screen.get_clip(), side)
+        for y in range(area.top, area.bottom):
+            for x in range(area.left, area.right):
+                key = x, y
+                if key not in self._tiles:
+                    continue
+                if key not in self._chunks:
+                    self._chunks[key] = self._render_chunk(self._tiles[key])
+                screen.blit(self._chunks[key], (x * side, y * side))
