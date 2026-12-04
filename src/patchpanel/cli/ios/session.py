@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv4Network
 
-from patchpanel.cli.ios import routing
+from patchpanel.cli.ios import nat, routing
 from patchpanel.cli.ios.diagnostics import Ipv4Diagnostics
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import complete_line, match_command, tokenize
@@ -75,7 +75,7 @@ class IosSession:
             privileged = (*_CONFIG_FILES, "show arp", "show ip route", "show ip route vrf <name>", "show access-lists", "show dot1x all", "ping <address>")
             if self.mode is IosMode.PRIV:
                 privileged += ("show ip dhcp snooping", "show ip dhcp snooping binding", "show ip arp inspection")
-                privileged += ("show etherchannel summary", "show monitor session", "show monitor session <number>")
+                privileged += ("show ip nat translations", "show etherchannel summary", "show monitor session", "show monitor session <number>")
                 privileged += tuple(f"show port-security interface {name}" for name in ports)
             return (*transitions, *_SHOW, *(privileged if self.mode is IosMode.PRIV else ()))
         if self.mode in (IosMode.CONFIG, IosMode.CONFIG_IF):
@@ -83,6 +83,7 @@ class IosSession:
             commands = [*transitions, "interface port-channel <number>", *(f"interface {name}" for name in names)]
             if self.mode is IosMode.CONFIG:
                 commands.extend(routing.GLOBAL_COMMANDS)
+                commands.extend(nat.GLOBAL_COMMANDS)
                 commands.append("no monitor session <number>")
                 for port in ports:
                     source = f"monitor session <number> source interface {port}"
@@ -135,6 +136,8 @@ class IosSession:
                 return show_port_security(self.switch, ports[tokens[3]])
             if tokens[:3] == ("show", "monitor", "session"):
                 return show_monitor_session(self.switch, int(tokens[3]) if len(tokens) == 4 else None)
+            if command == "show ip nat translations":
+                return nat.show_translations(self.switch.routing.nat)
             if command == "show etherchannel summary":
                 return show_etherchannel_summary(self.switch, self.clock.sim_time if self.clock else 0)
             if command == "show dot1x all":
@@ -234,6 +237,9 @@ class IosSession:
             selected_port = self.selected_interface.id if self.selected_interface else self.selected_subinterface
             enabled = tokens[0] != "no"
             positive = tokens if enabled else tokens[1:]
+            if positive[:2] == ("ip", "nat") and len(positive) > 3:
+                nat.configure(router, positive, not enabled)
+                return None
             channels = self.switch.port_channels
             if positive[0] == "channel-group" and self.selected_interface is not None:
                 port = self.selected_interface.id
