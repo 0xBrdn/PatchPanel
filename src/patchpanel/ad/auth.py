@@ -67,6 +67,7 @@ class AuthenticationService:
         ticket = ServiceTicket(tgt.domain, user.name, principal.name, principal.encryption,
                                min(now + duration, tgt.expires_at), token_urlsafe(32))
         self._service_tickets[ticket.token] = ticket, tgt_token
+        self.domain.record_service_ticket(user.name, principal)
         return ticket
 
     def validate_service_ticket(self, token: str, spn: str) -> User | None:

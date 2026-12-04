@@ -62,7 +62,8 @@ class SecurityPanel:
                 rows.append(f"{event.timestamp:%Y-%m-%d %H:%M:%S %Z}   {event.event_id.value}   "
                             f"{event.event_id.name.replace('_', ' ').title()}")
                 rows.append("    " + "   ".join(filter(None, (event.domain, event.account, event.method,
-                                                               event.reason, event.group))))
+                                                               event.reason, event.group, event.spn,
+                                                               event.ticket_encryption))))
             return rows
 
         rows = []
