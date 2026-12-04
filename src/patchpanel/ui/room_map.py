@@ -6,6 +6,7 @@ import pygame
 
 from patchpanel.ad.domain import Domain
 from patchpanel.cli.linux.state import ShellState
+from patchpanel.core.security.camera import Camera
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import EthernetCable
 from patchpanel.core.topology import World
@@ -35,6 +36,8 @@ class RoomMap:
 
     domains: list[Domain] = field(default_factory=list)
     firewalls: dict[str, Firewall] = field(default_factory=dict)
+
+    cameras: list[Camera] = field(default_factory=list)
 
     _tilemap: TilemapRenderer = field(default_factory=TilemapRenderer, init=False, repr=False, compare=False)
 
