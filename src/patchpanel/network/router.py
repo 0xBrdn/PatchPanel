@@ -8,6 +8,7 @@ from types import MappingProxyType
 from typing import Literal
 
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
+from patchpanel.network.nat import Nat
 from patchpanel.network.acl import AclAction, IPv4Acl
 from patchpanel.packets.frame import EthernetFrame, L3Payload
 
@@ -28,6 +29,7 @@ class Route:
 class Router:
     def __init__(self, device: PhysicalDevice) -> None:
         self.device = device
+        self.nat = Nat()
         self._addresses: dict[str, IPv4Interface] = {}
         self._subinterfaces: dict[str, Subinterface] = {}
         self._port_vrfs: dict[str, str] = {}
@@ -168,13 +170,28 @@ class Router:
         vrf = self.interface_vrf(ingress_id) if ingress_id is not None else None
         if ingress_id is not None and not self._permits(ingress_id, "in", packet):
             return None
+        ingress_role = self.nat.interfaces.get(ingress_id) if ingress_id is not None else None
+        original = packet
+        if ingress_role == "outside":
+            packet = self.nat.inbound(packet)
+            if packet is None:
+                return None
         if packet.ttl <= 1 or any(
             packet.destination_ip == address.ip and self._port_vrfs.get(port) == vrf
             for port, address in self._addresses.items()
         ):
             return None
         route = self.lookup(packet.destination_ip, vrf=vrf)
-        if route is None or not self._permits(route.port_id, "out", packet):
+        if route is None:
+            return None
+        egress_role = self.nat.interfaces.get(route.port_id)
+        if packet is not original and egress_role != "inside":
+            return None
+        if ingress_role == "inside" and egress_role == "outside":
+            packet = self.nat.outbound(packet)
+            if packet is None:
+                return None
+        if not self._permits(route.port_id, "out", packet):
             return None
         return route, replace(packet, ttl=packet.ttl - 1)
 
