@@ -20,6 +20,7 @@ def host_state(layout: RoomMap, target_id: str) -> ShellState:
 
 class LinuxConsole:
     def __init__(self, layout: RoomMap, target_id: str):
+        self.target_id = target_id
         self.shell = LinuxShell(host_state(layout, target_id))
         self.closed = False
         self.terminal = Terminal(self.execute, self.prompt, hidden_input=lambda: self.shell.login is not None and not self.shell.login.confirm)
