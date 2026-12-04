@@ -132,6 +132,38 @@ assets:
   type: audio
   license: MIT
   source: tools/gen_audio_loops.py
+- path: palettes/v2.yaml
+  type: palette
+  license: MIT
+  source: PatchPanel
+- path: tilesets/autotile.yaml
+  type: autotile
+  license: MIT
+  source: PatchPanel
+- path: tilesets/corridor_color_blind_safe.png
+  type: sprite
+  license: MIT
+  source: tools/gen_sprites.py
+- path: tilesets/corridor_default.png
+  type: sprite
+  license: MIT
+  source: tools/gen_sprites.py
+- path: tilesets/office_color_blind_safe.png
+  type: sprite
+  license: MIT
+  source: tools/gen_sprites.py
+- path: tilesets/office_default.png
+  type: sprite
+  license: MIT
+  source: tools/gen_sprites.py
+- path: tilesets/server_room_color_blind_safe.png
+  type: sprite
+  license: MIT
+  source: tools/gen_sprites.py
+- path: tilesets/server_room_default.png
+  type: sprite
+  license: MIT
+  source: tools/gen_sprites.py
 sounds:
 - id: step_carpet
   category: sfx
@@ -248,4 +280,310 @@ sounds:
   files:
   - music/music_tension.wav
   gain: 0.45
-sprites: []
+sprites:
+- id: corridor_color_blind_safe_floor
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [0, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_0
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [32, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_1
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [64, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_2
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [96, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_3
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [128, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_4
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [160, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_5
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [192, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_6
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [224, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_7
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [256, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_8
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [288, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_9
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [320, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_10
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [352, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_11
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [384, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_12
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [416, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_13
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [448, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_14
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [480, 0, 32, 32]
+- id: corridor_color_blind_safe_wall_15
+  sheet: tilesets/corridor_color_blind_safe.png
+  rect: [512, 0, 32, 32]
+- id: corridor_default_floor
+  sheet: tilesets/corridor_default.png
+  rect: [0, 0, 32, 32]
+- id: corridor_default_wall_0
+  sheet: tilesets/corridor_default.png
+  rect: [32, 0, 32, 32]
+- id: corridor_default_wall_1
+  sheet: tilesets/corridor_default.png
+  rect: [64, 0, 32, 32]
+- id: corridor_default_wall_2
+  sheet: tilesets/corridor_default.png
+  rect: [96, 0, 32, 32]
+- id: corridor_default_wall_3
+  sheet: tilesets/corridor_default.png
+  rect: [128, 0, 32, 32]
+- id: corridor_default_wall_4
+  sheet: tilesets/corridor_default.png
+  rect: [160, 0, 32, 32]
+- id: corridor_default_wall_5
+  sheet: tilesets/corridor_default.png
+  rect: [192, 0, 32, 32]
+- id: corridor_default_wall_6
+  sheet: tilesets/corridor_default.png
+  rect: [224, 0, 32, 32]
+- id: corridor_default_wall_7
+  sheet: tilesets/corridor_default.png
+  rect: [256, 0, 32, 32]
+- id: corridor_default_wall_8
+  sheet: tilesets/corridor_default.png
+  rect: [288, 0, 32, 32]
+- id: corridor_default_wall_9
+  sheet: tilesets/corridor_default.png
+  rect: [320, 0, 32, 32]
+- id: corridor_default_wall_10
+  sheet: tilesets/corridor_default.png
+  rect: [352, 0, 32, 32]
+- id: corridor_default_wall_11
+  sheet: tilesets/corridor_default.png
+  rect: [384, 0, 32, 32]
+- id: corridor_default_wall_12
+  sheet: tilesets/corridor_default.png
+  rect: [416, 0, 32, 32]
+- id: corridor_default_wall_13
+  sheet: tilesets/corridor_default.png
+  rect: [448, 0, 32, 32]
+- id: corridor_default_wall_14
+  sheet: tilesets/corridor_default.png
+  rect: [480, 0, 32, 32]
+- id: corridor_default_wall_15
+  sheet: tilesets/corridor_default.png
+  rect: [512, 0, 32, 32]
+- id: office_color_blind_safe_floor
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [0, 0, 32, 32]
+- id: office_color_blind_safe_wall_0
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [32, 0, 32, 32]
+- id: office_color_blind_safe_wall_1
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [64, 0, 32, 32]
+- id: office_color_blind_safe_wall_2
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [96, 0, 32, 32]
+- id: office_color_blind_safe_wall_3
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [128, 0, 32, 32]
+- id: office_color_blind_safe_wall_4
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [160, 0, 32, 32]
+- id: office_color_blind_safe_wall_5
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [192, 0, 32, 32]
+- id: office_color_blind_safe_wall_6
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [224, 0, 32, 32]
+- id: office_color_blind_safe_wall_7
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [256, 0, 32, 32]
+- id: office_color_blind_safe_wall_8
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [288, 0, 32, 32]
+- id: office_color_blind_safe_wall_9
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [320, 0, 32, 32]
+- id: office_color_blind_safe_wall_10
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [352, 0, 32, 32]
+- id: office_color_blind_safe_wall_11
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [384, 0, 32, 32]
+- id: office_color_blind_safe_wall_12
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [416, 0, 32, 32]
+- id: office_color_blind_safe_wall_13
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [448, 0, 32, 32]
+- id: office_color_blind_safe_wall_14
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [480, 0, 32, 32]
+- id: office_color_blind_safe_wall_15
+  sheet: tilesets/office_color_blind_safe.png
+  rect: [512, 0, 32, 32]
+- id: office_default_floor
+  sheet: tilesets/office_default.png
+  rect: [0, 0, 32, 32]
+- id: office_default_wall_0
+  sheet: tilesets/office_default.png
+  rect: [32, 0, 32, 32]
+- id: office_default_wall_1
+  sheet: tilesets/office_default.png
+  rect: [64, 0, 32, 32]
+- id: office_default_wall_2
+  sheet: tilesets/office_default.png
+  rect: [96, 0, 32, 32]
+- id: office_default_wall_3
+  sheet: tilesets/office_default.png
+  rect: [128, 0, 32, 32]
+- id: office_default_wall_4
+  sheet: tilesets/office_default.png
+  rect: [160, 0, 32, 32]
+- id: office_default_wall_5
+  sheet: tilesets/office_default.png
+  rect: [192, 0, 32, 32]
+- id: office_default_wall_6
+  sheet: tilesets/office_default.png
+  rect: [224, 0, 32, 32]
+- id: office_default_wall_7
+  sheet: tilesets/office_default.png
+  rect: [256, 0, 32, 32]
+- id: office_default_wall_8
+  sheet: tilesets/office_default.png
+  rect: [288, 0, 32, 32]
+- id: office_default_wall_9
+  sheet: tilesets/office_default.png
+  rect: [320, 0, 32, 32]
+- id: office_default_wall_10
+  sheet: tilesets/office_default.png
+  rect: [352, 0, 32, 32]
+- id: office_default_wall_11
+  sheet: tilesets/office_default.png
+  rect: [384, 0, 32, 32]
+- id: office_default_wall_12
+  sheet: tilesets/office_default.png
+  rect: [416, 0, 32, 32]
+- id: office_default_wall_13
+  sheet: tilesets/office_default.png
+  rect: [448, 0, 32, 32]
+- id: office_default_wall_14
+  sheet: tilesets/office_default.png
+  rect: [480, 0, 32, 32]
+- id: office_default_wall_15
+  sheet: tilesets/office_default.png
+  rect: [512, 0, 32, 32]
+- id: server_room_color_blind_safe_floor
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [0, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_0
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [32, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_1
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [64, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_2
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [96, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_3
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [128, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_4
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [160, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_5
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [192, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_6
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [224, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_7
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [256, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_8
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [288, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_9
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [320, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_10
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [352, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_11
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [384, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_12
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [416, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_13
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [448, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_14
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [480, 0, 32, 32]
+- id: server_room_color_blind_safe_wall_15
+  sheet: tilesets/server_room_color_blind_safe.png
+  rect: [512, 0, 32, 32]
+- id: server_room_default_floor
+  sheet: tilesets/server_room_default.png
+  rect: [0, 0, 32, 32]
+- id: server_room_default_wall_0
+  sheet: tilesets/server_room_default.png
+  rect: [32, 0, 32, 32]
+- id: server_room_default_wall_1
+  sheet: tilesets/server_room_default.png
+  rect: [64, 0, 32, 32]
+- id: server_room_default_wall_2
+  sheet: tilesets/server_room_default.png
+  rect: [96, 0, 32, 32]
+- id: server_room_default_wall_3
+  sheet: tilesets/server_room_default.png
+  rect: [128, 0, 32, 32]
+- id: server_room_default_wall_4
+  sheet: tilesets/server_room_default.png
+  rect: [160, 0, 32, 32]
+- id: server_room_default_wall_5
+  sheet: tilesets/server_room_default.png
+  rect: [192, 0, 32, 32]
+- id: server_room_default_wall_6
+  sheet: tilesets/server_room_default.png
+  rect: [224, 0, 32, 32]
+- id: server_room_default_wall_7
+  sheet: tilesets/server_room_default.png
+  rect: [256, 0, 32, 32]
+- id: server_room_default_wall_8
+  sheet: tilesets/server_room_default.png
+  rect: [288, 0, 32, 32]
+- id: server_room_default_wall_9
+  sheet: tilesets/server_room_default.png
+  rect: [320, 0, 32, 32]
+- id: server_room_default_wall_10
+  sheet: tilesets/server_room_default.png
+  rect: [352, 0, 32, 32]
+- id: server_room_default_wall_11
+  sheet: tilesets/server_room_default.png
+  rect: [384, 0, 32, 32]
+- id: server_room_default_wall_12
+  sheet: tilesets/server_room_default.png
+  rect: [416, 0, 32, 32]
+- id: server_room_default_wall_13
+  sheet: tilesets/server_room_default.png
+  rect: [448, 0, 32, 32]
+- id: server_room_default_wall_14
+  sheet: tilesets/server_room_default.png
+  rect: [480, 0, 32, 32]
+- id: server_room_default_wall_15
+  sheet: tilesets/server_room_default.png
+  rect: [512, 0, 32, 32]
