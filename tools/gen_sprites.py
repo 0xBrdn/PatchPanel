@@ -5,6 +5,8 @@ from pathlib import Path
 import pygame
 import yaml
 
+from office_pixels import COLORS, SPRITES
+
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
@@ -57,12 +59,32 @@ def wall(tile: pygame.Surface, mask: int, colors: dict[str, int], bits: dict[str
                 tile.set_at((x, y), colors["shadow"])
 
 
+def office_sheet(root: Path, variant: str, palette: dict[str, str]) -> None:
+    drawings = [pixels.strip().splitlines() for pixels in SPRITES.values()]
+    sheet = pygame.Surface((sum(len(rows[0]) for rows in drawings) * 2, 32), pygame.SRCALPHA)
+    x = 0
+    for rows in drawings:
+        width = len(rows[0])
+        sprite = pygame.Surface((width, len(rows)), pygame.SRCALPHA)
+        for y, row in enumerate(rows):
+            for column, symbol in enumerate(row):
+                if symbol != ".":
+                    sprite.set_at((column, y), palette[COLORS[symbol]])
+        size = (width * 2, len(rows) * 2)
+        sheet.blit(pygame.transform.scale(sprite, size), (x, 0))
+        x += size[0]
+    folder = root / "sprites" / "decor"
+    folder.mkdir(parents=True, exist_ok=True)
+    pygame.image.save(sheet, folder / f"office_{variant}.png")
+
+
 def generate(root: Path) -> None:
     palettes = yaml.safe_load((root / "palettes/v2.yaml").read_text())
     rules = yaml.safe_load((root / "tilesets/autotile.yaml").read_text())
     size = rules["tile_size"]
     for variant in rules["variants"]:
         palette = palettes[variant]
+        office_sheet(root, variant, palette)
         rgb = [pygame.Color(value) for value in palette.values()]
         colors = {key: i for i, key in enumerate(palette)}
         for zone in rules["zones"]:

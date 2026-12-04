@@ -13,3 +13,7 @@ The four music stems share a four-bar loop in 4/4 at 120 BPM.
 ## Environment tiles
 
 PatchPanel authored the office, corridor and server-room tiles, their palettes and their wall connection rules under the [PatchPanel Player License](../LICENSE). The [sprite generator](../tools/gen_sprites.py) renders both palette variants from the same pixel patterns.
+
+## Office decor
+
+The [office pixel drawings](../tools/office_pixels.py) are original PatchPanel artwork under the [PatchPanel Player License](../LICENSE). Both sprite sheets use the environment palettes.
