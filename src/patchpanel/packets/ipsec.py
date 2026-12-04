@@ -1,5 +1,10 @@
-from dataclasses import dataclass
-from typing import ClassVar
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, ClassVar
+
+if TYPE_CHECKING:
+    from patchpanel.packets.frame import L3Payload
 
 ISAKMP_PORT = 500
 ESP_PROTOCOL = 50
@@ -24,6 +29,7 @@ class IsakmpSummary:
 class EspSummary:
     spi: int
     sequence: int
+    inner: L3Payload | None = field(default=None, repr=False, kw_only=True)
     protocol: ClassVar[int] = ESP_PROTOCOL
 
     def __post_init__(self) -> None:

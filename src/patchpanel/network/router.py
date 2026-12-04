@@ -11,6 +11,8 @@ from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.bgp import Bgp, BgpPath
 from patchpanel.packets.bgp import BgpUpdate
 from patchpanel.network.nat import Nat
+from patchpanel.network.vpn import VpnGateway
+from patchpanel.packets.ipsec import EspSummary
 from patchpanel.network.management import ManagementAgent
 from patchpanel.network.acl import AclAction, IPv4Acl
 from patchpanel.packets.frame import EthernetFrame, L3Payload, UdpDatagram
@@ -33,6 +35,7 @@ class Router:
     def __init__(self, device: PhysicalDevice) -> None:
         self.device = device
         self.nat = Nat()
+        self.vpn = VpnGateway(self)
         self.management = ManagementAgent(device)
         self.bgp: Bgp | None = None
         self._addresses: dict[str, IPv4Interface] = {}
@@ -209,6 +212,13 @@ class Router:
             self.management.count(parent.parent_id if parent else ingress_id, inbound=True, multicast=multicast)
         if ingress_id is not None and not self._permits(ingress_id, "in", packet):
             return None
+        if ingress_id in self.vpn.interfaces and isinstance(packet.payload, EspSummary):
+            address = self._addresses.get(ingress_id)
+            if address and packet.destination_ip == address.ip:
+                inner = self.vpn.inbound(ingress_id, packet)
+                if inner is None:
+                    return None
+                packet = inner
         ingress_role = self.nat.interfaces.get(ingress_id) if ingress_id is not None else None
         original = packet
         if ingress_role == "outside":
@@ -224,7 +234,9 @@ class Router:
             return None
         if packet.ttl <= 1:
             return None
-        route = self.lookup(packet.destination_ip, vrf=vrf)
+        target = next((t.peer for t in self.vpn.sessions.values() if t.active and t.client_address == packet.destination_ip),
+                      packet.destination_ip)
+        route = self.lookup(target, vrf=vrf)
         if route is None:
             return None
         egress_role = self.nat.interfaces.get(route.port_id)
@@ -241,7 +253,15 @@ class Router:
             return None
         parent = self._subinterfaces.get(route.port_id)
         self.management.count(parent.parent_id if parent else route.port_id, inbound=False, multicast=multicast)
-        return route, replace(packet, ttl=packet.ttl - 1)
+        forwarded = replace(packet, ttl=packet.ttl - 1)
+        outer = self.vpn.outbound(route.port_id, forwarded)
+        if outer is None:
+            return None
+        if outer is not forwarded:
+            route = self.lookup(outer.destination_ip, vrf=vrf)
+            if route is None:
+                return None
+        return route, outer
 
     def _physical_port(self, port_id: str) -> NetworkInterface:
         for port in self.device.interfaces:
