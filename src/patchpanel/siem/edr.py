@@ -14,6 +14,7 @@ class EndpointEvent(Event):
     host: str
     action: str
     subject: str
+    exercise: bool = False
 
 
 class EndpointAgent:
