@@ -71,6 +71,15 @@ def show_dot1x_all(switch: Switch) -> str:
     return f"System authentication control: {control}\n{_table(rows)}"
 
 
+def show_arp_inspection(switch: Switch) -> str:
+    dai = switch.dai
+    vlans = ",".join(map(str, sorted(dai.vlans))) or "none"
+    rows = [("Interface", "Trust state")]
+    for port in switch.device.interfaces:
+        rows.append((port.id, "trusted" if port.id in dai.trusted_ports else "untrusted"))
+    return f"Inspected VLANs: {vlans}\n{_table(rows)}\nInspection drops: {len(dai.violations)}"
+
+
 def show_dhcp_snooping(switch: Switch) -> str:
     snooping = switch.dhcp_snooping
     status = "enabled" if snooping.enabled else "disabled"
@@ -92,6 +101,8 @@ def show_dhcp_bindings(switch: Switch, now: float | None) -> str:
 def running_config(switch: Switch, hostname: str) -> str:
     lines = [f"hostname {hostname}", *global_config(switch.routing)]
     snooping = switch.dhcp_snooping
+    if switch.dai.vlans:
+        lines.append("ip arp inspection vlan " + ",".join(map(str, sorted(switch.dai.vlans))))
     if snooping.enabled:
         lines.append("ip dhcp snooping")
     if snooping.vlans:
@@ -104,6 +115,8 @@ def running_config(switch: Switch, hostname: str) -> str:
         config = switch.port_vlans(port.id)
         lines.extend(("!", f"interface {port.id}"))
         lines.extend(interface_config(switch.routing, port.id))
+        if port.id in switch.dai.trusted_ports:
+            lines.append(" ip arp inspection trust")
         if port.id in snooping.trusted_ports:
             lines.append(" ip dhcp snooping trust")
         if (rate := snooping.rate_limit(port.id)) is not None:
