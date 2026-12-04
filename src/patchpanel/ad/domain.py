@@ -122,7 +122,7 @@ class Domain:
     def record_tgt(self, user: User) -> None:
         self._security_events.append(SecurityEvent(
             event_id=EventId.TGT_ISSUED, domain=self.name, account=user.name,
-            method="Kerberos", preauth_required=user.preauth_required,
+            method="Kerberos", preauth_required=user.preauth_required or bool(self.workstation_policy(user.ou).require_preauth),
         ))
 
     def record_service_ticket(self, account: str, principal: ServicePrincipal) -> None:

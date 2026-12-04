@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
 
 @dataclass(frozen=True)
@@ -31,9 +31,20 @@ class WorkstationPolicy:
     usb_enabled: bool | None = None
     blocked_ports: frozenset[str] | None = None
 
+    enforce_aes: bool | None = None
+    require_preauth: bool | None = None
+    protected_users: bool | None = None
+    laps_enabled: bool | None = None
+    require_smb_signing: bool | None = None
+    disable_llmnr: bool | None = None
+    disable_nbt_ns: bool | None = None
+
     def __post_init__(self) -> None:
-        if self.usb_enabled is not None and type(self.usb_enabled) is not bool:
-            raise ValueError("USB setting must be a boolean")
+        for name in ("usb_enabled", "enforce_aes", "require_preauth", "protected_users", "laps_enabled",
+                     "require_smb_signing", "disable_llmnr", "disable_nbt_ns"):
+            value = getattr(self, name)
+            if value is not None and type(value) is not bool:
+                raise ValueError(f"{name} must be a boolean")
         for name in ("local_admin_groups", "blocked_ports"):
             values = getattr(self, name)
             if values is not None:
@@ -42,11 +53,12 @@ class WorkstationPolicy:
                 object.__setattr__(self, name, frozenset(value.casefold() for value in values))
 
     def overlay(self, child: WorkstationPolicy) -> WorkstationPolicy:
-        return WorkstationPolicy(
-            local_admin_groups=self.local_admin_groups if child.local_admin_groups is None else child.local_admin_groups,
-            usb_enabled=self.usb_enabled if child.usb_enabled is None else child.usb_enabled,
-            blocked_ports=self.blocked_ports if child.blocked_ports is None else child.blocked_ports,
-        )
+        settings = {setting.name: getattr(self, setting.name) for setting in fields(self)}
+        for name in settings:
+            override = getattr(child, name)
+            if override is not None:
+                settings[name] = override
+        return WorkstationPolicy(**settings)
 
     def permits_port(self, port_id: str, *, usb: bool = False) -> bool:
         return not (usb and self.usb_enabled is False) and port_id.casefold() not in (self.blocked_ports or ())
