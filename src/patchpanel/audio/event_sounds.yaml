@@ -12,3 +12,8 @@ cues:
   - {event: FootstepEmitted, when: {surface: concrete}, sound: step_tile}
   - {event: FootstepEmitted, when: {surface: metal_grating}, sound: step_metal}
   - {event: FootstepEmitted, when: {surface: raised_floor}, sound: step_tile}
+  - {event: GadgetUsed, when: {gadget_id: badusb}, sound: gadget_badusb}
+  - {event: GadgetUsed, when: {gadget_id: lan_tap}, sound: gadget_lan_tap}
+  - {event: GadgetUsed, when: {gadget_id: jammer}, sound: gadget_jammer}
+  - {event: GadgetUsed, when: {gadget_id: rfid_cloner}, sound: gadget_rfid_cloner}
+  - {event: GadgetUsed, when: {gadget_id: implant}, sound: gadget_implant}

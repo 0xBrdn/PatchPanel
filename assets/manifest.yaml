@@ -1,3 +1,187 @@
 schema_version: 2
-assets: []
-sounds: []
+assets:
+- path: sounds/sfx/step_carpet_1.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/step_carpet_2.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/step_carpet_3.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/step_tile_1.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/step_tile_2.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/step_tile_3.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/step_metal_1.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/step_metal_2.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/step_metal_3.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/rj45_click_in.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/rj45_click_out.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/badge_beep_ok.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/badge_beep_denied.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/door_open.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/door_close.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/door_lock.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/ui/key_mech_1.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/ui/key_mech_2.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/ui/key_mech_3.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/alarm_security.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/ui/siem_alert.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/gadget_badusb.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/gadget_lan_tap.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/gadget_jammer.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/gadget_rfid_cloner.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+- path: sounds/sfx/gadget_implant.wav
+  type: audio
+  license: MIT
+  source: tools/gen_sfx.py
+sounds:
+- id: step_carpet
+  category: sfx
+  files:
+  - sounds/sfx/step_carpet_1.wav
+  - sounds/sfx/step_carpet_2.wav
+  - sounds/sfx/step_carpet_3.wav
+- id: step_tile
+  category: sfx
+  files:
+  - sounds/sfx/step_tile_1.wav
+  - sounds/sfx/step_tile_2.wav
+  - sounds/sfx/step_tile_3.wav
+- id: step_metal
+  category: sfx
+  files:
+  - sounds/sfx/step_metal_1.wav
+  - sounds/sfx/step_metal_2.wav
+  - sounds/sfx/step_metal_3.wav
+- id: rj45_click_in
+  category: sfx
+  files:
+  - sounds/sfx/rj45_click_in.wav
+- id: rj45_click_out
+  category: sfx
+  files:
+  - sounds/sfx/rj45_click_out.wav
+- id: badge_beep_ok
+  category: sfx
+  files:
+  - sounds/sfx/badge_beep_ok.wav
+- id: badge_beep_denied
+  category: sfx
+  files:
+  - sounds/sfx/badge_beep_denied.wav
+- id: door_open
+  category: sfx
+  files:
+  - sounds/sfx/door_open.wav
+- id: door_close
+  category: sfx
+  files:
+  - sounds/sfx/door_close.wav
+- id: door_lock
+  category: sfx
+  files:
+  - sounds/sfx/door_lock.wav
+- id: key_mech
+  category: ui
+  files:
+  - sounds/ui/key_mech_1.wav
+  - sounds/ui/key_mech_2.wav
+  - sounds/ui/key_mech_3.wav
+- id: alarm_security
+  category: sfx
+  files:
+  - sounds/sfx/alarm_security.wav
+- id: siem_alert
+  category: ui
+  files:
+  - sounds/ui/siem_alert.wav
+- id: gadget_badusb
+  category: sfx
+  files:
+  - sounds/sfx/gadget_badusb.wav
+- id: gadget_lan_tap
+  category: sfx
+  files:
+  - sounds/sfx/gadget_lan_tap.wav
+- id: gadget_jammer
+  category: sfx
+  files:
+  - sounds/sfx/gadget_jammer.wav
+- id: gadget_rfid_cloner
+  category: sfx
+  files:
+  - sounds/sfx/gadget_rfid_cloner.wav
+- id: gadget_implant
+  category: sfx
+  files:
+  - sounds/sfx/gadget_implant.wav
