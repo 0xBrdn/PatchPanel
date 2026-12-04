@@ -49,3 +49,17 @@ def test_only_kerberos_sessions_can_request_registered_services() -> None:
     assert tgt is not None
     assert kdc.issue_service_ticket(tgt.token, "HTTP/unknown") is None
     assert not any(event.event_id == EventId.SERVICE_TICKET_ISSUED for event in domain.security_events)
+
+
+def test_tgt_audit_records_the_account_preauthentication_policy() -> None:
+    domain = Domain("lab")
+    domain.add_user("alice", "fixture")
+    domain.add_user("legacy", "fixture", preauth_required=False)
+    kdc = AuthenticationService(domain)
+    assert kdc.authenticate("legacy", "incorrect") is None
+    assert kdc.authenticate("legacy", "fixture", AuthMethod.NTLM) is not None
+    assert kdc.authenticate("alice", "fixture") is not None
+    assert kdc.authenticate("legacy", "fixture") is not None
+
+    events = [event for event in domain.security_events if event.event_id == 4768]
+    assert [(event.account, event.preauth_required) for event in events] == [("alice", True), ("legacy", False)]
