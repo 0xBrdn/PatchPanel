@@ -11,8 +11,9 @@ from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.bgp import Bgp, BgpPath
 from patchpanel.packets.bgp import BgpUpdate
 from patchpanel.network.nat import Nat
+from patchpanel.network.management import ManagementAgent
 from patchpanel.network.acl import AclAction, IPv4Acl
-from patchpanel.packets.frame import EthernetFrame, L3Payload
+from patchpanel.packets.frame import EthernetFrame, L3Payload, UdpDatagram
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class Router:
     def __init__(self, device: PhysicalDevice) -> None:
         self.device = device
         self.nat = Nat()
+        self.management = ManagementAgent(device)
         self.bgp: Bgp | None = None
         self._addresses: dict[str, IPv4Interface] = {}
         self._subinterfaces: dict[str, Subinterface] = {}
@@ -201,6 +203,10 @@ class Router:
 
     def forward(self, packet: L3Payload, ingress_id: str | None = None) -> tuple[Route, L3Payload] | None:
         vrf = self.interface_vrf(ingress_id) if ingress_id is not None else None
+        multicast = packet.destination_ip.is_multicast or int(packet.destination_ip) == 0xFFFFFFFF
+        if ingress_id is not None:
+            parent = self._subinterfaces.get(ingress_id)
+            self.management.count(parent.parent_id if parent else ingress_id, inbound=True, multicast=multicast)
         if ingress_id is not None and not self._permits(ingress_id, "in", packet):
             return None
         ingress_role = self.nat.interfaces.get(ingress_id) if ingress_id is not None else None
@@ -209,10 +215,14 @@ class Router:
             packet = self.nat.inbound(packet)
             if packet is None:
                 return None
-        if packet.ttl <= 1 or any(
+        if any(
             packet.destination_ip == address.ip and self._port_vrfs.get(port) == vrf
             for port, address in self._addresses.items()
         ):
+            if isinstance(packet.payload, UdpDatagram):
+                self.management.receive(packet.source_ip, packet.payload)
+            return None
+        if packet.ttl <= 1:
             return None
         route = self.lookup(packet.destination_ip, vrf=vrf)
         if route is None:
@@ -229,6 +239,8 @@ class Router:
                 return None
         if not self._permits(route.port_id, "out", packet):
             return None
+        parent = self._subinterfaces.get(route.port_id)
+        self.management.count(parent.parent_id if parent else route.port_id, inbound=False, multicast=multicast)
         return route, replace(packet, ttl=packet.ttl - 1)
 
     def _physical_port(self, port_id: str) -> NetworkInterface:

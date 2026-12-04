@@ -80,6 +80,7 @@ class Switch:
         self.startup_config: str | None = None
         self.device = device
         self.routing = Router(device)
+        self.management = self.routing.management
         self.span = LocalSpan(device.id, device.interfaces)
         self.dhcp_snooping = DhcpSnooping()
         self.dai = DynamicArpInspection(self.dhcp_snooping)
@@ -406,8 +407,10 @@ class Switch:
             known = {address for (_, address), entry in self._table.items() if entry.port_id == port_id}
             known.update(address for (_, address), owner in self._sticky.items() if owner == port_id)
             if owner not in (None, port_id) or (mac not in known and len(known) >= security.max_mac):
+                self.management.log(4, f"Port security violation on {port_id}")
                 self._violations[port_id] = self.violation_count(port_id) + 1
                 if security.violation_mode is ViolationMode.SHUTDOWN:
+                    self.management.link_state(port_id, False, now)
                     self._err_disabled.add(port_id)
                     self._forget_port(port_id)
                 return False
@@ -424,9 +427,12 @@ class Switch:
         ingress = self._port(ingress_id)
         if self.span.is_destination(ingress_id) or not ingress.link_up or not ingress.admin_up or self.is_err_disabled(ingress_id):
             return {}
+        multicast = bool(int(frame.destination_mac[:2], 16) & 1)
+        self.management.count(ingress_id, inbound=True, multicast=multicast)
         self.span.observe(ingress_id, SpanDirection.RX, frame)
         outgoing = self._forward_frames(frame, ingress, now)
         for port, transmitted in outgoing.items():
+            self.management.count(port, inbound=False, multicast=bool(int(transmitted.destination_mac[:2], 16) & 1))
             self.span.observe(port, SpanDirection.TX, transmitted)
         return outgoing
 
@@ -474,12 +480,15 @@ class Switch:
         vlan_id = self._session_vlans.get(ingress_id, vlan_id)
         violation = self.dai.inspect(frame, ingress_id, vlan_id, now)
         if violation is not None:
+            self.management.log(4, f"ARP inspection drop on {ingress_id}: {violation}")
             if violation is DaiDrop.RATE:
+                self.management.link_state(ingress_id, False, now)
                 self._err_disabled.add(ingress_id)
                 self._forget_port(ingress_id)
             return {}
         dhcp = self.dhcp_snooping.message(frame, vlan_id)
         if dhcp is not None and not self.dhcp_snooping.allows(dhcp, ingress_id, frame.source_mac, now):
+            self.management.log(4, f"DHCP snooping drop on {ingress_id}")
             return {}
         if not self._learn_source(frame, ingress_id, now, vlan_id):
             return {}
