@@ -48,3 +48,25 @@ def test_blue_lockdown_does_not_end_the_mission() -> None:
     world.cabling.events.publish(AlertRaised("lee", "noise", "lab", (0, 0), 0))
     assert monitor.detection.tier == DetectionTier.LOCKDOWN
     assert monitor.advance(0) == Outcome.RUNNING
+
+
+def test_tool_profile_feeds_the_mission_meter() -> None:
+    from patchpanel.cli.linux.parser import LinuxShell
+    from patchpanel.cli.linux.state import ShellState
+    from patchpanel.core.detection.tool_noise import ToolObserved
+
+    world = World([])
+    events = world.cabling.events
+    observed: list[ToolObserved] = []
+    events.subscribe(ToolObserved, observed.append)
+    monitor = MissionMonitor([DirectoryEvent("login", "lab", EventId.LOGON, "operator")],
+                             MissionState(world, domains={"lab": Domain("lab")}), duration_ms=1000,
+                             role="Red", detection_limit=2)
+    shell = LinuxShell(ShellState("operator", "desk", events=events))
+    shell.execute("pwd")
+    assert monitor.noise == 0
+    shell.execute("smbclient.py //files/reports -c ls")
+    event, = observed
+    assert (event.host, event.tool) == ("desk", "smbclient.py")
+    assert monitor.detection.noise == 2
+    assert monitor.advance(0) == Outcome.DETECTED
