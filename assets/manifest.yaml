@@ -176,6 +176,18 @@ assets:
   type: sprite
   license: own-made
   source: tools/gen_sprites.py
+- path: decor/it.yaml
+  type: decor
+  license: own-made
+  source: PatchPanel
+- path: sprites/decor/it_default.png
+  type: sprite
+  license: own-made
+  source: tools/gen_sprites.py
+- path: sprites/decor/it_color_blind_safe.png
+  type: sprite
+  license: own-made
+  source: tools/gen_sprites.py
 sounds:
 - id: step_carpet
   category: sfx
@@ -647,3 +659,39 @@ sprites:
 - id: office_whiteboard_color_blind_safe
   sheet: sprites/decor/office_color_blind_safe.png
   rect: [288, 0, 64, 32]
+- id: it_server_rack
+  sheet: sprites/decor/it_default.png
+  rect: [0, 0, 32, 32]
+- id: it_patch_panel
+  sheet: sprites/decor/it_default.png
+  rect: [32, 0, 64, 32]
+- id: it_ups
+  sheet: sprites/decor/it_default.png
+  rect: [96, 0, 32, 32]
+- id: it_electrical_cabinet
+  sheet: sprites/decor/it_default.png
+  rect: [128, 0, 32, 32]
+- id: it_crac_unit
+  sheet: sprites/decor/it_default.png
+  rect: [160, 0, 64, 32]
+- id: it_cable_tray
+  sheet: sprites/decor/it_default.png
+  rect: [224, 0, 64, 32]
+- id: it_server_rack_color_blind_safe
+  sheet: sprites/decor/it_color_blind_safe.png
+  rect: [0, 0, 32, 32]
+- id: it_patch_panel_color_blind_safe
+  sheet: sprites/decor/it_color_blind_safe.png
+  rect: [32, 0, 64, 32]
+- id: it_ups_color_blind_safe
+  sheet: sprites/decor/it_color_blind_safe.png
+  rect: [96, 0, 32, 32]
+- id: it_electrical_cabinet_color_blind_safe
+  sheet: sprites/decor/it_color_blind_safe.png
+  rect: [128, 0, 32, 32]
+- id: it_crac_unit_color_blind_safe
+  sheet: sprites/decor/it_color_blind_safe.png
+  rect: [160, 0, 64, 32]
+- id: it_cable_tray_color_blind_safe
+  sheet: sprites/decor/it_color_blind_safe.png
+  rect: [224, 0, 64, 32]

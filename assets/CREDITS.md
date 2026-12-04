@@ -17,3 +17,7 @@ PatchPanel authored the office, corridor and server-room tiles, their palettes a
 ## Office decor
 
 The [office pixel drawings](../tools/office_pixels.py) are original PatchPanel artwork under the [PatchPanel Player License](../LICENSE). Both sprite sheets use the environment palettes.
+
+## IT decor
+
+The [IT equipment drawings](../tools/it_pixels.py) are original PatchPanel artwork under the [PatchPanel Player License](../LICENSE). The rack and patch panel include visible patch cords in both palettes.

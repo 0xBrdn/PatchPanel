@@ -1,0 +1,34 @@
+schema_version: 2
+decor:
+- decor_id: server_rack
+  sprite: it_server_rack
+  footprint: [1, 1]
+  collision: true
+  interactive: true
+  noise: 0.4
+  sound: server_fans
+- decor_id: patch_panel
+  sprite: it_patch_panel
+  footprint: [2, 1]
+  collision: true
+  interactive: true
+- decor_id: ups
+  sprite: it_ups
+  footprint: [1, 1]
+  collision: true
+  interactive: true
+- decor_id: electrical_cabinet
+  sprite: it_electrical_cabinet
+  footprint: [1, 1]
+  collision: true
+  interactive: true
+- decor_id: crac_unit
+  sprite: it_crac_unit
+  footprint: [2, 1]
+  collision: true
+  noise: 0.6
+  sound: hvac
+- decor_id: cable_tray
+  sprite: it_cable_tray
+  footprint: [2, 1]
+  collision: false
