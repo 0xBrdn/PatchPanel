@@ -57,7 +57,7 @@ class Login:
         user, separator, host = destination.rpartition("@")
         if not separator:
             user = client.user
-        for server in (client, *client.visible_peers):
+        for server in (client, *client.reachable_peers()):
             for target, _ in server.interfaces.values():
                 if host not in (server.hostname, str(target.address)) or target.address is None:
                     continue

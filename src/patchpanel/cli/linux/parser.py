@@ -219,6 +219,7 @@ class LinuxShell:
         handler = self.commands.get(name)
         if handler is None:
             return CommandResult(stderr=f"{name}: command not found\n", exit_code=127)
+        state.edr.report("process_started", name)
         result = handler(state, Command(name, tuple(args)), stdin)
         if state.events is not None and (profile := tool_profiles().get(name)) is not None:
             state.events.publish(ToolObserved(state.hostname, name, profile))
@@ -227,7 +228,8 @@ class LinuxShell:
     def _login_step(self, answer: str | None = None) -> CommandResult:
         login = self.login
         assert login is not None
-        if login.server.ssh_host_key != login.host_key or not login.server.services["sshd.service"].active:
+        if (login.server.edr.isolated or self.state.edr.isolated or login.server.ssh_host_key != login.host_key
+                or not login.server.services["sshd.service"].active):
             self.login = None
             return CommandResult(stderr="ssh: connection closed\n", exit_code=255)
         if login.confirm:
@@ -257,6 +259,12 @@ class LinuxShell:
         return CommandResult()
 
     def execute(self, line: str) -> CommandResult:
+        if self.parents and (self.state.edr.isolated or any(parent.edr.isolated for parent, _ in self.parents)):
+            self.state, self.history = self.parents[0]
+            self.parents.clear()
+            self.login = self.cron_edit = None
+            self.last_exit_code = 255
+            return CommandResult(stderr="ssh: connection closed\n", exit_code=255)
         if self.cron_edit is not None:
             state, lines = self.cron_edit
             if line == ":clear":
@@ -273,6 +281,7 @@ class LinuxShell:
 
                 try:
                     state.cron.install(state.user, "".join(entry + "\n" for entry in lines), run)
+                    state.edr.report("crontab_updated", state.user)
                 except ValueError as error:
                     self.last_exit_code = 1
                     return CommandResult(stderr=f"crontab: {error}\n", exit_code=1)

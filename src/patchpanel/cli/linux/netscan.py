@@ -42,7 +42,7 @@ def netscan(state: ShellState, command: Command, stdin: str) -> CommandResult:
     hosts = {}
     online = any(nic.interface.admin_up and nic.interface.link_up and nic.address is not None
                  for nic, _ in state.interfaces.values())
-    for peer in (state, *state.visible_peers) if online else ():
+    for peer in (state, *state.reachable_peers()) if online else ():
         for nic, _ in peer.interfaces.values():
             if nic.interface.admin_up and nic.interface.link_up and nic.address is not None and nic.address in target:
                 hosts[nic.address] = peer

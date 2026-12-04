@@ -7,6 +7,7 @@ from secrets import token_hex
 from ipaddress import IPv4Address, IPv4Network
 from typing import Literal
 
+from patchpanel.siem.edr import EndpointAgent
 from patchpanel.cli.linux.cron import Cron
 from patchpanel.core.clock import SimClock
 from patchpanel.cli.linux.web import WebEndpoint
@@ -79,6 +80,7 @@ class ShellState:
         self.sudo_allowed = sudo_allowed
         self.user = user
         self.hostname = hostname
+        self.edr = EndpointAgent(self)
         self.iptables = IpTables()
         self.ufw = Ufw(self.iptables)
         self.ip_forward = False
@@ -149,8 +151,12 @@ class ShellState:
             raise ValueError("Directory ticket does not belong to the current account")
         self._directory_sessions[key] = ticket
 
+    def reachable_peers(self) -> Iterator[ShellState]:
+        if not self.edr.isolated:
+            yield from (peer for peer in self.visible_peers if not peer.edr.isolated)
+
     def web_endpoint(self, host: str, port: int) -> WebEndpoint:
-        for peer in (self, *self.visible_peers):
+        for peer in (self, *self.reachable_peers()):
             endpoint = peer.web_endpoints.get((host.lower(), port))
             if endpoint is not None and endpoint.available():
                 return endpoint
@@ -169,6 +175,8 @@ class ShellState:
             raise ValueError("IPv4 prefix length must be between 0 and 32")
         self.wpa_profiles.pop(host.interface.id, None)
         self.wpa_connected.discard(host.interface.id)
+        if self.edr.isolated:
+            host.interface.admin_up = False
         self.interfaces[host.interface.id] = (host, prefix_length)
         host.iptables = self.iptables
         host.transit = lambda frame: self._forward(host, frame)
@@ -181,6 +189,8 @@ class ShellState:
             self._links.pop(host.interface.id, None)
         else:
             def captured_exchange(frame: EthernetFrame) -> EthernetFrame | None:
+                if self.edr.isolated:
+                    return None
                 capture.record(port, frame)
                 reply = exchange(frame)
                 if reply is not None:
