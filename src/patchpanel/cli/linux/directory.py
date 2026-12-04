@@ -30,6 +30,7 @@ def directory_command(state: ShellState, command: Command, stdin: str) -> Comman
         folder = next((folder for name, folder in peer.smb_shares.items() if name.casefold() == share), None)
         if folder is None:
             return CommandResult(stderr="Unknown share\n", exit_code=1)
+        domain.record_share_access(user.name, peer.hostname, share)
         return CommandResult("".join(f"{name}\n" for name in sorted(folder.entries)))
 
     if command.name == "ldapsearch":

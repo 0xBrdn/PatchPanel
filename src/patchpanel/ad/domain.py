@@ -60,6 +60,7 @@ class Group:
     ou: OrganizationalUnit | None
     members: set[str] = field(default_factory=set)
     privileged: bool = False
+    local: bool = False
 
 
 class TicketEncryption(StrEnum):
@@ -97,9 +98,25 @@ class Domain:
         return tuple(self._security_events)
 
     def record_logon(self, account: str, method: str, *, failure: str | None = None) -> None:
+        if method == "NTLM" or (method == "Kerberos" and failure == "Incorrect password"):
+            event_id = EventId.CREDENTIALS_VALIDATED if method == "NTLM" else EventId.KERBEROS_PREAUTH_FAILED
+            self._security_events.append(SecurityEvent(
+                event_id=event_id, domain=self.name, account=account, method=method, reason=failure,
+            ))
         self._security_events.append(SecurityEvent(
             event_id=EventId.LOGON if failure is None else EventId.FAILED_LOGON,
             domain=self.name, account=account, method=method, reason=failure,
+        ))
+
+        if failure is None and account.casefold() in self.users:
+            if any(self.groups[name].privileged for name in self.groups_for(account)):
+                self._security_events.append(SecurityEvent(
+                    event_id=EventId.SPECIAL_PRIVILEGES_ASSIGNED, domain=self.name, account=account, method=method,
+                ))
+
+    def record_share_access(self, account: str, server: str, share: str) -> None:
+        self._security_events.append(SecurityEvent(
+            event_id=EventId.NETWORK_SHARE_ACCESSED, domain=self.name, account=account, share=f"//{server}/{share}",
         ))
 
     def record_tgt(self, user: User) -> None:
@@ -145,6 +162,7 @@ class Domain:
         self.password_policy.validate(password)
         user = User(name, ou, PasswordHash.from_password(password), preauth_required=preauth_required)
         self.users[key] = user
+        self._security_events.append(SecurityEvent(event_id=EventId.USER_ACCOUNT_CREATED, domain=self.name, account=name))
         return user
 
     def set_password(self, account: str, password: str) -> None:
@@ -211,9 +229,9 @@ class Domain:
         groups = self.workstation_policy(workstation_ou).local_admin_groups
         return groups is None or not groups.isdisjoint(self.groups_for(user.name))
 
-    def add_group(self, name: str, ou: OrganizationalUnit | None = None, *, privileged: bool = False) -> Group:
+    def add_group(self, name: str, ou: OrganizationalUnit | None = None, *, privileged: bool = False, local: bool = False) -> Group:
         key = self._account_key(name, ou)
-        group = Group(name, ou, privileged=privileged)
+        group = Group(name, ou, privileged=privileged, local=local)
         self.groups[key] = group
         return group
 
@@ -227,10 +245,11 @@ class Domain:
         if any(existing.casefold() == key for existing in target.members):
             return
         target.members.add(key)
-        if target.privileged:
+        if target.privileged or target.local:
             account = self.users.get(key) or self.groups[key]
             self._security_events.append(SecurityEvent(
-                event_id=EventId.PRIVILEGED_GROUP_MEMBER_ADDED, domain=self.name, account=account.name, group=target.name,
+                event_id=EventId.LOCAL_GROUP_MEMBER_ADDED if target.local else EventId.PRIVILEGED_GROUP_MEMBER_ADDED,
+                domain=self.name, account=account.name, group=target.name,
             ))
 
     def groups_for(self, account: str) -> frozenset[str]:

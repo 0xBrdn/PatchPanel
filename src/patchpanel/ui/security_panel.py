@@ -62,8 +62,8 @@ class SecurityPanel:
                 rows.append(f"{event.timestamp:%Y-%m-%d %H:%M:%S %Z}   {event.event_id.value}   "
                             f"{event.event_id.name.replace('_', ' ').title()}")
                 rows.append("    " + "   ".join(filter(None, (event.domain, event.account, event.method,
-                                                               event.reason, event.group, event.spn,
-                                                               event.ticket_encryption,
+                                                               event.reason, event.group, event.spn, event.share,
+                                                               event.ticket_encryption, " ".join(event.detection_tags),
                                                                "Preauthentication optional" if event.preauth_required is False else None))))
             return rows
 
