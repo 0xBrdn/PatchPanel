@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv4Network
 
-from patchpanel.cli.ios import bgp, management, nat, routing
+from patchpanel.cli.ios import bgp, management, nat, routing, vty
 from patchpanel.cli.ios.diagnostics import Ipv4Diagnostics
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import complete_line, match_command, tokenize
@@ -20,6 +20,7 @@ from patchpanel.cli.ios.show import (
     show_mac_address_table,
     show_vlan_brief,
 )
+from patchpanel.packets.remote_access import RemoteProtocol, RemoteAccessMessage
 from patchpanel.network.bgp import Bgp
 from patchpanel.network.lacp import ChannelMode
 from patchpanel.network.span import SpanDirection
@@ -44,6 +45,7 @@ _TRANSITIONS: dict[IosMode, dict[str, IosMode | None]] = {
     IosMode.CONFIG_IF: _SUBMODE_EXITS,
     IosMode.CONFIG_VLAN: _SUBMODE_EXITS,
     IosMode.CONFIG_ROUTER: _SUBMODE_EXITS,
+    IosMode.CONFIG_LINE: _SUBMODE_EXITS,
     IosMode.CONFIG_VRF: _SUBMODE_EXITS,
 }
 
@@ -62,8 +64,25 @@ class IosSession:
     configuring_bgp: bool = field(default=False, init=False)
     selected_vlan: int | None = field(default=None, init=False)
 
+    selected_lines: range = field(default=range(0), init=False)
+    remote_line: int | None = field(default=None, init=False)
+    awaiting_secret: bool = field(default=False, init=False)
+
+    @classmethod
+    def remote_login(
+        cls, switch: Switch, protocol: RemoteProtocol, username: str, password: str
+    ) -> tuple["IosSession | None", tuple[RemoteAccessMessage, ...]]:
+        number, messages = switch.management.vty.login(protocol, username, password)
+        if number is None:
+            return None, messages
+        session = cls(switch.device.id, switch=switch)
+        session.remote_line = number
+        return session, messages
+
     @property
     def prompt(self) -> str:
+        if self.awaiting_secret:
+            return "Password: "
         return render_prompt(self.hostname, self.mode) if self.mode is not None else ""
 
     def commands(self) -> tuple[str, ...]:
@@ -89,6 +108,7 @@ class IosSession:
                 commands.extend(routing.GLOBAL_COMMANDS)
                 commands.extend(nat.GLOBAL_COMMANDS)
                 commands.extend(management.COMMANDS)
+                commands.extend(vty.GLOBAL_COMMANDS)
                 commands.append("no monitor session <number>")
                 for port in ports:
                     source = f"monitor session <number> source interface {port}"
@@ -116,6 +136,8 @@ class IosSession:
             if self.selected_subinterface is not None:
                 commands.extend(routing.INTERFACE_COMMANDS)
             return tuple(commands)
+        if self.mode is IosMode.CONFIG_LINE:
+            return (*transitions, *vty.LINE_COMMANDS)
         if self.mode is IosMode.CONFIG_ROUTER:
             if self.configuring_bgp:
                 return (*transitions, *bgp.COMMANDS)
@@ -128,6 +150,13 @@ class IosSession:
         if self.mode is None:
             raise RuntimeError("IOS session is closed")
         transitions = _TRANSITIONS[self.mode]
+        if self.awaiting_secret and self.switch:
+            self.awaiting_secret = False
+            secret = self.switch.management.vty.enable_secret
+            if secret is None or not secret.matches(line):
+                return "% Access denied"
+            self.mode = IosMode.PRIV
+            return None
         if self.switch is not None and self.mode in (IosMode.USER, IosMode.PRIV):
             if self.mode is IosMode.PRIV:
                 ports = {port.id.lower(): port for port in self.switch.device.interfaces}
@@ -139,6 +168,9 @@ class IosSession:
                     line = complete_line(line.rstrip(), ["show port-security interface <interface>"], ports)
             tokens = match_command(line, self.commands())
             command = " ".join(tokens)
+            if command == "enable" and self.switch.management.vty.enable_secret is not None:
+                self.awaiting_secret = True
+                return None
             if tokens[:2] == ("show", "port-security"):
                 return show_port_security(self.switch, ports[tokens[3]])
             if tokens[:3] == ("show", "monitor", "session"):
@@ -179,6 +211,12 @@ class IosSession:
                 return "[OK]"
             if command in _SHOW:
                 return _SHOW[command](self.switch)
+        elif self.switch is not None and self.mode is IosMode.CONFIG_LINE:
+            tokens = match_command(line, self.commands())
+            command = tokens[0]
+            if command not in transitions:
+                vty.configure_lines(self.switch.management.vty, self.selected_lines, tokens)
+                return None
         elif self.switch is not None and self.mode is IosMode.CONFIG_ROUTER:
             tokens = match_command(line, self.commands())
             if self.configuring_bgp and tokens[0] not in transitions:
@@ -266,6 +304,13 @@ class IosSession:
             selected_port = self.selected_interface.id if self.selected_interface else self.selected_subinterface
             enabled = tokens[0] != "no"
             positive = tokens if enabled else tokens[1:]
+            if positive[:2] == ("line", "vty"):
+                self.selected_lines = self.switch.management.vty.select(int(positive[2]), int(positive[-1]))
+                self.mode = IosMode.CONFIG_LINE
+                return None
+            if positive[0] in ("username", "enable", "crypto", "aaa") or positive[:2] == ("ip", "ssh"):
+                vty.configure(self.switch.management.vty, positive, not enabled)
+                return None
             if positive[0] in ("logging", "snmp-server"):
                 management.configure(self.switch.management, positive, not enabled)
                 return None
@@ -369,6 +414,9 @@ class IosSession:
         else:
             command = " ".join(match_command(line, transitions))
         self.mode = transitions[command]
+        if self.mode is None and self.remote_line is not None and self.switch:
+            self.switch.management.vty.lines[self.remote_line].occupied = False
+        self.selected_lines = range(0)
         self.selected_interface = None
         self.selected_channel = None
         self.selected_subinterface = None

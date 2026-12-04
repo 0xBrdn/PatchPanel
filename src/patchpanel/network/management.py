@@ -1,6 +1,7 @@
 from collections import Counter, deque
 from ipaddress import IPv4Address
 
+from patchpanel.network.vty import VtyAccess
 from patchpanel.core.world import PhysicalDevice
 from patchpanel.packets.frame import UdpDatagram
 from patchpanel.packets.snmp import SNMP_PORT, SNMP_TRAP_PORT, Oid, SnmpGet, SnmpResponse, SnmpTrap, VarBind
@@ -14,6 +15,7 @@ SNMP_TRAPS = (1, 3, 6, 1, 6, 3, 1, 1, 5)
 class ManagementAgent:
     def __init__(self, device: PhysicalDevice) -> None:
         self.device = device
+        self.vty = VtyAccess()
         self.log_hosts: set[IPv4Address] = set()
         self.log_level = 6
         self.logs: deque[SyslogMessage] = deque(maxlen=256)
