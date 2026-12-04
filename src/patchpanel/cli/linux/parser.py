@@ -125,12 +125,14 @@ class LinuxShell:
             from patchpanel.cli.linux.filesystem import COMMANDS
             from patchpanel.cli.linux.network import ip, macchanger, ss
             from patchpanel.cli.linux.netscan import netscan
+            from patchpanel.cli.linux.curl import curl
+            from patchpanel.cli.linux.openssl import openssl
             from patchpanel.cli.linux.ssh import keygen
             from patchpanel.cli.linux.services import journalctl, systemctl
             from patchpanel.cli.linux.tcpdump import tcpdump
             from patchpanel.cli.linux.wpa import wpa_cli
 
-            commands = {**COMMANDS, "ssh-keygen": keygen, "iptables": iptables, "ufw": ufw, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
+            commands = {**COMMANDS, "curl": curl, "openssl": openssl, "ssh-keygen": keygen, "iptables": iptables, "ufw": ufw, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
                         "dig": dig, "nslookup": nslookup, "systemctl": systemctl, "journalctl": journalctl,
                         "tcpdump": tcpdump, "wpa_cli": wpa_cli, "netscan": netscan, "nmap": netscan,
                         "macchanger": macchanger, "ldapsearch": directory_command,

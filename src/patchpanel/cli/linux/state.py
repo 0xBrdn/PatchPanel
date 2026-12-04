@@ -7,6 +7,8 @@ from secrets import token_hex
 from ipaddress import IPv4Address, IPv4Network
 from typing import Literal
 
+from patchpanel.cli.linux.web import WebEndpoint
+from patchpanel.packets.http_tls import Certificate
 from patchpanel.ad.auth import AuthenticationService, AuthTicket
 from patchpanel.ad.domain import PasswordHash
 from patchpanel.ad.permissions import ResourcePermissions
@@ -77,6 +79,8 @@ class ShellState:
         self.ip_forward = False
         self._links: dict[str, Callable[[EthernetFrame], EthernetFrame | None]] = {}
         self.interfaces: dict[str, tuple[HostNic, int]] = {}
+        self.web_endpoints: dict[tuple[str, int], WebEndpoint] = {}
+        self.trusted_certificates: set[Certificate] = set()
         self.visible_peers: list[ShellState] = []
         self.directory: AuthenticationService | None = None
         self.directory_ticket: AuthTicket | None = None
@@ -107,6 +111,13 @@ class ShellState:
     @property
     def cwd(self) -> str:
         return self._cwd
+
+    def web_endpoint(self, host: str, port: int) -> WebEndpoint:
+        for peer in (self, *self.visible_peers):
+            endpoint = peer.web_endpoints.get((host.lower(), port))
+            if endpoint is not None and endpoint.available():
+                return endpoint
+        raise ValueError("Web endpoint is unavailable")
 
     def active_listeners(self) -> Iterator[ListeningSocket]:
         yield from self.listeners
