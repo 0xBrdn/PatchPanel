@@ -73,6 +73,10 @@ class IosSession:
     remote_line: int | None = field(default=None, init=False)
     awaiting_secret: bool = field(default=False, init=False)
 
+    def __post_init__(self) -> None:
+        if self.switch and self.switch.hostname is not None:
+            self.hostname = self.switch.hostname
+
     @classmethod
     def remote_login(
         cls, switch: Switch, protocol: RemoteProtocol, username: str, password: str
@@ -109,7 +113,7 @@ class IosSession:
             names = (*ports, *self.switch.routing.subinterfaces)
             commands = [*transitions, "interface port-channel <number>", *(f"interface {name}" for name in names)]
             if self.mode is IosMode.CONFIG:
-                commands.extend(("router bgp <asn>", "no router bgp <asn>"))
+                commands.extend(("hostname <name>", "router bgp <asn>", "no router bgp <asn>"))
                 commands.extend(routing.GLOBAL_COMMANDS)
                 commands.extend(nat.GLOBAL_COMMANDS)
                 commands.extend(management.COMMANDS)
@@ -132,7 +136,7 @@ class IosSession:
                 commands.extend(("no channel-group", "no channel-group <number>"))
                 commands.extend((
                     "shutdown", "no shutdown", "switchport mode access", "switchport mode trunk",
-                    "switchport access vlan <id>", "switchport trunk allowed vlan <list>",
+                    "switchport trunk native vlan <id>", "switchport access vlan <id>", "switchport trunk allowed vlan <list>",
                     "authentication port-control auto", "no authentication port-control auto", "mab", "no mab",
                     "ip arp inspection trust", "no ip arp inspection trust",
                     "ip dhcp snooping trust", "no ip dhcp snooping trust",
@@ -140,7 +144,9 @@ class IosSession:
                     *CONFIG_COMMANDS, *routing.INTERFACE_COMMANDS,
                 ))
             if self.selected_subinterface is not None:
-                commands.extend(routing.INTERFACE_COMMANDS)
+                commands.append("encapsulation dot1q <vlan>")
+                if self.selected_subinterface in self.switch.routing.subinterfaces:
+                    commands.extend(routing.INTERFACE_COMMANDS)
             return tuple(commands)
         if self.mode is IosMode.CONFIG_ISAKMP:
             return (*transitions, *vpn.POLICY_COMMANDS)
@@ -159,6 +165,10 @@ class IosSession:
     def execute(self, line: str) -> str | None:
         if self.mode is None:
             raise RuntimeError("IOS session is closed")
+        if self.switch and self.mode not in (IosMode.USER, IosMode.PRIV) and line.strip() == "!":
+            if self.mode != IosMode.CONFIG:
+                self.execute("exit")
+            return None
         transitions = _TRANSITIONS[self.mode]
         if self.awaiting_secret and self.switch:
             self.awaiting_secret = False
@@ -287,8 +297,22 @@ class IosSession:
                     line = " ".join(words[:3])
             if len(words) == 2 and "interface".startswith(words[0].lower()):
                 line = complete_line(line.rstrip(), ["interface <interface>"], names)
-            tokens = match_command(line, self.commands())
+            commands = self.commands()
+            if len(words) == 2 and "interface".startswith(words[0].lower()):
+                parent, dot, number = words[1].lower().rpartition(".")
+                if dot and parent in ports and number.isascii() and number.isdecimal():
+                    name = f"{ports[parent].id}.{int(number)}"
+                    logical[name.lower()] = name
+                    commands += (f"interface {name}",)
+            tokens = match_command(line, commands)
             router = self.switch.routing
+            if tokens[0] == "hostname":
+                self.hostname = tokens[1]
+                self.switch.hostname = self.hostname
+                return None
+            if tokens[0] == "encapsulation" and self.selected_subinterface is not None:
+                router.set_encapsulation(self.selected_subinterface, _vlan_id(tokens[2]))
+                return None
             if tokens[:2] == ("monitor", "session"):
                 number, port = int(tokens[2]), ports[tokens[5]].id
                 if tokens[3] == "source":
@@ -459,6 +483,8 @@ class IosSession:
                 port_id = self.selected_interface.id
                 if tokens[1] == "mode":
                     self.switch.set_trunk_mode(port_id, tokens[-1] == "trunk")
+                elif tokens[1:3] == ("trunk", "native"):
+                    self.switch.set_native_vlan(port_id, _vlan_id(tokens[-1]))
                 elif tokens[1] == "trunk":
                     self.switch.set_trunk_allowed(port_id, _vlan_list(tokens[-1]))
                 else:

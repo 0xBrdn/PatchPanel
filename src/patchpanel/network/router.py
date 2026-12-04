@@ -289,6 +289,18 @@ class Router:
         self._subinterfaces[name] = config
         return name
 
+    def set_encapsulation(self, name: str, vlan_id: int) -> None:
+        parent, number = name.rsplit(".", 1)
+        if name not in self._subinterfaces:
+            self.add_subinterface(parent, int(number), vlan_id)
+            return
+        if not 1 <= vlan_id <= 4094:
+            raise ValueError("Invalid subinterface VLAN")
+        config = Subinterface(parent, vlan_id)
+        if any(other != name and existing == config for other, existing in self._subinterfaces.items()):
+            raise ValueError(f"VLAN {vlan_id} already assigned on {parent}")
+        self._subinterfaces[name] = config
+
     def decapsulate(self, parent_id: str, frame: EthernetFrame) -> tuple[str, EthernetFrame] | None:
         port = self._physical_port(parent_id)
         if not port.admin_up or not port.link_up:

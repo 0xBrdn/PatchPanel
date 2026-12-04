@@ -77,6 +77,7 @@ class Switch:
             raise ValueError("MAC aging time must be finite and positive")
         if radius is not None and not radius[1]:
             raise ValueError("RADIUS requires a shared secret")
+        self.hostname: str | None = None
         self.startup_config: str | None = None
         self.device = device
         self.routing = Router(device)
@@ -309,6 +310,12 @@ class Switch:
             raise ValueError(f"Unknown VLAN: {vlan_id}")
         config = self._port_vlans.get(port_id, _DEFAULT_ACCESS)
         self._set_port_vlans(port_id, replace(config, trunk=False, access_vlan=vlan_id))
+
+    def set_native_vlan(self, port_id: str, vlan_id: int) -> None:
+        config = self.port_vlans(port_id)
+        if vlan_id not in self._vlans:
+            raise ValueError(f"Unknown VLAN: {vlan_id}")
+        self._set_port_vlans(port_id, replace(config, native_vlan=vlan_id))
 
     def set_trunk_mode(self, port_id: str, enabled: bool) -> None:
         self._port(port_id)
