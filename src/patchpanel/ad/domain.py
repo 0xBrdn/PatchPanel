@@ -49,6 +49,9 @@ class User:
     failed_logins: int = 0
     locked: bool = False
     preauth_required: bool = True
+    unconstrained_delegation: bool = False
+    delegation_targets: frozenset[str] = frozenset()
+    trusted_delegators: tuple[User, ...] = field(default=(), repr=False, compare=False)
 
 
 @dataclass
@@ -170,6 +173,18 @@ class Domain:
         if self.users.get(principal.account.name.casefold()) is not principal.account:
             return None
         return principal
+
+    def permits_delegation(self, source_spn: str, target_spn: str) -> bool:
+        source = self.service_principal(source_spn)
+        target = self.service_principal(target_spn)
+        if source is None or target is None:
+            return False
+        account = source.account
+        return (
+            account.unconstrained_delegation
+            or any(spn.casefold() == target.name.casefold() for spn in account.delegation_targets)
+            or any(trusted is account for trusted in target.account.trusted_delegators)
+        )
 
     def set_workstation_policy(self, ou: OrganizationalUnit | None, policy: WorkstationPolicy | None) -> None:
         self._check_ou(ou)
