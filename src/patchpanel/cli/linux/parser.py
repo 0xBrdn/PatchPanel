@@ -2,6 +2,10 @@ import re
 from collections.abc import Callable, Mapping
 from copy import copy
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from patchpanel.cli.linux.ssh import Login
 
 from patchpanel.cli.linux.state import ShellState
 
@@ -121,15 +125,18 @@ class LinuxShell:
             from patchpanel.cli.linux.filesystem import COMMANDS
             from patchpanel.cli.linux.network import ip, macchanger, ss
             from patchpanel.cli.linux.netscan import netscan
+            from patchpanel.cli.linux.ssh import keygen
             from patchpanel.cli.linux.services import journalctl, systemctl
             from patchpanel.cli.linux.tcpdump import tcpdump
             from patchpanel.cli.linux.wpa import wpa_cli
 
-            commands = {**COMMANDS, "iptables": iptables, "ufw": ufw, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
+            commands = {**COMMANDS, "ssh-keygen": keygen, "iptables": iptables, "ufw": ufw, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
                         "dig": dig, "nslookup": nslookup, "systemctl": systemctl, "journalctl": journalctl,
                         "tcpdump": tcpdump, "wpa_cli": wpa_cli, "netscan": netscan, "nmap": netscan,
                         "macchanger": macchanger, "ldapsearch": directory_command,
                         "kerberoast": directory_command, "lateral-login": directory_command}
+        self.parents: list[tuple[ShellState, list[str]]] = []
+        self.login: Login | None = None
         self.state = state
         self.commands = dict(commands)
         self.last_exit_code = 0
@@ -199,14 +206,62 @@ class LinuxShell:
             return CommandResult(stderr=f"{name}: command not found\n", exit_code=127)
         return handler(state, Command(name, tuple(args)), stdin)
 
+    def _login_step(self, answer: str | None = None) -> CommandResult:
+        login = self.login
+        assert login is not None
+        if login.server.ssh_host_key != login.host_key or not login.server.services["sshd.service"].active:
+            self.login = None
+            return CommandResult(stderr="ssh: connection closed\n", exit_code=255)
+        if login.confirm:
+            if answer is None:
+                return CommandResult(f"Trust {login.host} host key {login.host_key} (yes/no)?\n")
+            if answer != "yes":
+                self.login = None
+                return CommandResult(stderr="ssh: host key verification failed\n", exit_code=255)
+            login.known_hosts.content += f"{login.host} {login.host_key}\n"
+            login.confirm = False
+            answer = None
+        if not login.authenticated(answer):
+            if answer is None:
+                return CommandResult("Password:\n")
+            self.login = None
+            return CommandResult(stderr="ssh: permission denied\n", exit_code=255)
+        self.parents.append((self.state, self.history))
+        self.state, self.history = login.session(), []
+        self.login = None
+        return CommandResult()
+
     def execute(self, line: str) -> CommandResult:
+        if self.login is not None:
+            result = self._login_step(line)
+            self.last_exit_code = result.exit_code
+            return result
         if line.strip():
             self.history.append(line)
+        if self.parents and line.strip() == "exit":
+            self.state, self.history = self.parents.pop()
+            self.last_exit_code = 0
+            return CommandResult()
         try:
             groups = _parse(line)
         except ValueError as error:
             self.last_exit_code = 2
             return CommandResult(stderr=f"Syntax error: {error}\n", exit_code=2)
+        if len(groups) == 1 and len(groups[0][1]) == 1:
+            stage = groups[0][1][0]
+            args = [_word(raw, self.state.env, self.last_exit_code) for raw in stage.words]
+            if args[:1] == ["ssh"] and not stage.redirects:
+                from patchpanel.cli.linux.ssh import Login
+
+                try:
+                    if len(args) != 2 or args[1].startswith("-"):
+                        raise ValueError("Expected ssh [user@]host")
+                    self.login = Login.connect(self.state, args[1])
+                    result = self._login_step()
+                except (ValueError, OSError, KeyError) as error:
+                    result = CommandResult(stderr=f"ssh: {error}\n", exit_code=255)
+                self.last_exit_code = result.exit_code
+                return result
         output, errors = [], []
         for condition, stages in groups:
             if condition == "&&" and self.last_exit_code:
