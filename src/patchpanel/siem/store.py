@@ -55,6 +55,13 @@ def _predicate(node: ast.expr) -> Callable[[Record], bool]:
     raise ValueError("Expected field comparisons joined by and, or, or not")
 
 
+def compile_query(expression: str) -> Callable[[Record], bool]:
+    try:
+        return _predicate(ast.parse(expression.strip(), mode="eval").body)
+    except SyntaxError as error:
+        raise ValueError("Invalid event query") from error
+
+
 class EventStore:
     def __init__(self) -> None:
         self._records: list[Record] = []
@@ -64,11 +71,7 @@ class EventStore:
 
     def query(self, expression: str = "", *, start: float | None = None, end: float | None = None) -> list[Record]:
         """Match records in [start, end), ordered by time and then arrival."""
-        expression = expression.strip()
-        try:
-            matches = _predicate(ast.parse(expression, mode="eval").body) if expression else None
-        except SyntaxError as error:
-            raise ValueError("Invalid event query") from error
+        matches = compile_query(expression) if expression.strip() else None
         key = attrgetter("timestamp")
         first = 0 if start is None else bisect_left(self._records, start, key=key)
         last = len(self._records) if end is None else bisect_left(self._records, end, key=key)
