@@ -16,7 +16,7 @@ ui = ["pygame"]
 test = ["pytest"]
 
 [tool.setuptools.package-data]
-"patchpanel.siem" = ["baseline.yaml"]
+"patchpanel.siem" = ["baseline.yaml", "ransomware_exercise.yaml"]
 "patchpanel.core.detection" = ["tool_noise.yaml"]
 
 [tool.setuptools.dynamic]

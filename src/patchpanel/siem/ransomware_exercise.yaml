@@ -1,0 +1,18 @@
+schema_version: 2
+observations:
+  - tick: 1
+    host: files-east
+    kind: share_impact_reported
+    subject: "Reports share: 2 files reported encrypted"
+  - tick: 4
+    host: files-east
+    kind: share_impact_reported
+    subject: "Reports share: 8 files reported encrypted"
+  - tick: 7
+    host: files-west
+    kind: additional_host_reported
+    subject: "Second file server reported affected"
+  - tick: 8
+    host: files-west
+    kind: share_impact_reported
+    subject: "Planning share: 3 files reported encrypted"
