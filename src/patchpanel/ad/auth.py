@@ -123,6 +123,8 @@ class AuthenticationService:
         self._tickets = {token: entry for token, entry in self._tickets.items() if entry[0].expires_at > now}
         ticket = AuthTicket(self.domain.name, user.name, method, now + self.ticket_lifetime, token_urlsafe(32))
         self._tickets[ticket.token] = ticket, user
+        if method == AuthMethod.KERBEROS:
+            self.domain.record_tgt(user)
         return ticket
 
     def authenticate_radius(self, username: str, challenge: bytes, response: bytes) -> User | None:
