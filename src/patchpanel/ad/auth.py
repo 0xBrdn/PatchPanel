@@ -5,7 +5,7 @@ from math import isfinite
 from secrets import token_urlsafe
 from time import monotonic
 
-from patchpanel.ad.domain import Domain, PasswordHash, User
+from patchpanel.ad.domain import Domain, PasswordHash, TicketEncryption, User
 
 
 class AuthMethod(StrEnum):
@@ -19,6 +19,16 @@ class AuthTicket:
     domain: str
     username: str
     method: AuthMethod
+    expires_at: float
+    token: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class ServiceTicket:
+    domain: str
+    username: str
+    spn: str
+    encryption: TicketEncryption
     expires_at: float
     token: str = field(repr=False)
 
@@ -37,6 +47,39 @@ class AuthenticationService:
         self.ticket_lifetime = ticket_lifetime
         self._clock = clock
         self._tickets: dict[str, tuple[AuthTicket, User]] = {}
+        self._service_tickets: dict[str, tuple[ServiceTicket, str]] = {}
+
+    def issue_service_ticket(self, tgt_token: str, spn: str, *, lifetime: float | None = None) -> ServiceTicket | None:
+        duration = self.ticket_lifetime if lifetime is None else lifetime
+        if not isfinite(duration) or duration <= 0:
+            raise ValueError("Service ticket lifetime must be finite and positive")
+        user = self.validate(tgt_token)
+        if user is None:
+            return None
+        tgt, _ = self._tickets[tgt_token]
+        principal = self.domain.service_principal(spn)
+        if tgt.method != AuthMethod.KERBEROS or principal is None:
+            return None
+        now = self._clock()
+        self._service_tickets = {token: entry for token, entry in self._service_tickets.items()
+                                 if entry[0].expires_at > now}
+        ticket = ServiceTicket(tgt.domain, user.name, principal.name, principal.encryption,
+                               min(now + duration, tgt.expires_at), token_urlsafe(32))
+        self._service_tickets[ticket.token] = ticket, tgt_token
+        return ticket
+
+    def validate_service_ticket(self, token: str, spn: str) -> User | None:
+        entry = self._service_tickets.get(token)
+        if entry is None:
+            return None
+        ticket, tgt_token = entry
+        if ticket.spn.casefold() != spn.casefold():
+            return None
+        user = self.validate(tgt_token)
+        if user is None or ticket.expires_at <= self._clock() or self.domain.service_principal(spn) is None:
+            del self._service_tickets[token]
+            return None
+        return user
 
     def authenticate(
         self, username: str, password: str, method: AuthMethod = AuthMethod.KERBEROS
