@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pygame
 
+from patchpanel.audio.music import AdaptiveMusic
+from patchpanel.core.detection.level import DetectionTier
 from patchpanel.audio.ambience import Ambience
 from patchpanel.audio.backends import create_backend
 from patchpanel.audio.manifest import SoundBank
@@ -49,10 +51,13 @@ def run(
 
         def play(layout: RoomMap, status: MissionStatus | None, active_monitor: MissionMonitor | None) -> bool | None:
             ambience = Ambience(bank, layout.ambience_zones())
+            tier = active_monitor.detection.tier if active_monitor else DetectionTier.NORMAL
+            music = AdaptiveMusic(bank, layout.world.cabling.events, tier=tier)
             try:
                 with mapping.listen(layout.world.cabling.events, bank):
-                    return _play(screen, font, update, layout, status, active_monitor, menu_enabled, ambience)
+                    return _play(screen, font, update, layout, status, active_monitor, menu_enabled, ambience, music)
             finally:
+                music.close()
                 ambience.close()
 
         if not menu_enabled:
@@ -70,7 +75,7 @@ def run(
         pygame.display.quit()
 
 
-def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambience: Ambience) -> bool | None:
+def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambience: Ambience, music: AdaptiveMusic) -> bool | None:
     if mission is None:
         mission = MissionStatus(role=monitor.role if monitor else "Blue")
     if monitor is not None and mission.role != monitor.role:
@@ -91,6 +96,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
 
     while monitor is None or monitor.outcome == Outcome.RUNNING:
         elapsed_ms = clock.tick(TICKS_PER_SECOND)
+        music.update(elapsed_ms)
         if isinstance(inspector, SecurityPanel) and mission.role != "Blue":
             inspector = None
         for event in pygame.event.get():

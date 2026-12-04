@@ -26,6 +26,10 @@ class Mixer:
                 self.backend.set_bus_volume(category, level)
             self._levels[category] = level
 
+    def bus_volume(self, category: Category) -> float:
+        self.refresh()
+        return self._levels[category]
+
     def set_alarm_active(self, active: bool) -> None:
         self._alarm_active = active
         self.refresh()
