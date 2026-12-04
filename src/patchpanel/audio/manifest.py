@@ -1,10 +1,12 @@
 from math import isfinite
 from pathlib import Path
-from typing import Literal, Self
+from typing import Self
 
 import msgspec
 
 from patchpanel.audio.backends.base import AudioBackend
+from patchpanel.audio.mixer import Category, Mixer
+from patchpanel.core.settings import Settings
 from patchpanel.core.assets import NonBlank, load_asset_catalog
 from patchpanel.core.loader import SchemaError
 from patchpanel.core.rng import RandomStreams
@@ -12,7 +14,7 @@ from patchpanel.core.rng import RandomStreams
 
 class Sound(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     id: NonBlank
-    category: Literal["sfx", "ambient", "music", "ui"]
+    category: Category
     files: tuple[NonBlank, ...]
     gain: float = 1.0
 
@@ -24,8 +26,10 @@ class Sound(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
 
 
 class SoundBank:
-    def __init__(self, backend: AudioBackend, root: Path, sounds: dict[str, Sound], *, seed: int) -> None:
+    def __init__(self, backend: AudioBackend, root: Path, sounds: dict[str, Sound], *, seed: int,
+                 settings: Settings | None = None) -> None:
         self.backend = backend
+        self.mixer = Mixer(backend, settings or Settings())
         self.root = root
         self.sounds = sounds
         self._random = RandomStreams(seed)
@@ -33,7 +37,8 @@ class SoundBank:
         self._loaded: set[Path] = set()
 
     @classmethod
-    def from_manifest(cls, path: Path, backend: AudioBackend, *, seed: int = 0) -> Self:
+    def from_manifest(cls, path: Path, backend: AudioBackend, *, seed: int = 0,
+                      settings: Settings | None = None) -> Self:
         data, assets = load_asset_catalog(path)
         try:
             entries = msgspec.convert(data.get("sounds", []), tuple[Sound, ...])
@@ -47,7 +52,7 @@ class SoundBank:
                 if name not in assets:
                     raise SchemaError(f"{path}: unregistered sound file {name!r}")
             sounds[sound.id] = sound
-        return cls(backend, path.parent.resolve(), sounds, seed=seed)
+        return cls(backend, path.parent.resolve(), sounds, seed=seed, settings=settings)
 
     def play(self, sound_id: str, *, loops: int = 0) -> Path:
         sound = self.sounds[sound_id]
@@ -59,6 +64,6 @@ class SoundBank:
         if path not in self._loaded:
             self.backend.load(path)
             self._loaded.add(path)
-        self.backend.play(path, volume=sound.gain, loops=loops)
+        self.mixer.play(path, sound.category, sound.gain, loops)
         self._previous[sound_id] = name
         return path
