@@ -98,6 +98,12 @@ class Domain:
             domain=self.name, account=account, method=method, reason=failure,
         ))
 
+    def record_service_ticket(self, account: str, principal: ServicePrincipal) -> None:
+        self._security_events.append(SecurityEvent(
+            event_id=EventId.SERVICE_TICKET_ISSUED, domain=self.name, account=account,
+            method="Kerberos", spn=principal.name, ticket_encryption=principal.encryption.value,
+        ))
+
     @property
     def organizational_units(self) -> tuple[OrganizationalUnit, ...]:
         return tuple(self._ous.values())
