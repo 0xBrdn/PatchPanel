@@ -10,7 +10,7 @@ from patchpanel.audio.ambience import Ambience
 from patchpanel.audio.backends import create_backend
 from patchpanel.audio.manifest import SoundBank
 from patchpanel.audio.mapping import SoundMapping
-from patchpanel.core.settings import Settings
+from patchpanel.core.settings import PlayerLook, Settings
 from patchpanel.core.actor import Actor
 from patchpanel.core.mission_monitor import MissionMonitor, Outcome
 from patchpanel.core.mission_score import score_mission
@@ -49,7 +49,8 @@ def run(
         screen = pygame.display.set_mode(WINDOW_SIZE)
         pygame.display.set_caption("PatchPanel")
         manifest = Path(__file__).resolve().parents[3] / "assets" / "manifest.yaml"
-        bank = (SoundBank.from_manifest(manifest, audio, settings=Settings.load()) if manifest.is_file()
+        settings = Settings.load()
+        bank = (SoundBank.from_manifest(manifest, audio, settings=settings) if manifest.is_file()
                 else SoundBank(audio, manifest.parent, {}, seed=0))
         mapping = SoundMapping.load(Path(__file__).resolve().parents[1] / "audio" / "event_sounds.yaml")
 
@@ -60,7 +61,7 @@ def run(
             try:
                 with mapping.listen(layout.world.cabling.events, bank):
                     return _play(screen, font, update, layout, status, active_monitor, menu_enabled, ambience, music,
-                                 LightingPass(layout) if lighting_enabled else None)
+                                 LightingPass(layout) if lighting_enabled else None, settings.player_look)
             finally:
                 music.close()
                 ambience.close()
@@ -81,12 +82,12 @@ def run(
 
 
 def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambience: Ambience, music: AdaptiveMusic,
-          lighting: LightingPass | None) -> bool | None:
+          lighting: LightingPass | None, look: PlayerLook) -> bool | None:
     if mission is None:
         mission = MissionStatus(role=monitor.role if monitor else "Blue")
     if monitor is not None and mission.role != monitor.role:
         raise ValueError("HUD and mission monitor roles must match")
-    player = Player.spawn(room_map)
+    player = Player.spawn(room_map, look=look)
     room_names = {room.id: room.name for room in room_map.world.rooms}
     room_id = None
     modal = None

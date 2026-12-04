@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import atan2, ceil, degrees, floor
 
 import pygame
 
+from patchpanel.core.settings import PlayerLook
 from patchpanel.ui.room_map import TILE, RoomMap
 from patchpanel.ui.theme import ACCENT, BACKGROUND, TEXT
 
@@ -16,13 +17,15 @@ HALF_SIZE = 8
 class Player:
     position: pygame.Vector2
     facing_degrees: float = 0.0
+    look: PlayerLook = field(default_factory=PlayerLook)
 
     @classmethod
-    def spawn(cls, room_map: RoomMap) -> Player | None:
+    def spawn(cls, room_map: RoomMap, *, look: PlayerLook | None = None) -> Player | None:
         for room in room_map.world.rooms:
             interior = room_map.rooms[room.id].inflate(-2, -2)
             if interior.width > 0 and interior.height > 0:
-                return cls((pygame.Vector2(interior.center) + (0.5, 0.5)) * TILE)
+                position = (pygame.Vector2(interior.center) + (0.5, 0.5)) * TILE
+                return cls(position, look=look if look is not None else PlayerLook())
         return None
 
     def move(self, direction: pygame.Vector2, dt: float, room_map: RoomMap) -> None:
