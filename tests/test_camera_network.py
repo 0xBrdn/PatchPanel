@@ -2,6 +2,8 @@ from ipaddress import IPv4Address
 
 import pytest
 
+from patchpanel.cli.linux.parser import LinuxShell
+from patchpanel.cli.linux.state import ShellState
 from patchpanel.core.cabling import Cabling, EthernetCable, PortRef
 from patchpanel.core.floors import FloorPosition
 from patchpanel.core.security.camera import Camera
@@ -32,7 +34,12 @@ def test_camera_web_service_uses_live_wiring_vlan_and_service_state() -> None:
     switch.add_vlan(20, "Cameras")
     switch.set_access_vlan("Gi1", 20)
     assert endpoint.web_admin_available(wiring, switch)
+    shell = LinuxShell(ShellState("operator", "desk"))
+    endpoint.register_admin_page(shell.state, wiring, switch, username="operator", password="test")
+    assert shell.execute("curl -k https://cam/admin").stdout == "Authentication required\n"
+    assert shell.execute("curl -k -u operator:test https://192.0.2.10/admin").stdout == "Camera administration: cam\n"
     endpoint.web_admin.active = False
+    assert shell.execute("curl -k -u operator:test https://cam/admin").exit_code
     assert not endpoint.web_admin_available(wiring, switch)
     endpoint.web_admin.active = True
     wiring.unplug(cable, poe)
