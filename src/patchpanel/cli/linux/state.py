@@ -105,6 +105,9 @@ class ShellState:
             "home": Directory({user: Directory()} if user != "root" else {}),
             "root": Directory(mode=0o700),
             "tmp": Directory(mode=0o1777),
+            "usr": Directory({"share": Directory({"wordlists": Directory({
+                "sample.txt": File("alder\nbirch\ncedar\n"),
+            })})}),
             "var": Directory({"log": Directory()}),
         })
         home = "/root" if user == "root" else f"/home/{user}"
