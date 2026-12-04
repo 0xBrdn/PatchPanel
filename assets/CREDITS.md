@@ -29,3 +29,7 @@ The [facility pixel drawings](../tools/facility_pixels.py) are original PatchPan
 ## Base characters
 
 PatchPanel authored the [movement and action sprites](../tools/character_pixels.py) under the [MIT license](../LICENSE). Each sheet uses 32 × 32 frames. Rows face south, west, east and north. Columns play from left to right.
+
+## NPC uniforms
+
+The [character sprite generator](../tools/character_pixels.py) draws five original PatchPanel uniforms under the [MIT license](../LICENSE). Each role sheet follows the base movement and action frames, with a collared shirt, reflective technician vest, guard uniform and cap, visitor badge or cleaner overalls.

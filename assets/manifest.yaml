@@ -240,6 +240,26 @@ assets:
   type: sprite
   license: MIT
   source: tools/character_pixels.py
+- path: sprites/characters/npc/employee.png
+  type: sprite
+  license: MIT
+  source: tools/character_pixels.py
+- path: sprites/characters/npc/it_technician.png
+  type: sprite
+  license: MIT
+  source: tools/character_pixels.py
+- path: sprites/characters/npc/security_guard.png
+  type: sprite
+  license: MIT
+  source: tools/character_pixels.py
+- path: sprites/characters/npc/visitor.png
+  type: sprite
+  license: MIT
+  source: tools/character_pixels.py
+- path: sprites/characters/npc/cleaner.png
+  type: sprite
+  license: MIT
+  source: tools/character_pixels.py
 sounds:
 - id: step_carpet
   category: sfx
@@ -1239,3 +1259,2283 @@ sprites:
 - id: body_carrying_north_3
   sheet: sprites/characters/carrying.png
   rect: [96, 96, 32, 32]
+- id: employee_idle_south_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [0, 0, 32, 32]
+- id: employee_idle_south_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [32, 0, 32, 32]
+- id: employee_idle_west_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [0, 32, 32, 32]
+- id: employee_idle_west_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [32, 32, 32, 32]
+- id: employee_idle_east_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [0, 64, 32, 32]
+- id: employee_idle_east_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [32, 64, 32, 32]
+- id: employee_idle_north_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [0, 96, 32, 32]
+- id: employee_idle_north_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [32, 96, 32, 32]
+- id: employee_walk_south_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [64, 0, 32, 32]
+- id: employee_walk_south_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [96, 0, 32, 32]
+- id: employee_walk_south_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [128, 0, 32, 32]
+- id: employee_walk_south_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [160, 0, 32, 32]
+- id: employee_walk_west_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [64, 32, 32, 32]
+- id: employee_walk_west_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [96, 32, 32, 32]
+- id: employee_walk_west_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [128, 32, 32, 32]
+- id: employee_walk_west_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [160, 32, 32, 32]
+- id: employee_walk_east_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [64, 64, 32, 32]
+- id: employee_walk_east_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [96, 64, 32, 32]
+- id: employee_walk_east_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [128, 64, 32, 32]
+- id: employee_walk_east_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [160, 64, 32, 32]
+- id: employee_walk_north_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [64, 96, 32, 32]
+- id: employee_walk_north_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [96, 96, 32, 32]
+- id: employee_walk_north_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [128, 96, 32, 32]
+- id: employee_walk_north_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [160, 96, 32, 32]
+- id: employee_sneak_south_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [192, 0, 32, 32]
+- id: employee_sneak_south_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [224, 0, 32, 32]
+- id: employee_sneak_south_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [256, 0, 32, 32]
+- id: employee_sneak_south_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [288, 0, 32, 32]
+- id: employee_sneak_west_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [192, 32, 32, 32]
+- id: employee_sneak_west_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [224, 32, 32, 32]
+- id: employee_sneak_west_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [256, 32, 32, 32]
+- id: employee_sneak_west_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [288, 32, 32, 32]
+- id: employee_sneak_east_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [192, 64, 32, 32]
+- id: employee_sneak_east_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [224, 64, 32, 32]
+- id: employee_sneak_east_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [256, 64, 32, 32]
+- id: employee_sneak_east_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [288, 64, 32, 32]
+- id: employee_sneak_north_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [192, 96, 32, 32]
+- id: employee_sneak_north_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [224, 96, 32, 32]
+- id: employee_sneak_north_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [256, 96, 32, 32]
+- id: employee_sneak_north_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [288, 96, 32, 32]
+- id: employee_run_south_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [320, 0, 32, 32]
+- id: employee_run_south_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [352, 0, 32, 32]
+- id: employee_run_south_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [384, 0, 32, 32]
+- id: employee_run_south_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [416, 0, 32, 32]
+- id: employee_run_west_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [320, 32, 32, 32]
+- id: employee_run_west_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [352, 32, 32, 32]
+- id: employee_run_west_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [384, 32, 32, 32]
+- id: employee_run_west_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [416, 32, 32, 32]
+- id: employee_run_east_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [320, 64, 32, 32]
+- id: employee_run_east_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [352, 64, 32, 32]
+- id: employee_run_east_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [384, 64, 32, 32]
+- id: employee_run_east_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [416, 64, 32, 32]
+- id: employee_run_north_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [320, 96, 32, 32]
+- id: employee_run_north_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [352, 96, 32, 32]
+- id: employee_run_north_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [384, 96, 32, 32]
+- id: employee_run_north_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [416, 96, 32, 32]
+- id: employee_typing_south_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [448, 0, 32, 32]
+- id: employee_typing_south_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [480, 0, 32, 32]
+- id: employee_typing_south_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [512, 0, 32, 32]
+- id: employee_typing_south_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [544, 0, 32, 32]
+- id: employee_typing_west_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [448, 32, 32, 32]
+- id: employee_typing_west_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [480, 32, 32, 32]
+- id: employee_typing_west_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [512, 32, 32, 32]
+- id: employee_typing_west_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [544, 32, 32, 32]
+- id: employee_typing_east_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [448, 64, 32, 32]
+- id: employee_typing_east_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [480, 64, 32, 32]
+- id: employee_typing_east_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [512, 64, 32, 32]
+- id: employee_typing_east_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [544, 64, 32, 32]
+- id: employee_typing_north_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [448, 96, 32, 32]
+- id: employee_typing_north_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [480, 96, 32, 32]
+- id: employee_typing_north_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [512, 96, 32, 32]
+- id: employee_typing_north_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [544, 96, 32, 32]
+- id: employee_cable_plugging_south_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [576, 0, 32, 32]
+- id: employee_cable_plugging_south_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [608, 0, 32, 32]
+- id: employee_cable_plugging_south_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [640, 0, 32, 32]
+- id: employee_cable_plugging_south_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [672, 0, 32, 32]
+- id: employee_cable_plugging_west_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [576, 32, 32, 32]
+- id: employee_cable_plugging_west_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [608, 32, 32, 32]
+- id: employee_cable_plugging_west_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [640, 32, 32, 32]
+- id: employee_cable_plugging_west_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [672, 32, 32, 32]
+- id: employee_cable_plugging_east_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [576, 64, 32, 32]
+- id: employee_cable_plugging_east_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [608, 64, 32, 32]
+- id: employee_cable_plugging_east_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [640, 64, 32, 32]
+- id: employee_cable_plugging_east_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [672, 64, 32, 32]
+- id: employee_cable_plugging_north_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [576, 96, 32, 32]
+- id: employee_cable_plugging_north_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [608, 96, 32, 32]
+- id: employee_cable_plugging_north_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [640, 96, 32, 32]
+- id: employee_cable_plugging_north_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [672, 96, 32, 32]
+- id: employee_badge_swipe_south_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [704, 0, 32, 32]
+- id: employee_badge_swipe_south_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [736, 0, 32, 32]
+- id: employee_badge_swipe_south_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [768, 0, 32, 32]
+- id: employee_badge_swipe_south_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [800, 0, 32, 32]
+- id: employee_badge_swipe_west_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [704, 32, 32, 32]
+- id: employee_badge_swipe_west_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [736, 32, 32, 32]
+- id: employee_badge_swipe_west_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [768, 32, 32, 32]
+- id: employee_badge_swipe_west_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [800, 32, 32, 32]
+- id: employee_badge_swipe_east_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [704, 64, 32, 32]
+- id: employee_badge_swipe_east_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [736, 64, 32, 32]
+- id: employee_badge_swipe_east_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [768, 64, 32, 32]
+- id: employee_badge_swipe_east_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [800, 64, 32, 32]
+- id: employee_badge_swipe_north_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [704, 96, 32, 32]
+- id: employee_badge_swipe_north_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [736, 96, 32, 32]
+- id: employee_badge_swipe_north_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [768, 96, 32, 32]
+- id: employee_badge_swipe_north_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [800, 96, 32, 32]
+- id: employee_rack_opening_south_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [832, 0, 32, 32]
+- id: employee_rack_opening_south_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [864, 0, 32, 32]
+- id: employee_rack_opening_south_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [896, 0, 32, 32]
+- id: employee_rack_opening_south_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [928, 0, 32, 32]
+- id: employee_rack_opening_west_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [832, 32, 32, 32]
+- id: employee_rack_opening_west_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [864, 32, 32, 32]
+- id: employee_rack_opening_west_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [896, 32, 32, 32]
+- id: employee_rack_opening_west_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [928, 32, 32, 32]
+- id: employee_rack_opening_east_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [832, 64, 32, 32]
+- id: employee_rack_opening_east_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [864, 64, 32, 32]
+- id: employee_rack_opening_east_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [896, 64, 32, 32]
+- id: employee_rack_opening_east_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [928, 64, 32, 32]
+- id: employee_rack_opening_north_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [832, 96, 32, 32]
+- id: employee_rack_opening_north_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [864, 96, 32, 32]
+- id: employee_rack_opening_north_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [896, 96, 32, 32]
+- id: employee_rack_opening_north_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [928, 96, 32, 32]
+- id: employee_tablet_hacking_south_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [960, 0, 32, 32]
+- id: employee_tablet_hacking_south_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [992, 0, 32, 32]
+- id: employee_tablet_hacking_south_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [1024, 0, 32, 32]
+- id: employee_tablet_hacking_south_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [1056, 0, 32, 32]
+- id: employee_tablet_hacking_west_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [960, 32, 32, 32]
+- id: employee_tablet_hacking_west_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [992, 32, 32, 32]
+- id: employee_tablet_hacking_west_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [1024, 32, 32, 32]
+- id: employee_tablet_hacking_west_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [1056, 32, 32, 32]
+- id: employee_tablet_hacking_east_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [960, 64, 32, 32]
+- id: employee_tablet_hacking_east_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [992, 64, 32, 32]
+- id: employee_tablet_hacking_east_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [1024, 64, 32, 32]
+- id: employee_tablet_hacking_east_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [1056, 64, 32, 32]
+- id: employee_tablet_hacking_north_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [960, 96, 32, 32]
+- id: employee_tablet_hacking_north_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [992, 96, 32, 32]
+- id: employee_tablet_hacking_north_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [1024, 96, 32, 32]
+- id: employee_tablet_hacking_north_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [1056, 96, 32, 32]
+- id: employee_carrying_south_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [1088, 0, 32, 32]
+- id: employee_carrying_south_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [1120, 0, 32, 32]
+- id: employee_carrying_south_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [1152, 0, 32, 32]
+- id: employee_carrying_south_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [1184, 0, 32, 32]
+- id: employee_carrying_west_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [1088, 32, 32, 32]
+- id: employee_carrying_west_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [1120, 32, 32, 32]
+- id: employee_carrying_west_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [1152, 32, 32, 32]
+- id: employee_carrying_west_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [1184, 32, 32, 32]
+- id: employee_carrying_east_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [1088, 64, 32, 32]
+- id: employee_carrying_east_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [1120, 64, 32, 32]
+- id: employee_carrying_east_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [1152, 64, 32, 32]
+- id: employee_carrying_east_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [1184, 64, 32, 32]
+- id: employee_carrying_north_0
+  sheet: sprites/characters/npc/employee.png
+  rect: [1088, 96, 32, 32]
+- id: employee_carrying_north_1
+  sheet: sprites/characters/npc/employee.png
+  rect: [1120, 96, 32, 32]
+- id: employee_carrying_north_2
+  sheet: sprites/characters/npc/employee.png
+  rect: [1152, 96, 32, 32]
+- id: employee_carrying_north_3
+  sheet: sprites/characters/npc/employee.png
+  rect: [1184, 96, 32, 32]
+- id: it_technician_idle_south_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [0, 0, 32, 32]
+- id: it_technician_idle_south_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [32, 0, 32, 32]
+- id: it_technician_idle_west_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [0, 32, 32, 32]
+- id: it_technician_idle_west_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [32, 32, 32, 32]
+- id: it_technician_idle_east_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [0, 64, 32, 32]
+- id: it_technician_idle_east_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [32, 64, 32, 32]
+- id: it_technician_idle_north_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [0, 96, 32, 32]
+- id: it_technician_idle_north_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [32, 96, 32, 32]
+- id: it_technician_walk_south_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [64, 0, 32, 32]
+- id: it_technician_walk_south_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [96, 0, 32, 32]
+- id: it_technician_walk_south_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [128, 0, 32, 32]
+- id: it_technician_walk_south_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [160, 0, 32, 32]
+- id: it_technician_walk_west_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [64, 32, 32, 32]
+- id: it_technician_walk_west_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [96, 32, 32, 32]
+- id: it_technician_walk_west_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [128, 32, 32, 32]
+- id: it_technician_walk_west_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [160, 32, 32, 32]
+- id: it_technician_walk_east_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [64, 64, 32, 32]
+- id: it_technician_walk_east_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [96, 64, 32, 32]
+- id: it_technician_walk_east_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [128, 64, 32, 32]
+- id: it_technician_walk_east_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [160, 64, 32, 32]
+- id: it_technician_walk_north_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [64, 96, 32, 32]
+- id: it_technician_walk_north_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [96, 96, 32, 32]
+- id: it_technician_walk_north_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [128, 96, 32, 32]
+- id: it_technician_walk_north_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [160, 96, 32, 32]
+- id: it_technician_sneak_south_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [192, 0, 32, 32]
+- id: it_technician_sneak_south_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [224, 0, 32, 32]
+- id: it_technician_sneak_south_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [256, 0, 32, 32]
+- id: it_technician_sneak_south_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [288, 0, 32, 32]
+- id: it_technician_sneak_west_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [192, 32, 32, 32]
+- id: it_technician_sneak_west_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [224, 32, 32, 32]
+- id: it_technician_sneak_west_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [256, 32, 32, 32]
+- id: it_technician_sneak_west_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [288, 32, 32, 32]
+- id: it_technician_sneak_east_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [192, 64, 32, 32]
+- id: it_technician_sneak_east_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [224, 64, 32, 32]
+- id: it_technician_sneak_east_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [256, 64, 32, 32]
+- id: it_technician_sneak_east_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [288, 64, 32, 32]
+- id: it_technician_sneak_north_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [192, 96, 32, 32]
+- id: it_technician_sneak_north_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [224, 96, 32, 32]
+- id: it_technician_sneak_north_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [256, 96, 32, 32]
+- id: it_technician_sneak_north_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [288, 96, 32, 32]
+- id: it_technician_run_south_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [320, 0, 32, 32]
+- id: it_technician_run_south_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [352, 0, 32, 32]
+- id: it_technician_run_south_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [384, 0, 32, 32]
+- id: it_technician_run_south_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [416, 0, 32, 32]
+- id: it_technician_run_west_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [320, 32, 32, 32]
+- id: it_technician_run_west_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [352, 32, 32, 32]
+- id: it_technician_run_west_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [384, 32, 32, 32]
+- id: it_technician_run_west_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [416, 32, 32, 32]
+- id: it_technician_run_east_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [320, 64, 32, 32]
+- id: it_technician_run_east_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [352, 64, 32, 32]
+- id: it_technician_run_east_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [384, 64, 32, 32]
+- id: it_technician_run_east_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [416, 64, 32, 32]
+- id: it_technician_run_north_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [320, 96, 32, 32]
+- id: it_technician_run_north_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [352, 96, 32, 32]
+- id: it_technician_run_north_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [384, 96, 32, 32]
+- id: it_technician_run_north_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [416, 96, 32, 32]
+- id: it_technician_typing_south_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [448, 0, 32, 32]
+- id: it_technician_typing_south_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [480, 0, 32, 32]
+- id: it_technician_typing_south_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [512, 0, 32, 32]
+- id: it_technician_typing_south_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [544, 0, 32, 32]
+- id: it_technician_typing_west_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [448, 32, 32, 32]
+- id: it_technician_typing_west_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [480, 32, 32, 32]
+- id: it_technician_typing_west_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [512, 32, 32, 32]
+- id: it_technician_typing_west_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [544, 32, 32, 32]
+- id: it_technician_typing_east_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [448, 64, 32, 32]
+- id: it_technician_typing_east_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [480, 64, 32, 32]
+- id: it_technician_typing_east_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [512, 64, 32, 32]
+- id: it_technician_typing_east_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [544, 64, 32, 32]
+- id: it_technician_typing_north_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [448, 96, 32, 32]
+- id: it_technician_typing_north_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [480, 96, 32, 32]
+- id: it_technician_typing_north_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [512, 96, 32, 32]
+- id: it_technician_typing_north_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [544, 96, 32, 32]
+- id: it_technician_cable_plugging_south_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [576, 0, 32, 32]
+- id: it_technician_cable_plugging_south_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [608, 0, 32, 32]
+- id: it_technician_cable_plugging_south_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [640, 0, 32, 32]
+- id: it_technician_cable_plugging_south_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [672, 0, 32, 32]
+- id: it_technician_cable_plugging_west_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [576, 32, 32, 32]
+- id: it_technician_cable_plugging_west_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [608, 32, 32, 32]
+- id: it_technician_cable_plugging_west_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [640, 32, 32, 32]
+- id: it_technician_cable_plugging_west_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [672, 32, 32, 32]
+- id: it_technician_cable_plugging_east_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [576, 64, 32, 32]
+- id: it_technician_cable_plugging_east_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [608, 64, 32, 32]
+- id: it_technician_cable_plugging_east_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [640, 64, 32, 32]
+- id: it_technician_cable_plugging_east_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [672, 64, 32, 32]
+- id: it_technician_cable_plugging_north_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [576, 96, 32, 32]
+- id: it_technician_cable_plugging_north_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [608, 96, 32, 32]
+- id: it_technician_cable_plugging_north_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [640, 96, 32, 32]
+- id: it_technician_cable_plugging_north_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [672, 96, 32, 32]
+- id: it_technician_badge_swipe_south_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [704, 0, 32, 32]
+- id: it_technician_badge_swipe_south_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [736, 0, 32, 32]
+- id: it_technician_badge_swipe_south_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [768, 0, 32, 32]
+- id: it_technician_badge_swipe_south_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [800, 0, 32, 32]
+- id: it_technician_badge_swipe_west_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [704, 32, 32, 32]
+- id: it_technician_badge_swipe_west_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [736, 32, 32, 32]
+- id: it_technician_badge_swipe_west_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [768, 32, 32, 32]
+- id: it_technician_badge_swipe_west_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [800, 32, 32, 32]
+- id: it_technician_badge_swipe_east_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [704, 64, 32, 32]
+- id: it_technician_badge_swipe_east_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [736, 64, 32, 32]
+- id: it_technician_badge_swipe_east_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [768, 64, 32, 32]
+- id: it_technician_badge_swipe_east_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [800, 64, 32, 32]
+- id: it_technician_badge_swipe_north_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [704, 96, 32, 32]
+- id: it_technician_badge_swipe_north_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [736, 96, 32, 32]
+- id: it_technician_badge_swipe_north_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [768, 96, 32, 32]
+- id: it_technician_badge_swipe_north_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [800, 96, 32, 32]
+- id: it_technician_rack_opening_south_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [832, 0, 32, 32]
+- id: it_technician_rack_opening_south_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [864, 0, 32, 32]
+- id: it_technician_rack_opening_south_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [896, 0, 32, 32]
+- id: it_technician_rack_opening_south_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [928, 0, 32, 32]
+- id: it_technician_rack_opening_west_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [832, 32, 32, 32]
+- id: it_technician_rack_opening_west_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [864, 32, 32, 32]
+- id: it_technician_rack_opening_west_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [896, 32, 32, 32]
+- id: it_technician_rack_opening_west_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [928, 32, 32, 32]
+- id: it_technician_rack_opening_east_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [832, 64, 32, 32]
+- id: it_technician_rack_opening_east_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [864, 64, 32, 32]
+- id: it_technician_rack_opening_east_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [896, 64, 32, 32]
+- id: it_technician_rack_opening_east_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [928, 64, 32, 32]
+- id: it_technician_rack_opening_north_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [832, 96, 32, 32]
+- id: it_technician_rack_opening_north_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [864, 96, 32, 32]
+- id: it_technician_rack_opening_north_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [896, 96, 32, 32]
+- id: it_technician_rack_opening_north_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [928, 96, 32, 32]
+- id: it_technician_tablet_hacking_south_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [960, 0, 32, 32]
+- id: it_technician_tablet_hacking_south_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [992, 0, 32, 32]
+- id: it_technician_tablet_hacking_south_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1024, 0, 32, 32]
+- id: it_technician_tablet_hacking_south_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1056, 0, 32, 32]
+- id: it_technician_tablet_hacking_west_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [960, 32, 32, 32]
+- id: it_technician_tablet_hacking_west_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [992, 32, 32, 32]
+- id: it_technician_tablet_hacking_west_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1024, 32, 32, 32]
+- id: it_technician_tablet_hacking_west_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1056, 32, 32, 32]
+- id: it_technician_tablet_hacking_east_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [960, 64, 32, 32]
+- id: it_technician_tablet_hacking_east_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [992, 64, 32, 32]
+- id: it_technician_tablet_hacking_east_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1024, 64, 32, 32]
+- id: it_technician_tablet_hacking_east_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1056, 64, 32, 32]
+- id: it_technician_tablet_hacking_north_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [960, 96, 32, 32]
+- id: it_technician_tablet_hacking_north_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [992, 96, 32, 32]
+- id: it_technician_tablet_hacking_north_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1024, 96, 32, 32]
+- id: it_technician_tablet_hacking_north_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1056, 96, 32, 32]
+- id: it_technician_carrying_south_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1088, 0, 32, 32]
+- id: it_technician_carrying_south_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1120, 0, 32, 32]
+- id: it_technician_carrying_south_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1152, 0, 32, 32]
+- id: it_technician_carrying_south_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1184, 0, 32, 32]
+- id: it_technician_carrying_west_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1088, 32, 32, 32]
+- id: it_technician_carrying_west_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1120, 32, 32, 32]
+- id: it_technician_carrying_west_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1152, 32, 32, 32]
+- id: it_technician_carrying_west_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1184, 32, 32, 32]
+- id: it_technician_carrying_east_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1088, 64, 32, 32]
+- id: it_technician_carrying_east_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1120, 64, 32, 32]
+- id: it_technician_carrying_east_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1152, 64, 32, 32]
+- id: it_technician_carrying_east_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1184, 64, 32, 32]
+- id: it_technician_carrying_north_0
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1088, 96, 32, 32]
+- id: it_technician_carrying_north_1
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1120, 96, 32, 32]
+- id: it_technician_carrying_north_2
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1152, 96, 32, 32]
+- id: it_technician_carrying_north_3
+  sheet: sprites/characters/npc/it_technician.png
+  rect: [1184, 96, 32, 32]
+- id: security_guard_idle_south_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [0, 0, 32, 32]
+- id: security_guard_idle_south_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [32, 0, 32, 32]
+- id: security_guard_idle_west_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [0, 32, 32, 32]
+- id: security_guard_idle_west_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [32, 32, 32, 32]
+- id: security_guard_idle_east_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [0, 64, 32, 32]
+- id: security_guard_idle_east_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [32, 64, 32, 32]
+- id: security_guard_idle_north_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [0, 96, 32, 32]
+- id: security_guard_idle_north_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [32, 96, 32, 32]
+- id: security_guard_walk_south_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [64, 0, 32, 32]
+- id: security_guard_walk_south_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [96, 0, 32, 32]
+- id: security_guard_walk_south_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [128, 0, 32, 32]
+- id: security_guard_walk_south_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [160, 0, 32, 32]
+- id: security_guard_walk_west_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [64, 32, 32, 32]
+- id: security_guard_walk_west_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [96, 32, 32, 32]
+- id: security_guard_walk_west_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [128, 32, 32, 32]
+- id: security_guard_walk_west_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [160, 32, 32, 32]
+- id: security_guard_walk_east_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [64, 64, 32, 32]
+- id: security_guard_walk_east_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [96, 64, 32, 32]
+- id: security_guard_walk_east_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [128, 64, 32, 32]
+- id: security_guard_walk_east_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [160, 64, 32, 32]
+- id: security_guard_walk_north_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [64, 96, 32, 32]
+- id: security_guard_walk_north_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [96, 96, 32, 32]
+- id: security_guard_walk_north_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [128, 96, 32, 32]
+- id: security_guard_walk_north_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [160, 96, 32, 32]
+- id: security_guard_sneak_south_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [192, 0, 32, 32]
+- id: security_guard_sneak_south_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [224, 0, 32, 32]
+- id: security_guard_sneak_south_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [256, 0, 32, 32]
+- id: security_guard_sneak_south_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [288, 0, 32, 32]
+- id: security_guard_sneak_west_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [192, 32, 32, 32]
+- id: security_guard_sneak_west_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [224, 32, 32, 32]
+- id: security_guard_sneak_west_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [256, 32, 32, 32]
+- id: security_guard_sneak_west_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [288, 32, 32, 32]
+- id: security_guard_sneak_east_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [192, 64, 32, 32]
+- id: security_guard_sneak_east_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [224, 64, 32, 32]
+- id: security_guard_sneak_east_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [256, 64, 32, 32]
+- id: security_guard_sneak_east_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [288, 64, 32, 32]
+- id: security_guard_sneak_north_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [192, 96, 32, 32]
+- id: security_guard_sneak_north_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [224, 96, 32, 32]
+- id: security_guard_sneak_north_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [256, 96, 32, 32]
+- id: security_guard_sneak_north_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [288, 96, 32, 32]
+- id: security_guard_run_south_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [320, 0, 32, 32]
+- id: security_guard_run_south_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [352, 0, 32, 32]
+- id: security_guard_run_south_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [384, 0, 32, 32]
+- id: security_guard_run_south_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [416, 0, 32, 32]
+- id: security_guard_run_west_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [320, 32, 32, 32]
+- id: security_guard_run_west_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [352, 32, 32, 32]
+- id: security_guard_run_west_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [384, 32, 32, 32]
+- id: security_guard_run_west_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [416, 32, 32, 32]
+- id: security_guard_run_east_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [320, 64, 32, 32]
+- id: security_guard_run_east_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [352, 64, 32, 32]
+- id: security_guard_run_east_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [384, 64, 32, 32]
+- id: security_guard_run_east_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [416, 64, 32, 32]
+- id: security_guard_run_north_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [320, 96, 32, 32]
+- id: security_guard_run_north_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [352, 96, 32, 32]
+- id: security_guard_run_north_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [384, 96, 32, 32]
+- id: security_guard_run_north_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [416, 96, 32, 32]
+- id: security_guard_typing_south_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [448, 0, 32, 32]
+- id: security_guard_typing_south_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [480, 0, 32, 32]
+- id: security_guard_typing_south_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [512, 0, 32, 32]
+- id: security_guard_typing_south_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [544, 0, 32, 32]
+- id: security_guard_typing_west_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [448, 32, 32, 32]
+- id: security_guard_typing_west_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [480, 32, 32, 32]
+- id: security_guard_typing_west_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [512, 32, 32, 32]
+- id: security_guard_typing_west_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [544, 32, 32, 32]
+- id: security_guard_typing_east_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [448, 64, 32, 32]
+- id: security_guard_typing_east_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [480, 64, 32, 32]
+- id: security_guard_typing_east_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [512, 64, 32, 32]
+- id: security_guard_typing_east_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [544, 64, 32, 32]
+- id: security_guard_typing_north_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [448, 96, 32, 32]
+- id: security_guard_typing_north_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [480, 96, 32, 32]
+- id: security_guard_typing_north_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [512, 96, 32, 32]
+- id: security_guard_typing_north_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [544, 96, 32, 32]
+- id: security_guard_cable_plugging_south_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [576, 0, 32, 32]
+- id: security_guard_cable_plugging_south_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [608, 0, 32, 32]
+- id: security_guard_cable_plugging_south_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [640, 0, 32, 32]
+- id: security_guard_cable_plugging_south_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [672, 0, 32, 32]
+- id: security_guard_cable_plugging_west_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [576, 32, 32, 32]
+- id: security_guard_cable_plugging_west_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [608, 32, 32, 32]
+- id: security_guard_cable_plugging_west_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [640, 32, 32, 32]
+- id: security_guard_cable_plugging_west_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [672, 32, 32, 32]
+- id: security_guard_cable_plugging_east_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [576, 64, 32, 32]
+- id: security_guard_cable_plugging_east_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [608, 64, 32, 32]
+- id: security_guard_cable_plugging_east_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [640, 64, 32, 32]
+- id: security_guard_cable_plugging_east_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [672, 64, 32, 32]
+- id: security_guard_cable_plugging_north_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [576, 96, 32, 32]
+- id: security_guard_cable_plugging_north_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [608, 96, 32, 32]
+- id: security_guard_cable_plugging_north_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [640, 96, 32, 32]
+- id: security_guard_cable_plugging_north_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [672, 96, 32, 32]
+- id: security_guard_badge_swipe_south_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [704, 0, 32, 32]
+- id: security_guard_badge_swipe_south_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [736, 0, 32, 32]
+- id: security_guard_badge_swipe_south_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [768, 0, 32, 32]
+- id: security_guard_badge_swipe_south_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [800, 0, 32, 32]
+- id: security_guard_badge_swipe_west_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [704, 32, 32, 32]
+- id: security_guard_badge_swipe_west_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [736, 32, 32, 32]
+- id: security_guard_badge_swipe_west_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [768, 32, 32, 32]
+- id: security_guard_badge_swipe_west_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [800, 32, 32, 32]
+- id: security_guard_badge_swipe_east_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [704, 64, 32, 32]
+- id: security_guard_badge_swipe_east_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [736, 64, 32, 32]
+- id: security_guard_badge_swipe_east_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [768, 64, 32, 32]
+- id: security_guard_badge_swipe_east_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [800, 64, 32, 32]
+- id: security_guard_badge_swipe_north_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [704, 96, 32, 32]
+- id: security_guard_badge_swipe_north_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [736, 96, 32, 32]
+- id: security_guard_badge_swipe_north_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [768, 96, 32, 32]
+- id: security_guard_badge_swipe_north_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [800, 96, 32, 32]
+- id: security_guard_rack_opening_south_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [832, 0, 32, 32]
+- id: security_guard_rack_opening_south_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [864, 0, 32, 32]
+- id: security_guard_rack_opening_south_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [896, 0, 32, 32]
+- id: security_guard_rack_opening_south_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [928, 0, 32, 32]
+- id: security_guard_rack_opening_west_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [832, 32, 32, 32]
+- id: security_guard_rack_opening_west_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [864, 32, 32, 32]
+- id: security_guard_rack_opening_west_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [896, 32, 32, 32]
+- id: security_guard_rack_opening_west_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [928, 32, 32, 32]
+- id: security_guard_rack_opening_east_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [832, 64, 32, 32]
+- id: security_guard_rack_opening_east_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [864, 64, 32, 32]
+- id: security_guard_rack_opening_east_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [896, 64, 32, 32]
+- id: security_guard_rack_opening_east_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [928, 64, 32, 32]
+- id: security_guard_rack_opening_north_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [832, 96, 32, 32]
+- id: security_guard_rack_opening_north_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [864, 96, 32, 32]
+- id: security_guard_rack_opening_north_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [896, 96, 32, 32]
+- id: security_guard_rack_opening_north_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [928, 96, 32, 32]
+- id: security_guard_tablet_hacking_south_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [960, 0, 32, 32]
+- id: security_guard_tablet_hacking_south_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [992, 0, 32, 32]
+- id: security_guard_tablet_hacking_south_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1024, 0, 32, 32]
+- id: security_guard_tablet_hacking_south_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1056, 0, 32, 32]
+- id: security_guard_tablet_hacking_west_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [960, 32, 32, 32]
+- id: security_guard_tablet_hacking_west_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [992, 32, 32, 32]
+- id: security_guard_tablet_hacking_west_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1024, 32, 32, 32]
+- id: security_guard_tablet_hacking_west_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1056, 32, 32, 32]
+- id: security_guard_tablet_hacking_east_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [960, 64, 32, 32]
+- id: security_guard_tablet_hacking_east_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [992, 64, 32, 32]
+- id: security_guard_tablet_hacking_east_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1024, 64, 32, 32]
+- id: security_guard_tablet_hacking_east_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1056, 64, 32, 32]
+- id: security_guard_tablet_hacking_north_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [960, 96, 32, 32]
+- id: security_guard_tablet_hacking_north_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [992, 96, 32, 32]
+- id: security_guard_tablet_hacking_north_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1024, 96, 32, 32]
+- id: security_guard_tablet_hacking_north_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1056, 96, 32, 32]
+- id: security_guard_carrying_south_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1088, 0, 32, 32]
+- id: security_guard_carrying_south_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1120, 0, 32, 32]
+- id: security_guard_carrying_south_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1152, 0, 32, 32]
+- id: security_guard_carrying_south_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1184, 0, 32, 32]
+- id: security_guard_carrying_west_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1088, 32, 32, 32]
+- id: security_guard_carrying_west_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1120, 32, 32, 32]
+- id: security_guard_carrying_west_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1152, 32, 32, 32]
+- id: security_guard_carrying_west_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1184, 32, 32, 32]
+- id: security_guard_carrying_east_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1088, 64, 32, 32]
+- id: security_guard_carrying_east_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1120, 64, 32, 32]
+- id: security_guard_carrying_east_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1152, 64, 32, 32]
+- id: security_guard_carrying_east_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1184, 64, 32, 32]
+- id: security_guard_carrying_north_0
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1088, 96, 32, 32]
+- id: security_guard_carrying_north_1
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1120, 96, 32, 32]
+- id: security_guard_carrying_north_2
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1152, 96, 32, 32]
+- id: security_guard_carrying_north_3
+  sheet: sprites/characters/npc/security_guard.png
+  rect: [1184, 96, 32, 32]
+- id: visitor_idle_south_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [0, 0, 32, 32]
+- id: visitor_idle_south_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [32, 0, 32, 32]
+- id: visitor_idle_west_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [0, 32, 32, 32]
+- id: visitor_idle_west_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [32, 32, 32, 32]
+- id: visitor_idle_east_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [0, 64, 32, 32]
+- id: visitor_idle_east_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [32, 64, 32, 32]
+- id: visitor_idle_north_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [0, 96, 32, 32]
+- id: visitor_idle_north_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [32, 96, 32, 32]
+- id: visitor_walk_south_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [64, 0, 32, 32]
+- id: visitor_walk_south_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [96, 0, 32, 32]
+- id: visitor_walk_south_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [128, 0, 32, 32]
+- id: visitor_walk_south_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [160, 0, 32, 32]
+- id: visitor_walk_west_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [64, 32, 32, 32]
+- id: visitor_walk_west_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [96, 32, 32, 32]
+- id: visitor_walk_west_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [128, 32, 32, 32]
+- id: visitor_walk_west_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [160, 32, 32, 32]
+- id: visitor_walk_east_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [64, 64, 32, 32]
+- id: visitor_walk_east_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [96, 64, 32, 32]
+- id: visitor_walk_east_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [128, 64, 32, 32]
+- id: visitor_walk_east_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [160, 64, 32, 32]
+- id: visitor_walk_north_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [64, 96, 32, 32]
+- id: visitor_walk_north_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [96, 96, 32, 32]
+- id: visitor_walk_north_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [128, 96, 32, 32]
+- id: visitor_walk_north_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [160, 96, 32, 32]
+- id: visitor_sneak_south_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [192, 0, 32, 32]
+- id: visitor_sneak_south_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [224, 0, 32, 32]
+- id: visitor_sneak_south_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [256, 0, 32, 32]
+- id: visitor_sneak_south_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [288, 0, 32, 32]
+- id: visitor_sneak_west_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [192, 32, 32, 32]
+- id: visitor_sneak_west_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [224, 32, 32, 32]
+- id: visitor_sneak_west_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [256, 32, 32, 32]
+- id: visitor_sneak_west_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [288, 32, 32, 32]
+- id: visitor_sneak_east_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [192, 64, 32, 32]
+- id: visitor_sneak_east_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [224, 64, 32, 32]
+- id: visitor_sneak_east_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [256, 64, 32, 32]
+- id: visitor_sneak_east_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [288, 64, 32, 32]
+- id: visitor_sneak_north_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [192, 96, 32, 32]
+- id: visitor_sneak_north_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [224, 96, 32, 32]
+- id: visitor_sneak_north_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [256, 96, 32, 32]
+- id: visitor_sneak_north_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [288, 96, 32, 32]
+- id: visitor_run_south_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [320, 0, 32, 32]
+- id: visitor_run_south_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [352, 0, 32, 32]
+- id: visitor_run_south_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [384, 0, 32, 32]
+- id: visitor_run_south_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [416, 0, 32, 32]
+- id: visitor_run_west_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [320, 32, 32, 32]
+- id: visitor_run_west_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [352, 32, 32, 32]
+- id: visitor_run_west_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [384, 32, 32, 32]
+- id: visitor_run_west_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [416, 32, 32, 32]
+- id: visitor_run_east_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [320, 64, 32, 32]
+- id: visitor_run_east_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [352, 64, 32, 32]
+- id: visitor_run_east_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [384, 64, 32, 32]
+- id: visitor_run_east_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [416, 64, 32, 32]
+- id: visitor_run_north_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [320, 96, 32, 32]
+- id: visitor_run_north_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [352, 96, 32, 32]
+- id: visitor_run_north_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [384, 96, 32, 32]
+- id: visitor_run_north_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [416, 96, 32, 32]
+- id: visitor_typing_south_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [448, 0, 32, 32]
+- id: visitor_typing_south_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [480, 0, 32, 32]
+- id: visitor_typing_south_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [512, 0, 32, 32]
+- id: visitor_typing_south_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [544, 0, 32, 32]
+- id: visitor_typing_west_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [448, 32, 32, 32]
+- id: visitor_typing_west_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [480, 32, 32, 32]
+- id: visitor_typing_west_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [512, 32, 32, 32]
+- id: visitor_typing_west_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [544, 32, 32, 32]
+- id: visitor_typing_east_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [448, 64, 32, 32]
+- id: visitor_typing_east_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [480, 64, 32, 32]
+- id: visitor_typing_east_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [512, 64, 32, 32]
+- id: visitor_typing_east_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [544, 64, 32, 32]
+- id: visitor_typing_north_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [448, 96, 32, 32]
+- id: visitor_typing_north_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [480, 96, 32, 32]
+- id: visitor_typing_north_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [512, 96, 32, 32]
+- id: visitor_typing_north_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [544, 96, 32, 32]
+- id: visitor_cable_plugging_south_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [576, 0, 32, 32]
+- id: visitor_cable_plugging_south_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [608, 0, 32, 32]
+- id: visitor_cable_plugging_south_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [640, 0, 32, 32]
+- id: visitor_cable_plugging_south_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [672, 0, 32, 32]
+- id: visitor_cable_plugging_west_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [576, 32, 32, 32]
+- id: visitor_cable_plugging_west_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [608, 32, 32, 32]
+- id: visitor_cable_plugging_west_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [640, 32, 32, 32]
+- id: visitor_cable_plugging_west_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [672, 32, 32, 32]
+- id: visitor_cable_plugging_east_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [576, 64, 32, 32]
+- id: visitor_cable_plugging_east_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [608, 64, 32, 32]
+- id: visitor_cable_plugging_east_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [640, 64, 32, 32]
+- id: visitor_cable_plugging_east_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [672, 64, 32, 32]
+- id: visitor_cable_plugging_north_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [576, 96, 32, 32]
+- id: visitor_cable_plugging_north_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [608, 96, 32, 32]
+- id: visitor_cable_plugging_north_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [640, 96, 32, 32]
+- id: visitor_cable_plugging_north_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [672, 96, 32, 32]
+- id: visitor_badge_swipe_south_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [704, 0, 32, 32]
+- id: visitor_badge_swipe_south_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [736, 0, 32, 32]
+- id: visitor_badge_swipe_south_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [768, 0, 32, 32]
+- id: visitor_badge_swipe_south_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [800, 0, 32, 32]
+- id: visitor_badge_swipe_west_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [704, 32, 32, 32]
+- id: visitor_badge_swipe_west_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [736, 32, 32, 32]
+- id: visitor_badge_swipe_west_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [768, 32, 32, 32]
+- id: visitor_badge_swipe_west_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [800, 32, 32, 32]
+- id: visitor_badge_swipe_east_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [704, 64, 32, 32]
+- id: visitor_badge_swipe_east_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [736, 64, 32, 32]
+- id: visitor_badge_swipe_east_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [768, 64, 32, 32]
+- id: visitor_badge_swipe_east_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [800, 64, 32, 32]
+- id: visitor_badge_swipe_north_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [704, 96, 32, 32]
+- id: visitor_badge_swipe_north_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [736, 96, 32, 32]
+- id: visitor_badge_swipe_north_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [768, 96, 32, 32]
+- id: visitor_badge_swipe_north_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [800, 96, 32, 32]
+- id: visitor_rack_opening_south_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [832, 0, 32, 32]
+- id: visitor_rack_opening_south_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [864, 0, 32, 32]
+- id: visitor_rack_opening_south_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [896, 0, 32, 32]
+- id: visitor_rack_opening_south_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [928, 0, 32, 32]
+- id: visitor_rack_opening_west_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [832, 32, 32, 32]
+- id: visitor_rack_opening_west_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [864, 32, 32, 32]
+- id: visitor_rack_opening_west_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [896, 32, 32, 32]
+- id: visitor_rack_opening_west_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [928, 32, 32, 32]
+- id: visitor_rack_opening_east_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [832, 64, 32, 32]
+- id: visitor_rack_opening_east_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [864, 64, 32, 32]
+- id: visitor_rack_opening_east_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [896, 64, 32, 32]
+- id: visitor_rack_opening_east_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [928, 64, 32, 32]
+- id: visitor_rack_opening_north_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [832, 96, 32, 32]
+- id: visitor_rack_opening_north_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [864, 96, 32, 32]
+- id: visitor_rack_opening_north_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [896, 96, 32, 32]
+- id: visitor_rack_opening_north_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [928, 96, 32, 32]
+- id: visitor_tablet_hacking_south_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [960, 0, 32, 32]
+- id: visitor_tablet_hacking_south_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [992, 0, 32, 32]
+- id: visitor_tablet_hacking_south_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1024, 0, 32, 32]
+- id: visitor_tablet_hacking_south_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1056, 0, 32, 32]
+- id: visitor_tablet_hacking_west_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [960, 32, 32, 32]
+- id: visitor_tablet_hacking_west_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [992, 32, 32, 32]
+- id: visitor_tablet_hacking_west_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1024, 32, 32, 32]
+- id: visitor_tablet_hacking_west_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1056, 32, 32, 32]
+- id: visitor_tablet_hacking_east_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [960, 64, 32, 32]
+- id: visitor_tablet_hacking_east_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [992, 64, 32, 32]
+- id: visitor_tablet_hacking_east_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1024, 64, 32, 32]
+- id: visitor_tablet_hacking_east_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1056, 64, 32, 32]
+- id: visitor_tablet_hacking_north_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [960, 96, 32, 32]
+- id: visitor_tablet_hacking_north_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [992, 96, 32, 32]
+- id: visitor_tablet_hacking_north_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1024, 96, 32, 32]
+- id: visitor_tablet_hacking_north_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1056, 96, 32, 32]
+- id: visitor_carrying_south_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1088, 0, 32, 32]
+- id: visitor_carrying_south_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1120, 0, 32, 32]
+- id: visitor_carrying_south_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1152, 0, 32, 32]
+- id: visitor_carrying_south_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1184, 0, 32, 32]
+- id: visitor_carrying_west_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1088, 32, 32, 32]
+- id: visitor_carrying_west_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1120, 32, 32, 32]
+- id: visitor_carrying_west_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1152, 32, 32, 32]
+- id: visitor_carrying_west_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1184, 32, 32, 32]
+- id: visitor_carrying_east_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1088, 64, 32, 32]
+- id: visitor_carrying_east_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1120, 64, 32, 32]
+- id: visitor_carrying_east_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1152, 64, 32, 32]
+- id: visitor_carrying_east_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1184, 64, 32, 32]
+- id: visitor_carrying_north_0
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1088, 96, 32, 32]
+- id: visitor_carrying_north_1
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1120, 96, 32, 32]
+- id: visitor_carrying_north_2
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1152, 96, 32, 32]
+- id: visitor_carrying_north_3
+  sheet: sprites/characters/npc/visitor.png
+  rect: [1184, 96, 32, 32]
+- id: cleaner_idle_south_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [0, 0, 32, 32]
+- id: cleaner_idle_south_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [32, 0, 32, 32]
+- id: cleaner_idle_west_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [0, 32, 32, 32]
+- id: cleaner_idle_west_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [32, 32, 32, 32]
+- id: cleaner_idle_east_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [0, 64, 32, 32]
+- id: cleaner_idle_east_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [32, 64, 32, 32]
+- id: cleaner_idle_north_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [0, 96, 32, 32]
+- id: cleaner_idle_north_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [32, 96, 32, 32]
+- id: cleaner_walk_south_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [64, 0, 32, 32]
+- id: cleaner_walk_south_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [96, 0, 32, 32]
+- id: cleaner_walk_south_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [128, 0, 32, 32]
+- id: cleaner_walk_south_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [160, 0, 32, 32]
+- id: cleaner_walk_west_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [64, 32, 32, 32]
+- id: cleaner_walk_west_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [96, 32, 32, 32]
+- id: cleaner_walk_west_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [128, 32, 32, 32]
+- id: cleaner_walk_west_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [160, 32, 32, 32]
+- id: cleaner_walk_east_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [64, 64, 32, 32]
+- id: cleaner_walk_east_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [96, 64, 32, 32]
+- id: cleaner_walk_east_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [128, 64, 32, 32]
+- id: cleaner_walk_east_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [160, 64, 32, 32]
+- id: cleaner_walk_north_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [64, 96, 32, 32]
+- id: cleaner_walk_north_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [96, 96, 32, 32]
+- id: cleaner_walk_north_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [128, 96, 32, 32]
+- id: cleaner_walk_north_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [160, 96, 32, 32]
+- id: cleaner_sneak_south_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [192, 0, 32, 32]
+- id: cleaner_sneak_south_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [224, 0, 32, 32]
+- id: cleaner_sneak_south_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [256, 0, 32, 32]
+- id: cleaner_sneak_south_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [288, 0, 32, 32]
+- id: cleaner_sneak_west_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [192, 32, 32, 32]
+- id: cleaner_sneak_west_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [224, 32, 32, 32]
+- id: cleaner_sneak_west_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [256, 32, 32, 32]
+- id: cleaner_sneak_west_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [288, 32, 32, 32]
+- id: cleaner_sneak_east_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [192, 64, 32, 32]
+- id: cleaner_sneak_east_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [224, 64, 32, 32]
+- id: cleaner_sneak_east_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [256, 64, 32, 32]
+- id: cleaner_sneak_east_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [288, 64, 32, 32]
+- id: cleaner_sneak_north_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [192, 96, 32, 32]
+- id: cleaner_sneak_north_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [224, 96, 32, 32]
+- id: cleaner_sneak_north_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [256, 96, 32, 32]
+- id: cleaner_sneak_north_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [288, 96, 32, 32]
+- id: cleaner_run_south_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [320, 0, 32, 32]
+- id: cleaner_run_south_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [352, 0, 32, 32]
+- id: cleaner_run_south_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [384, 0, 32, 32]
+- id: cleaner_run_south_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [416, 0, 32, 32]
+- id: cleaner_run_west_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [320, 32, 32, 32]
+- id: cleaner_run_west_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [352, 32, 32, 32]
+- id: cleaner_run_west_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [384, 32, 32, 32]
+- id: cleaner_run_west_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [416, 32, 32, 32]
+- id: cleaner_run_east_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [320, 64, 32, 32]
+- id: cleaner_run_east_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [352, 64, 32, 32]
+- id: cleaner_run_east_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [384, 64, 32, 32]
+- id: cleaner_run_east_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [416, 64, 32, 32]
+- id: cleaner_run_north_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [320, 96, 32, 32]
+- id: cleaner_run_north_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [352, 96, 32, 32]
+- id: cleaner_run_north_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [384, 96, 32, 32]
+- id: cleaner_run_north_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [416, 96, 32, 32]
+- id: cleaner_typing_south_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [448, 0, 32, 32]
+- id: cleaner_typing_south_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [480, 0, 32, 32]
+- id: cleaner_typing_south_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [512, 0, 32, 32]
+- id: cleaner_typing_south_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [544, 0, 32, 32]
+- id: cleaner_typing_west_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [448, 32, 32, 32]
+- id: cleaner_typing_west_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [480, 32, 32, 32]
+- id: cleaner_typing_west_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [512, 32, 32, 32]
+- id: cleaner_typing_west_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [544, 32, 32, 32]
+- id: cleaner_typing_east_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [448, 64, 32, 32]
+- id: cleaner_typing_east_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [480, 64, 32, 32]
+- id: cleaner_typing_east_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [512, 64, 32, 32]
+- id: cleaner_typing_east_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [544, 64, 32, 32]
+- id: cleaner_typing_north_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [448, 96, 32, 32]
+- id: cleaner_typing_north_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [480, 96, 32, 32]
+- id: cleaner_typing_north_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [512, 96, 32, 32]
+- id: cleaner_typing_north_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [544, 96, 32, 32]
+- id: cleaner_cable_plugging_south_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [576, 0, 32, 32]
+- id: cleaner_cable_plugging_south_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [608, 0, 32, 32]
+- id: cleaner_cable_plugging_south_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [640, 0, 32, 32]
+- id: cleaner_cable_plugging_south_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [672, 0, 32, 32]
+- id: cleaner_cable_plugging_west_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [576, 32, 32, 32]
+- id: cleaner_cable_plugging_west_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [608, 32, 32, 32]
+- id: cleaner_cable_plugging_west_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [640, 32, 32, 32]
+- id: cleaner_cable_plugging_west_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [672, 32, 32, 32]
+- id: cleaner_cable_plugging_east_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [576, 64, 32, 32]
+- id: cleaner_cable_plugging_east_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [608, 64, 32, 32]
+- id: cleaner_cable_plugging_east_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [640, 64, 32, 32]
+- id: cleaner_cable_plugging_east_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [672, 64, 32, 32]
+- id: cleaner_cable_plugging_north_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [576, 96, 32, 32]
+- id: cleaner_cable_plugging_north_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [608, 96, 32, 32]
+- id: cleaner_cable_plugging_north_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [640, 96, 32, 32]
+- id: cleaner_cable_plugging_north_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [672, 96, 32, 32]
+- id: cleaner_badge_swipe_south_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [704, 0, 32, 32]
+- id: cleaner_badge_swipe_south_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [736, 0, 32, 32]
+- id: cleaner_badge_swipe_south_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [768, 0, 32, 32]
+- id: cleaner_badge_swipe_south_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [800, 0, 32, 32]
+- id: cleaner_badge_swipe_west_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [704, 32, 32, 32]
+- id: cleaner_badge_swipe_west_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [736, 32, 32, 32]
+- id: cleaner_badge_swipe_west_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [768, 32, 32, 32]
+- id: cleaner_badge_swipe_west_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [800, 32, 32, 32]
+- id: cleaner_badge_swipe_east_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [704, 64, 32, 32]
+- id: cleaner_badge_swipe_east_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [736, 64, 32, 32]
+- id: cleaner_badge_swipe_east_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [768, 64, 32, 32]
+- id: cleaner_badge_swipe_east_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [800, 64, 32, 32]
+- id: cleaner_badge_swipe_north_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [704, 96, 32, 32]
+- id: cleaner_badge_swipe_north_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [736, 96, 32, 32]
+- id: cleaner_badge_swipe_north_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [768, 96, 32, 32]
+- id: cleaner_badge_swipe_north_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [800, 96, 32, 32]
+- id: cleaner_rack_opening_south_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [832, 0, 32, 32]
+- id: cleaner_rack_opening_south_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [864, 0, 32, 32]
+- id: cleaner_rack_opening_south_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [896, 0, 32, 32]
+- id: cleaner_rack_opening_south_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [928, 0, 32, 32]
+- id: cleaner_rack_opening_west_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [832, 32, 32, 32]
+- id: cleaner_rack_opening_west_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [864, 32, 32, 32]
+- id: cleaner_rack_opening_west_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [896, 32, 32, 32]
+- id: cleaner_rack_opening_west_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [928, 32, 32, 32]
+- id: cleaner_rack_opening_east_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [832, 64, 32, 32]
+- id: cleaner_rack_opening_east_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [864, 64, 32, 32]
+- id: cleaner_rack_opening_east_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [896, 64, 32, 32]
+- id: cleaner_rack_opening_east_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [928, 64, 32, 32]
+- id: cleaner_rack_opening_north_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [832, 96, 32, 32]
+- id: cleaner_rack_opening_north_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [864, 96, 32, 32]
+- id: cleaner_rack_opening_north_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [896, 96, 32, 32]
+- id: cleaner_rack_opening_north_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [928, 96, 32, 32]
+- id: cleaner_tablet_hacking_south_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [960, 0, 32, 32]
+- id: cleaner_tablet_hacking_south_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [992, 0, 32, 32]
+- id: cleaner_tablet_hacking_south_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1024, 0, 32, 32]
+- id: cleaner_tablet_hacking_south_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1056, 0, 32, 32]
+- id: cleaner_tablet_hacking_west_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [960, 32, 32, 32]
+- id: cleaner_tablet_hacking_west_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [992, 32, 32, 32]
+- id: cleaner_tablet_hacking_west_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1024, 32, 32, 32]
+- id: cleaner_tablet_hacking_west_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1056, 32, 32, 32]
+- id: cleaner_tablet_hacking_east_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [960, 64, 32, 32]
+- id: cleaner_tablet_hacking_east_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [992, 64, 32, 32]
+- id: cleaner_tablet_hacking_east_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1024, 64, 32, 32]
+- id: cleaner_tablet_hacking_east_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1056, 64, 32, 32]
+- id: cleaner_tablet_hacking_north_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [960, 96, 32, 32]
+- id: cleaner_tablet_hacking_north_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [992, 96, 32, 32]
+- id: cleaner_tablet_hacking_north_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1024, 96, 32, 32]
+- id: cleaner_tablet_hacking_north_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1056, 96, 32, 32]
+- id: cleaner_carrying_south_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1088, 0, 32, 32]
+- id: cleaner_carrying_south_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1120, 0, 32, 32]
+- id: cleaner_carrying_south_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1152, 0, 32, 32]
+- id: cleaner_carrying_south_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1184, 0, 32, 32]
+- id: cleaner_carrying_west_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1088, 32, 32, 32]
+- id: cleaner_carrying_west_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1120, 32, 32, 32]
+- id: cleaner_carrying_west_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1152, 32, 32, 32]
+- id: cleaner_carrying_west_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1184, 32, 32, 32]
+- id: cleaner_carrying_east_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1088, 64, 32, 32]
+- id: cleaner_carrying_east_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1120, 64, 32, 32]
+- id: cleaner_carrying_east_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1152, 64, 32, 32]
+- id: cleaner_carrying_east_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1184, 64, 32, 32]
+- id: cleaner_carrying_north_0
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1088, 96, 32, 32]
+- id: cleaner_carrying_north_1
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1120, 96, 32, 32]
+- id: cleaner_carrying_north_2
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1152, 96, 32, 32]
+- id: cleaner_carrying_north_3
+  sheet: sprites/characters/npc/cleaner.png
+  rect: [1184, 96, 32, 32]

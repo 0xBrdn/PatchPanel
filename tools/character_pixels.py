@@ -70,7 +70,44 @@ def draw_action(image: pygame.Surface, action: str, phase: int, side: bool, nort
         image.fill(SKIN, (*hand, 1, 2))
 
 
-def frame(action: str, direction: str, phase: int) -> pygame.Surface:
+UNIFORMS = {
+    "employee": "#9cc4dd",
+    "it_technician": "#cfaa39",
+    "security_guard": "#394e75",
+    "visitor": "#a57892",
+    "cleaner": "#568f84",
+}
+
+
+def draw_uniform(image: pygame.Surface, role: str, torso: pygame.Rect, direction: str) -> None:
+    fabric = torso.inflate(-2, -2)
+    image.fill(UNIFORMS[role], fabric)
+    x, y = fabric.midtop
+    front = direction != "north"
+    if role == "employee":
+        if front:
+            image.fill("#723f52", (x, y + 1, 1, fabric.height - 1))
+            image.fill(LIGHT, (x - 1, y, 3, 1))
+    elif role == "it_technician":
+        image.fill("#f3e8b6", (fabric.left, y + 2, fabric.width, 1))
+        if front:
+            image.fill(INK, (x, y, 1, fabric.height))
+    elif role == "security_guard":
+        image.fill(INK, (fabric.left, fabric.bottom - 1, fabric.width, 1))
+        if front:
+            image.fill("#e3b75b", (fabric.right - 2, y + 1, 2, 1))
+    elif role == "visitor" and front:
+        image.fill(INK, (x, y, 1, 2))
+        image.fill("#f7f1dc", (x - 1, y + 2, 3, 2))
+        image.set_at((x - 1, y + 3), "#b65f46")
+    elif role == "cleaner":
+        image.fill("#bdd4c6", (fabric.left, y, 1, 2))
+        image.fill("#bdd4c6", (fabric.right - 1, y, 1, 2))
+        if front:
+            image.fill("#335c59", (x - 1, y + 2, 2, 2))
+
+
+def frame(action: str, direction: str, phase: int, role: str | None = None) -> pygame.Surface:
     image = pygame.Surface((16, 16), pygame.SRCALPHA)
     side = direction in ("east", "west")
     stride = {"idle": 0, "walk": 2, "sneak": 1, "run": 3, "carrying": 2}.get(action, 0)
@@ -94,6 +131,8 @@ def frame(action: str, direction: str, phase: int) -> pygame.Surface:
     pygame.draw.rect(image, INK, torso, border_radius=1)
     image.fill(SHIRT, torso.inflate(-2, -2))
     image.fill(LIGHT, (torso.left + 1, shoulder, 2, 1))
+    if role is not None:
+        draw_uniform(image, role, torso, direction)
     if action in ACTIONS:
         draw_action(image, action, phase, side, direction == "north", shoulder)
     else:
@@ -109,6 +148,11 @@ def frame(action: str, direction: str, phase: int) -> pygame.Surface:
         for x, pixel in enumerate(row, cx - 3):
             if pixel != ".":
                 image.set_at((x, y), HEAD_COLORS[pixel])
+    if role == "security_guard":
+        image.fill("#394e75", (cx - 2, shoulder - 6, 5, 2))
+        image.fill(INK, (cx - 3, shoulder - 4, 8 if side else 7, 1))
+        if direction != "north":
+            image.set_at((cx + int(side), shoulder - 5), "#e3b75b")
     if direction == "west":
         image = pygame.transform.flip(image, True, False)
     return pygame.transform.scale(image, (32, 32))
@@ -116,14 +160,25 @@ def frame(action: str, direction: str, phase: int) -> pygame.Surface:
 
 def generate(root: Path) -> None:
     root.mkdir(parents=True, exist_ok=True)
-    for action in ("idle", "walk", "sneak", "run", *ACTIONS):
+    actions = ("idle", "walk", "sneak", "run", *ACTIONS)
+    skins = {role: pygame.Surface(((2 + 4 * (len(actions) - 1)) * 32, len(DIRECTIONS) * 32), pygame.SRCALPHA) for role in UNIFORMS}
+    offset = 0
+    for action in actions:
         frames = 2 if action == "idle" else 4
         sheet = pygame.Surface((32 * frames, 32 * len(DIRECTIONS)), pygame.SRCALPHA)
         for row, direction in enumerate(DIRECTIONS):
             for column in range(frames):
                 phase = column * 2 if action == "idle" else column
                 sheet.blit(frame(action, direction, phase), (column * 32, row * 32))
+                for role, skin in skins.items():
+                    skin.blit(frame(action, direction, phase, role), ((offset + column) * 32, row * 32))
         pygame.image.save(sheet, root / f"{action}.png")
+        offset += frames
+
+    folder = root / "npc"
+    folder.mkdir(exist_ok=True)
+    for role, skin in skins.items():
+        pygame.image.save(skin, folder / f"{role}.png")
 
 
 if __name__ == "__main__":
