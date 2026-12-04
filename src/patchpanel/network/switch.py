@@ -7,6 +7,7 @@ from types import MappingProxyType
 
 from patchpanel.addresses import normalize_mac
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
+from patchpanel.network.dhcp_snooping import DhcpSnooping
 from patchpanel.network.mab import MabSession
 from patchpanel.network.port_security import PortSecurity, ViolationMode
 from patchpanel.network.radius import RadiusServer
@@ -75,6 +76,7 @@ class Switch:
         self.startup_config: str | None = None
         self.device = device
         self.routing = Router(device)
+        self.dhcp_snooping = DhcpSnooping()
         self.aging_seconds = aging_seconds
         self._table: dict[tuple[int, str], MacEntry] = {}
         self._vlans = {1: "default"}
@@ -329,6 +331,7 @@ class Switch:
             self._port_vlans[port_id] = config
 
     def _forget_port(self, port_id: str) -> None:
+        self.dhcp_snooping.forget_port(port_id)
         self._table = {key: entry for key, entry in self._table.items() if entry.port_id != port_id}
 
     def stp_state(self, port_id: str) -> StpState:
@@ -442,6 +445,9 @@ class Switch:
             if self._dot1x[ingress_id] is Dot1xState.UNAUTHORIZED:
                 return {}
         vlan_id = self._session_vlans.get(ingress_id, vlan_id)
+        dhcp = self.dhcp_snooping.message(frame, vlan_id)
+        if dhcp is not None and not self.dhcp_snooping.allows(dhcp, ingress_id, frame.source_mac, now):
+            return {}
         if not self._learn_source(frame, ingress_id, now, vlan_id):
             return {}
         destination = self._table.get((vlan_id, frame.destination_mac))
@@ -457,6 +463,8 @@ class Switch:
             if egress.carries(vlan_id):
                 tag = None if vlan_id == egress.untagged_vlan else vlan_id
                 outgoing[port.id] = frame if tag == frame.vlan_id else replace(frame, vlan_id=tag)
+        if dhcp is not None:
+            self.dhcp_snooping.forwarded(dhcp, vlan_id, ingress_id, outgoing, now)
         return outgoing
 
     def lookup(self, mac: str, now: float, vlan_id: int | None = None) -> str | None:
