@@ -7,6 +7,7 @@ from types import MappingProxyType
 
 from patchpanel.addresses import normalize_mac
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
+from patchpanel.network.dai import DaiDrop, DynamicArpInspection
 from patchpanel.network.dhcp_snooping import DhcpSnooping
 from patchpanel.network.mab import MabSession
 from patchpanel.network.port_security import PortSecurity, ViolationMode
@@ -77,6 +78,7 @@ class Switch:
         self.device = device
         self.routing = Router(device)
         self.dhcp_snooping = DhcpSnooping()
+        self.dai = DynamicArpInspection(self.dhcp_snooping)
         self.aging_seconds = aging_seconds
         self._table: dict[tuple[int, str], MacEntry] = {}
         self._vlans = {1: "default"}
@@ -445,6 +447,12 @@ class Switch:
             if self._dot1x[ingress_id] is Dot1xState.UNAUTHORIZED:
                 return {}
         vlan_id = self._session_vlans.get(ingress_id, vlan_id)
+        violation = self.dai.inspect(frame, ingress_id, vlan_id, now)
+        if violation is not None:
+            if violation is DaiDrop.RATE:
+                self._err_disabled.add(ingress_id)
+                self._forget_port(ingress_id)
+            return {}
         dhcp = self.dhcp_snooping.message(frame, vlan_id)
         if dhcp is not None and not self.dhcp_snooping.allows(dhcp, ingress_id, frame.source_mac, now):
             return {}
