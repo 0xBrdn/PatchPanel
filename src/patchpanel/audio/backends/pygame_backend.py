@@ -34,6 +34,16 @@ class PygameMixerBackend:
                 self._playing[index] = bus, volume, sound
                 break
 
+    def start_loop(self, path: Path) -> mixer.Channel | None:
+        for index in range(mixer.get_num_channels()):
+            channel = mixer.Channel(index)
+            if not channel.get_busy():
+                self._playing.pop(index, None)
+                channel.play(self._sounds[path], -1)
+                channel.set_volume(0.0, 0.0)
+                return channel
+        return None
+
     def set_bus_volume(self, bus: str, volume: float) -> None:
         self._levels[bus] = volume
         for index, (category, gain, sound) in self._playing.items():

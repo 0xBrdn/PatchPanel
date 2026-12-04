@@ -58,6 +58,12 @@ class SoundBank:
         sound = self.sounds[sound_id]
         if not 0 <= gain <= 1:
             raise ValueError("Playback gain must be between zero and one")
+        path = self.load_variation(sound_id)
+        self.mixer.play(path, sound.category, sound.gain * gain, loops)
+        return path
+
+    def load_variation(self, sound_id: str) -> Path:
+        sound = self.sounds[sound_id]
         choices = sound.files
         if len(choices) > 1:
             choices = tuple(name for name in choices if name != self._previous.get(sound_id))
@@ -66,6 +72,5 @@ class SoundBank:
         if path not in self._loaded:
             self.backend.load(path)
             self._loaded.add(path)
-        self.mixer.play(path, sound.category, sound.gain * gain, loops)
         self._previous[sound_id] = name
         return path
