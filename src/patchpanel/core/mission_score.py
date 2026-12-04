@@ -11,6 +11,11 @@ class MissionScore:
     completed: int
     percent: int
     posture: str
+    alert_fatigue: int = 0
+
+    @property
+    def team_percent(self) -> int:
+        return max(0, self.percent - self.alert_fatigue)
 
 
 def score_mission(monitor: MissionMonitor) -> MissionScore:
@@ -25,4 +30,5 @@ def score_mission(monitor: MissionMonitor) -> MissionScore:
         posture = "Strong"
     elif defended == 0:
         posture = "Weak"
-    return MissionScore(monitor.outcome, monitor.role, objectives, completed, round(100 * completed / total), posture)
+    return MissionScore(monitor.outcome, monitor.role, objectives, completed, round(100 * completed / total),
+                        posture, monitor.alert_fatigue)

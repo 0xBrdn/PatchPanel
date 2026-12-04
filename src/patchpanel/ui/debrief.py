@@ -18,6 +18,8 @@ def show_debrief(screen: pygame.Surface, font: pygame.font.Font, score: MissionS
             (f"Objective score: {score.percent}%    ({score.completed}/{total} met)", TEXT),
             (f"Security posture: {score.posture}", TEXT),
         )
+        if score.role == "Blue":
+            header += ((f"Team score: {score.team_percent}%    False positives: {score.alert_fatigue}", TEXT),)
         for row, (label, color) in enumerate(header):
             screen.blit(font.render(label, True, color), (margin, margin + row * row_height))
 

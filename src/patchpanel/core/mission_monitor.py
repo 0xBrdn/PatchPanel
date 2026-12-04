@@ -9,6 +9,7 @@ from patchpanel.core.detection.tool_noise import ToolObserved
 from patchpanel.core.events import AlertRaised
 from patchpanel.core.mission import MissionObjective, MissionState, evaluate_objectives
 from patchpanel.network.firewall import Firewall
+from patchpanel.siem.triage import IncidentTriage
 
 
 class Outcome(StrEnum):
@@ -34,6 +35,8 @@ class MissionMonitor:
         self.role = role
         self.remaining_ms = duration_ms
         events = state.world.cabling.events
+        self.triage = IncidentTriage(events)
+        self.alert_fatigue = 0
         self.detection = DetectionMeter(detection_limit, events)
         self.outcome = Outcome.RUNNING
         self._seen: dict[Domain | Firewall, int] = {}
@@ -86,4 +89,6 @@ class MissionMonitor:
             self.outcome = Outcome.TIMED_OUT
         elif all(self.results.values()):
             self.outcome = Outcome.WON
+        if self.role == "Blue":
+            self.alert_fatigue = self.triage.false_positives
         return self.outcome
