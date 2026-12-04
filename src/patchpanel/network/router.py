@@ -8,7 +8,7 @@ from types import MappingProxyType
 from typing import Literal
 
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
-from patchpanel.network.bgp import Bgp
+from patchpanel.network.bgp import Bgp, BgpPath
 from patchpanel.packets.bgp import BgpUpdate
 from patchpanel.network.nat import Nat
 from patchpanel.network.acl import AclAction, IPv4Acl
@@ -144,10 +144,17 @@ class Router:
         ports = self._bgp_ports(connected)
         if peer not in ports:
             return ()
+        return self.bgp.updates(peer, self._addresses[ports[peer]].ip, self.bgp_origin_candidates(), ports)
+
+    def bgp_origin_candidates(self) -> set[IPv4Network]:
+        connected = self.connected_routes
         installed = connected.keys() | self.ospf_routes.keys()
         installed.update(prefix for prefix, hop in self.static_routes.items()
                          if any(hop in net and hop != self._addresses[port].ip for net, port in connected.items()))
-        return self.bgp.updates(peer, self._addresses[ports[peer]].ip, installed, ports)
+        return installed
+
+    def bgp_paths(self) -> dict[IPv4Network, BgpPath]:
+        return self.bgp.best_paths(self._bgp_ports(self.connected_routes)) if self.bgp else {}
 
     def lookup(self, destination: IPv4Address | str, *, vrf: str | None = None) -> Route | None:
         """Select the longest active prefix, preferring connected routes on a tie."""

@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv4Network
 
-from patchpanel.cli.ios import nat, routing
+from patchpanel.cli.ios import bgp, nat, routing
 from patchpanel.cli.ios.diagnostics import Ipv4Diagnostics
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import complete_line, match_command, tokenize
@@ -20,6 +20,7 @@ from patchpanel.cli.ios.show import (
     show_mac_address_table,
     show_vlan_brief,
 )
+from patchpanel.network.bgp import Bgp
 from patchpanel.network.lacp import ChannelMode
 from patchpanel.network.span import SpanDirection
 from patchpanel.network.switch import Switch
@@ -58,6 +59,7 @@ class IosSession:
     selected_interface: NetworkInterface | None = field(default=None, init=False)
     selected_subinterface: str | None = field(default=None, init=False)
     selected_channel: int | None = field(default=None, init=False)
+    configuring_bgp: bool = field(default=False, init=False)
     selected_vlan: int | None = field(default=None, init=False)
 
     @property
@@ -75,6 +77,7 @@ class IosSession:
             privileged = (*_CONFIG_FILES, "show arp", "show ip route", "show ip route vrf <name>", "show access-lists", "show dot1x all", "ping <address>")
             if self.mode is IosMode.PRIV:
                 privileged += ("show ip dhcp snooping", "show ip dhcp snooping binding", "show ip arp inspection")
+                privileged += ("show ip bgp", "show ip bgp summary")
                 privileged += ("show ip nat translations", "show etherchannel summary", "show monitor session", "show monitor session <number>")
                 privileged += tuple(f"show port-security interface {name}" for name in ports)
             return (*transitions, *_SHOW, *(privileged if self.mode is IosMode.PRIV else ()))
@@ -82,6 +85,7 @@ class IosSession:
             names = (*ports, *self.switch.routing.subinterfaces)
             commands = [*transitions, "interface port-channel <number>", *(f"interface {name}" for name in names)]
             if self.mode is IosMode.CONFIG:
+                commands.extend(("router bgp <asn>", "no router bgp <asn>"))
                 commands.extend(routing.GLOBAL_COMMANDS)
                 commands.extend(nat.GLOBAL_COMMANDS)
                 commands.append("no monitor session <number>")
@@ -112,6 +116,8 @@ class IosSession:
                 commands.extend(routing.INTERFACE_COMMANDS)
             return tuple(commands)
         if self.mode is IosMode.CONFIG_ROUTER:
+            if self.configuring_bgp:
+                return (*transitions, *bgp.COMMANDS)
             return (*transitions, "network <address> <wildcard> area <area>")
         if self.mode is IosMode.CONFIG_VLAN and self.selected_vlan is not None:
             return (*transitions, "name <name>")
@@ -136,6 +142,8 @@ class IosSession:
                 return show_port_security(self.switch, ports[tokens[3]])
             if tokens[:3] == ("show", "monitor", "session"):
                 return show_monitor_session(self.switch, int(tokens[3]) if len(tokens) == 4 else None)
+            if tokens[:3] == ("show", "ip", "bgp"):
+                return bgp.show(self.switch.routing, summary=len(tokens) == 4)
             if command == "show ip nat translations":
                 return nat.show_translations(self.switch.routing.nat)
             if command == "show etherchannel summary":
@@ -170,6 +178,12 @@ class IosSession:
                 return _SHOW[command](self.switch)
         elif self.switch is not None and self.mode is IosMode.CONFIG_ROUTER:
             tokens = match_command(line, self.commands())
+            if self.configuring_bgp and tokens[0] not in transitions:
+                process = self.switch.routing.bgp
+                if process is None:
+                    raise ValueError("BGP is not configured")
+                bgp.configure(process, tokens)
+                return None
             if tokens[0] == "network":
                 network = routing.wildcard_network(tokens[1], tokens[2])
                 area = IPv4Address(int(tokens[4]) if tokens[4].isdecimal() else tokens[4])
@@ -216,6 +230,18 @@ class IosSession:
                 return None
             if tokens[:2] == ("no", "access-list"):
                 router.access_lists.pop(routing.acl_number(tokens[2]), None)
+                return None
+            if tokens[:2] == ("router", "bgp") or tokens[:3] == ("no", "router", "bgp"):
+                asn = int(tokens[-1])
+                if router.bgp is not None and router.bgp.local_as != asn:
+                    raise ValueError("A different local BGP AS is configured")
+                if tokens[0] == "no":
+                    router.bgp = None
+                else:
+                    if router.bgp is None:
+                        router.bgp = Bgp(asn)
+                    self.configuring_bgp = True
+                    self.mode = IosMode.CONFIG_ROUTER
                 return None
             if tokens[:2] == ("router", "ospf"):
                 process = int(tokens[2])
@@ -338,6 +364,7 @@ class IosSession:
         self.selected_channel = None
         self.selected_subinterface = None
         self.selected_vlan = None
+        self.configuring_bgp = False
         return None
 
 

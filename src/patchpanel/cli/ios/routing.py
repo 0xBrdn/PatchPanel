@@ -113,6 +113,13 @@ def global_config(router: Router) -> list[str]:
             lines.append(f"{prefix} {network.network_address} {network.netmask} {gateway}")
     for number, acl in sorted(router.access_lists.items()):
         lines.extend(f"access-list {number} {rule_text(rule)}" for rule in acl.rules)
+    if router.bgp is not None:
+        lines.append(f"router bgp {router.bgp.local_as}")
+        for address, peer in sorted(router.bgp.neighbors.items()):
+            lines.append(f" neighbor {address} remote-as {peer.remote_as}")
+        for prefix in sorted(router.bgp.networks):
+            lines.append(f" network {prefix.network_address} mask {prefix.netmask}")
+        lines.append(" exit")
     if router.ospf_process is not None:
         lines.append(f"router ospf {router.ospf_process}")
         for network in sorted(router.ospf_networks):
