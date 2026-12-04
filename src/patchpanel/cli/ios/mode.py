@@ -10,3 +10,5 @@ class IosMode(StrEnum):
     CONFIG_ROUTER = "config-router"
     CONFIG_VRF = "config-vrf"
     CONFIG_LINE = "config-line"
+    CONFIG_ISAKMP = "config-isakmp"
+    CONFIG_CRYPTO_MAP = "config-crypto-map"
