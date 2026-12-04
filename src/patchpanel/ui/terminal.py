@@ -10,8 +10,10 @@ class Terminal:
     def __init__(
         self, execute: Callable[[str], str | None], prompt: Callable[[], str], *,
         complete: Callable[[str], str] | None = None,
+        hidden_input: Callable[[], bool] = lambda: False,
         help_text: Callable[[str], str] | None = None,
     ):
+        self.hidden_input = hidden_input
         self.execute = execute
         self.prompt = prompt
         self.complete = complete
@@ -45,9 +47,10 @@ class Terminal:
         key = event.key
         before, after = self.line[:self.cursor], self.line[self.cursor:]
         typed = getattr(event, "unicode", "")
+        hidden = self.hidden_input()
         if key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-            self.write(self.prompt() + self.line + "\n")
-            if self.line.strip():
+            self.write(self.prompt() + ("" if hidden else self.line) + "\n")
+            if not hidden and self.line.strip():
                 self.history.append(self.line)
             result = self.execute(self.line)
             if result:
@@ -55,7 +58,7 @@ class Terminal:
             self.line = ""
             self.cursor = self._scroll = 0
             self._history_index = len(self.history)
-        elif key in (pygame.K_UP, pygame.K_DOWN):
+        elif not hidden and key in (pygame.K_UP, pygame.K_DOWN):
             self._recall(-1 if key == pygame.K_UP else 1)
         elif key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN):
             self._scroll = max(0, self._scroll + (self._page if key == pygame.K_PAGEUP else -self._page))
@@ -72,11 +75,11 @@ class Terminal:
         elif key == pygame.K_BACKSPACE:
             self.line = before[:-1] + after
             self.cursor = len(before[:-1])
-        elif key == pygame.K_TAB and self.complete:
+        elif key == pygame.K_TAB and self.complete and not hidden:
             prefix = self.complete(before)
             self.line = prefix + after
             self.cursor = len(prefix)
-        elif typed == "?" and self.help_text:
+        elif typed == "?" and self.help_text and not hidden:
             self.write(self.help_text(before))
             self._scroll = 0
         elif typed and typed.isprintable():
@@ -104,9 +107,10 @@ class Terminal:
             view.blit(font.render(row, True, TEXT), (4, 4 + index * height))
 
         prompt = self.prompt()
-        caret = len(prompt) + self.cursor
+        hidden = self.hidden_input()
+        caret = len(prompt) + (0 if hidden else self.cursor)
         start = max(0, caret - columns + 1)
-        visible = (prompt + self.line)[start:start + columns]
+        visible = (prompt + ("" if hidden else self.line))[start:start + columns]
         y = 4 + self._page * height
         view.blit(font.render(visible, True, TEXT), (4, y))
         x = 4 + (caret - start) * cell
