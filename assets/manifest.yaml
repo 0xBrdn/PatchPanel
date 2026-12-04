@@ -200,6 +200,22 @@ assets:
   type: sprite
   license: MIT
   source: tools/gen_sprites.py
+- path: sprites/characters/idle.png
+  type: sprite
+  license: MIT
+  source: tools/character_pixels.py
+- path: sprites/characters/walk.png
+  type: sprite
+  license: MIT
+  source: tools/character_pixels.py
+- path: sprites/characters/sneak.png
+  type: sprite
+  license: MIT
+  source: tools/character_pixels.py
+- path: sprites/characters/run.png
+  type: sprite
+  license: MIT
+  source: tools/character_pixels.py
 sounds:
 - id: step_carpet
   category: sfx
@@ -743,3 +759,171 @@ sprites:
 - id: facility_emergency_exit_color_blind_safe
   sheet: sprites/decor/facility_color_blind_safe.png
   rect: [224, 0, 32, 32]
+- id: body_idle_south_0
+  sheet: sprites/characters/idle.png
+  rect: [0, 0, 32, 32]
+- id: body_idle_south_1
+  sheet: sprites/characters/idle.png
+  rect: [32, 0, 32, 32]
+- id: body_idle_west_0
+  sheet: sprites/characters/idle.png
+  rect: [0, 32, 32, 32]
+- id: body_idle_west_1
+  sheet: sprites/characters/idle.png
+  rect: [32, 32, 32, 32]
+- id: body_idle_east_0
+  sheet: sprites/characters/idle.png
+  rect: [0, 64, 32, 32]
+- id: body_idle_east_1
+  sheet: sprites/characters/idle.png
+  rect: [32, 64, 32, 32]
+- id: body_idle_north_0
+  sheet: sprites/characters/idle.png
+  rect: [0, 96, 32, 32]
+- id: body_idle_north_1
+  sheet: sprites/characters/idle.png
+  rect: [32, 96, 32, 32]
+- id: body_walk_south_0
+  sheet: sprites/characters/walk.png
+  rect: [0, 0, 32, 32]
+- id: body_walk_south_1
+  sheet: sprites/characters/walk.png
+  rect: [32, 0, 32, 32]
+- id: body_walk_south_2
+  sheet: sprites/characters/walk.png
+  rect: [64, 0, 32, 32]
+- id: body_walk_south_3
+  sheet: sprites/characters/walk.png
+  rect: [96, 0, 32, 32]
+- id: body_walk_west_0
+  sheet: sprites/characters/walk.png
+  rect: [0, 32, 32, 32]
+- id: body_walk_west_1
+  sheet: sprites/characters/walk.png
+  rect: [32, 32, 32, 32]
+- id: body_walk_west_2
+  sheet: sprites/characters/walk.png
+  rect: [64, 32, 32, 32]
+- id: body_walk_west_3
+  sheet: sprites/characters/walk.png
+  rect: [96, 32, 32, 32]
+- id: body_walk_east_0
+  sheet: sprites/characters/walk.png
+  rect: [0, 64, 32, 32]
+- id: body_walk_east_1
+  sheet: sprites/characters/walk.png
+  rect: [32, 64, 32, 32]
+- id: body_walk_east_2
+  sheet: sprites/characters/walk.png
+  rect: [64, 64, 32, 32]
+- id: body_walk_east_3
+  sheet: sprites/characters/walk.png
+  rect: [96, 64, 32, 32]
+- id: body_walk_north_0
+  sheet: sprites/characters/walk.png
+  rect: [0, 96, 32, 32]
+- id: body_walk_north_1
+  sheet: sprites/characters/walk.png
+  rect: [32, 96, 32, 32]
+- id: body_walk_north_2
+  sheet: sprites/characters/walk.png
+  rect: [64, 96, 32, 32]
+- id: body_walk_north_3
+  sheet: sprites/characters/walk.png
+  rect: [96, 96, 32, 32]
+- id: body_sneak_south_0
+  sheet: sprites/characters/sneak.png
+  rect: [0, 0, 32, 32]
+- id: body_sneak_south_1
+  sheet: sprites/characters/sneak.png
+  rect: [32, 0, 32, 32]
+- id: body_sneak_south_2
+  sheet: sprites/characters/sneak.png
+  rect: [64, 0, 32, 32]
+- id: body_sneak_south_3
+  sheet: sprites/characters/sneak.png
+  rect: [96, 0, 32, 32]
+- id: body_sneak_west_0
+  sheet: sprites/characters/sneak.png
+  rect: [0, 32, 32, 32]
+- id: body_sneak_west_1
+  sheet: sprites/characters/sneak.png
+  rect: [32, 32, 32, 32]
+- id: body_sneak_west_2
+  sheet: sprites/characters/sneak.png
+  rect: [64, 32, 32, 32]
+- id: body_sneak_west_3
+  sheet: sprites/characters/sneak.png
+  rect: [96, 32, 32, 32]
+- id: body_sneak_east_0
+  sheet: sprites/characters/sneak.png
+  rect: [0, 64, 32, 32]
+- id: body_sneak_east_1
+  sheet: sprites/characters/sneak.png
+  rect: [32, 64, 32, 32]
+- id: body_sneak_east_2
+  sheet: sprites/characters/sneak.png
+  rect: [64, 64, 32, 32]
+- id: body_sneak_east_3
+  sheet: sprites/characters/sneak.png
+  rect: [96, 64, 32, 32]
+- id: body_sneak_north_0
+  sheet: sprites/characters/sneak.png
+  rect: [0, 96, 32, 32]
+- id: body_sneak_north_1
+  sheet: sprites/characters/sneak.png
+  rect: [32, 96, 32, 32]
+- id: body_sneak_north_2
+  sheet: sprites/characters/sneak.png
+  rect: [64, 96, 32, 32]
+- id: body_sneak_north_3
+  sheet: sprites/characters/sneak.png
+  rect: [96, 96, 32, 32]
+- id: body_run_south_0
+  sheet: sprites/characters/run.png
+  rect: [0, 0, 32, 32]
+- id: body_run_south_1
+  sheet: sprites/characters/run.png
+  rect: [32, 0, 32, 32]
+- id: body_run_south_2
+  sheet: sprites/characters/run.png
+  rect: [64, 0, 32, 32]
+- id: body_run_south_3
+  sheet: sprites/characters/run.png
+  rect: [96, 0, 32, 32]
+- id: body_run_west_0
+  sheet: sprites/characters/run.png
+  rect: [0, 32, 32, 32]
+- id: body_run_west_1
+  sheet: sprites/characters/run.png
+  rect: [32, 32, 32, 32]
+- id: body_run_west_2
+  sheet: sprites/characters/run.png
+  rect: [64, 32, 32, 32]
+- id: body_run_west_3
+  sheet: sprites/characters/run.png
+  rect: [96, 32, 32, 32]
+- id: body_run_east_0
+  sheet: sprites/characters/run.png
+  rect: [0, 64, 32, 32]
+- id: body_run_east_1
+  sheet: sprites/characters/run.png
+  rect: [32, 64, 32, 32]
+- id: body_run_east_2
+  sheet: sprites/characters/run.png
+  rect: [64, 64, 32, 32]
+- id: body_run_east_3
+  sheet: sprites/characters/run.png
+  rect: [96, 64, 32, 32]
+- id: body_run_north_0
+  sheet: sprites/characters/run.png
+  rect: [0, 96, 32, 32]
+- id: body_run_north_1
+  sheet: sprites/characters/run.png
+  rect: [32, 96, 32, 32]
+- id: body_run_north_2
+  sheet: sprites/characters/run.png
+  rect: [64, 96, 32, 32]
+- id: body_run_north_3
+  sheet: sprites/characters/run.png
+  rect: [96, 96, 32, 32]

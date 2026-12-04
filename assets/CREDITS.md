@@ -25,3 +25,7 @@ The [IT equipment drawings](../tools/it_pixels.py) are original PatchPanel artwo
 ## Meeting rooms, corridors and security
 
 The [facility pixel drawings](../tools/facility_pixels.py) are original PatchPanel artwork under the [MIT license](../LICENSE). The same drawings supply both palette variants.
+
+## Base characters
+
+PatchPanel authored the [movement sprites](../tools/character_pixels.py) under the [MIT license](../LICENSE). Each sheet uses 32 × 32 frames. Rows face south, west, east and north. Columns play from left to right.
