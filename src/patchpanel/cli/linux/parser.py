@@ -136,7 +136,8 @@ class LinuxShell:
                         "dig": dig, "nslookup": nslookup, "systemctl": systemctl, "journalctl": journalctl,
                         "tcpdump": tcpdump, "wpa_cli": wpa_cli, "netscan": netscan, "nmap": netscan,
                         "macchanger": macchanger, "ldapsearch": directory_command,
-                        "kerberoast": directory_command, "lateral-login": directory_command}
+                        "kerberoast": directory_command, "lateral-login": directory_command,
+                        "smbclient.py": directory_command}
         self.parents: list[tuple[ShellState, list[str]]] = []
         self.login: Login | None = None
         self.cron_edit: tuple[ShellState, list[str]] | None = None

@@ -89,6 +89,7 @@ class ShellState:
         self.directory: AuthenticationService | None = None
         self.directory_ticket: AuthTicket | None = None
         self.server_permissions: ResourcePermissions | None = None
+        self.smb_shares: dict[str, Directory] = {}
         self.wpa_profiles: dict[str, dict[str, str]] = {}
         self.wpa_connected: set[str] = set()
         self.captures: dict[str, CaptureBuffer] = {}
