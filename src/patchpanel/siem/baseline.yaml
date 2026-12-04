@@ -1,0 +1,48 @@
+schema_version: 2
+rules:
+  - id: port-security-violation
+    query: source == "syslog" and code == "port_security_violation"
+    threshold: 1
+    window_seconds: 1
+  - id: dhcp-snooping-drop
+    query: source == "syslog" and code == "dhcp_snooping_drop"
+    threshold: 1
+    window_seconds: 1
+  - id: arp-inspection-drop
+    query: source == "syslog" and code == "arp_inspection_drop"
+    threshold: 1
+    window_seconds: 1
+  - id: failed-logon-burst
+    query: source == "ad" and event_id == 4625
+    threshold: 5
+    window_seconds: 60
+    suppression_seconds: 60
+  - id: rc4-service-ticket-burst
+    query: source == "ad" and event_id == 4769 and ticket_encryption == "RC4"
+    threshold: 3
+    window_seconds: 60
+    suppression_seconds: 60
+  - id: tgt-without-required-preauth
+    query: source == "ad" and event_id == 4768 and preauth_required == False
+    threshold: 1
+    window_seconds: 1
+  - id: privileged-ntlm-logon
+    query: source == "ad" and event_id == 4672 and method == "NTLM"
+    threshold: 1
+    window_seconds: 1
+  - id: usb-insertion
+    query: source == "edr" and kind == "usb_inserted"
+    threshold: 1
+    window_seconds: 1
+  - id: camera-offline
+    query: source == "camera" and kind == "heartbeat_lost"
+    threshold: 1
+    window_seconds: 1
+  - id: badge-denied
+    query: source == "badge" and granted == False
+    threshold: 1
+    window_seconds: 1
+  - id: badge-credential-mismatch
+    query: source == "badge" and credential_mismatch == True
+    threshold: 1
+    window_seconds: 1

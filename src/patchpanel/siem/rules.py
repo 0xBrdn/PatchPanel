@@ -53,6 +53,10 @@ class RuleEngine:
         except ValueError as error:
             raise SchemaError(f"{path}: {error}") from error
 
+    @classmethod
+    def baseline(cls) -> RuleEngine:
+        return cls.from_yaml(Path(__file__).with_name("baseline.yaml"))
+
     def evaluate(self, store: EventStore) -> list[Detection]:
         """Replay the store in event time using windows (now - window, now]."""
         detections = []

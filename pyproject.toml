@@ -16,6 +16,7 @@ ui = ["pygame"]
 test = ["pytest"]
 
 [tool.setuptools.package-data]
+"patchpanel.siem" = ["baseline.yaml"]
 "patchpanel.core.detection" = ["tool_noise.yaml"]
 
 [tool.setuptools.dynamic]

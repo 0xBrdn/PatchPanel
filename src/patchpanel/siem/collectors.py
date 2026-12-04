@@ -4,12 +4,13 @@ from dataclasses import fields
 from patchpanel.ad.events import SecurityEvent
 from patchpanel.core.detection.tool_noise import ToolObserved
 from patchpanel.core.events import BadgeScanned, CameraDetected, CameraHeartbeatLost, EventBus
+from patchpanel.core.gadgets.workstation import USBInserted
 from patchpanel.network.firewall import FirewallAlert
 from patchpanel.packets.syslog import SyslogMessage
 from patchpanel.siem.store import EventStore, Record, Scalar
 
 
-type Telemetry = SyslogMessage | SecurityEvent | FirewallAlert | CameraDetected | CameraHeartbeatLost | BadgeScanned | ToolObserved
+type Telemetry = SyslogMessage | SecurityEvent | FirewallAlert | CameraDetected | CameraHeartbeatLost | BadgeScanned | ToolObserved | USBInserted
 
 
 class Collectors:
@@ -17,7 +18,7 @@ class Collectors:
         self.store = store
         self.clock = clock
         if events is not None:
-            for event_type in (CameraDetected, CameraHeartbeatLost, BadgeScanned, ToolObserved):
+            for event_type in (CameraDetected, CameraHeartbeatLost, BadgeScanned, ToolObserved, USBInserted):
                 events.subscribe(event_type, self.collect)
 
     def collect(self, event: Telemetry, *, host: str = "") -> Record:
@@ -31,6 +32,12 @@ class Collectors:
         match event:
             case SyslogMessage():
                 source, host, kind = "syslog", event.hostname, "message"
+                for prefix, code in (("Port security violation on ", "port_security_violation"),
+                                     ("DHCP snooping drop on ", "dhcp_snooping_drop"),
+                                     ("ARP inspection drop on ", "arp_inspection_drop")):
+                    if event.message.startswith(prefix):
+                        attributes["code"] = code
+                        break
             case SecurityEvent():
                 source, host, kind = "ad", event.domain, event.event_id.name.lower()
                 attributes["tags"] = " ".join(event.detection_tags)
@@ -43,6 +50,9 @@ class Collectors:
                 kind = "detection" if isinstance(event, CameraDetected) else "heartbeat_lost"
             case BadgeScanned():
                 source, host, kind = "badge", event.door_id, "scan"
+                attributes["credential_mismatch"] = event.credential_id is not None and event.badge_id != event.credential_id
+            case USBInserted():
+                source, host, kind = "edr", event.workstation_id, "usb_inserted"
             case ToolObserved():
                 source, host, kind = "edr", event.host, "tool_observed"
                 attributes.update(network=event.profile.network, log_artifacts=event.profile.log_artifacts,
