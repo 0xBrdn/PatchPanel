@@ -21,3 +21,7 @@ The [office pixel drawings](../tools/office_pixels.py) are original PatchPanel a
 ## IT decor
 
 The [IT equipment drawings](../tools/it_pixels.py) are original PatchPanel artwork under the [PatchPanel Player License](../LICENSE). The rack and patch panel include visible patch cords in both palettes.
+
+## Meeting rooms, corridors and security
+
+The [facility pixel drawings](../tools/facility_pixels.py) are original PatchPanel artwork under the [PatchPanel Player License](../LICENSE). The same drawings supply both palette variants.

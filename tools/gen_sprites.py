@@ -5,6 +5,7 @@ from pathlib import Path
 import pygame
 import yaml
 
+from facility_pixels import SPRITES as FACILITY_SPRITES
 from it_pixels import SPRITES as IT_SPRITES
 from office_pixels import COLORS, SPRITES as OFFICE_SPRITES
 
@@ -87,6 +88,7 @@ def generate(root: Path) -> None:
         palette = palettes[variant]
         decor_sheet(root, "office", variant, palette, OFFICE_SPRITES)
         decor_sheet(root, "it", variant, palette, IT_SPRITES)
+        decor_sheet(root, "facility", variant, palette, FACILITY_SPRITES)
         rgb = [pygame.Color(value) for value in palette.values()]
         colors = {key: i for i, key in enumerate(palette)}
         for zone in rules["zones"]:

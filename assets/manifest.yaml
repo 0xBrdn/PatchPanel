@@ -188,6 +188,18 @@ assets:
   type: sprite
   license: own-made
   source: tools/gen_sprites.py
+- path: decor/facility.yaml
+  type: decor
+  license: own-made
+  source: PatchPanel
+- path: sprites/decor/facility_default.png
+  type: sprite
+  license: own-made
+  source: tools/gen_sprites.py
+- path: sprites/decor/facility_color_blind_safe.png
+  type: sprite
+  license: own-made
+  source: tools/gen_sprites.py
 sounds:
 - id: step_carpet
   category: sfx
@@ -695,3 +707,39 @@ sprites:
 - id: it_cable_tray_color_blind_safe
   sheet: sprites/decor/it_color_blind_safe.png
   rect: [224, 0, 64, 32]
+- id: facility_projector
+  sheet: sprites/decor/facility_default.png
+  rect: [0, 0, 32, 32]
+- id: facility_projection_screen
+  sheet: sprites/decor/facility_default.png
+  rect: [32, 0, 64, 32]
+- id: facility_cctv_housing
+  sheet: sprites/decor/facility_default.png
+  rect: [96, 0, 32, 32]
+- id: facility_badge_reader
+  sheet: sprites/decor/facility_default.png
+  rect: [128, 0, 32, 32]
+- id: facility_direction_sign
+  sheet: sprites/decor/facility_default.png
+  rect: [160, 0, 64, 32]
+- id: facility_emergency_exit
+  sheet: sprites/decor/facility_default.png
+  rect: [224, 0, 32, 32]
+- id: facility_projector_color_blind_safe
+  sheet: sprites/decor/facility_color_blind_safe.png
+  rect: [0, 0, 32, 32]
+- id: facility_projection_screen_color_blind_safe
+  sheet: sprites/decor/facility_color_blind_safe.png
+  rect: [32, 0, 64, 32]
+- id: facility_cctv_housing_color_blind_safe
+  sheet: sprites/decor/facility_color_blind_safe.png
+  rect: [96, 0, 32, 32]
+- id: facility_badge_reader_color_blind_safe
+  sheet: sprites/decor/facility_color_blind_safe.png
+  rect: [128, 0, 32, 32]
+- id: facility_direction_sign_color_blind_safe
+  sheet: sprites/decor/facility_color_blind_safe.png
+  rect: [160, 0, 64, 32]
+- id: facility_emergency_exit_color_blind_safe
+  sheet: sprites/decor/facility_color_blind_safe.png
+  rect: [224, 0, 32, 32]
