@@ -21,6 +21,10 @@ def nearest_interaction(layout: RoomMap, position: pygame.Vector2) -> Interactio
     for door in layout.world.doors:
         if rooms.intersection((door.room_a_id, door.room_b_id)) and door.id not in layout.open_doors:
             candidates.append((door.id, "[F] Open Door", layout.doors[door.id], None))
+    for room, (x, y) in layout.whiteboards.items():
+        if room in rooms:
+            for column in (x, x + 1):
+                candidates.append((room, "[E] View Network Whiteboard", (column, y), "whiteboard"))
     for jack in layout.world.wall_jacks:
         if jack.room_id in rooms:
             candidates.append((jack.id, "[C] Plug Cable", layout.jacks[jack.id], None))

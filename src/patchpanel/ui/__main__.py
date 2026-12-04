@@ -27,6 +27,7 @@ from patchpanel.ui.render.lighting import LightingPass
 from patchpanel.ui.render.pipeline import DrawBuffer, Layer
 from patchpanel.ui.room_map import TILE, RoomMap, example_map
 from patchpanel.ui.security_panel import SecurityPanel
+from patchpanel.ui.whiteboard import Whiteboard
 from patchpanel.ui.theme import SURFACE, TEXT
 
 WINDOW_SIZE = (960, 640)
@@ -91,6 +92,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
     modal = None
     console = None
     inspector = None
+    whiteboard = Whiteboard(room_map.world) if room_map.whiteboards else None
     mission_ms = 0
     actions = "[I] Inventory    [P] Packets"
     navigation = ("    [F3] Cones" if lighting else "") + ("    [Esc] Menu" if menu_enabled else "")
@@ -138,7 +140,9 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                 inspector = PacketInspector(room_map)
             elif event.key == pygame.K_e:
                 target = nearest_interaction(room_map, player.position)
-                if target is not None and target.console is not None:
+                if target is not None and target.console == "whiteboard":
+                    inspector = whiteboard
+                elif target is not None and target.console is not None:
                     console_type = LinuxConsole if target.console == "linux" else IosConsole
                     console = console_type(room_map, target.target_id)
             elif event.key in (pygame.K_i, pygame.K_c):

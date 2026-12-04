@@ -38,6 +38,7 @@ class RoomMap:
     domains: list[Domain] = field(default_factory=list)
     firewalls: dict[str, Firewall] = field(default_factory=dict)
 
+    whiteboards: dict[str, tuple[int, int]] = field(default_factory=dict)
     cameras: list[Camera] = field(default_factory=list)
 
     _tilemap: TilemapRenderer = field(default_factory=TilemapRenderer, init=False, repr=False, compare=False)
@@ -70,6 +71,10 @@ class RoomMap:
     def queue_draw(self, screen: pygame.Surface, buffer: DrawBuffer) -> None:
         area = visible_cells(screen.get_clip(), TILE)
         buffer.add(Layer.FLOOR, "rooms", partial(self._draw_floor, screen))
+        for room, (x, y) in self.whiteboards.items():
+            rect = pygame.Rect(x * TILE, y * TILE, TILE * 2, TILE)
+            if screen.get_clip().colliderect(rect):
+                buffer.add(Layer.OBJECTS, f"{room} whiteboard", partial(self._draw_whiteboard, screen, rect), y=y)
         for door in self.world.doors:
             if not area.collidepoint(self.doors[door.id]):
                 continue
@@ -88,6 +93,16 @@ class RoomMap:
             if not area.collidepoint(x, y):
                 continue
             buffer.add(Layer.OBJECTS, jack.id, partial(self._draw_jack, screen, x, y), y=y)
+
+    @staticmethod
+    def _draw_whiteboard(screen: pygame.Surface, rect: pygame.Rect) -> None:
+        pygame.draw.rect(screen, TEXT, rect.inflate(-4, -4))
+        pygame.draw.rect(screen, WALL, rect.inflate(-4, -4), 2)
+        left = (rect.left + 12, rect.centery)
+        for right in ((rect.right - 12, rect.top + 10), (rect.right - 12, rect.bottom - 10)):
+            pygame.draw.line(screen, WALL, left, right)
+            pygame.draw.circle(screen, WALL, right, 2)
+        pygame.draw.circle(screen, WALL, left, 3)
 
     def _draw_floor(self, screen: pygame.Surface) -> None:
         self._tilemap.update((self.rooms[room.id] for room in self.world.rooms),
@@ -148,6 +163,7 @@ def example_map() -> RoomMap:
     return RoomMap(
         world,
         domains=[directory],
+        whiteboards={"office": (10, 4)},
         rooms={"office": pygame.Rect(2, 4, 16, 12), "closet": pygame.Rect(17, 4, 11, 12)},
         doors={"closet-door": (17, 10)},
         racks={"rack": (24, 7), "office-rack": (5, 7)},
