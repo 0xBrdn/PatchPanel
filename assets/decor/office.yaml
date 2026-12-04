@@ -1,0 +1,41 @@
+schema_version: 2
+decor:
+- decor_id: plant
+  sprite: office_plant
+  footprint: [1, 1]
+  collision: true
+- decor_id: desk
+  sprite: office_desk
+  footprint: [2, 1]
+  collision: true
+- decor_id: chair
+  sprite: office_chair
+  footprint: [1, 1]
+  collision: true
+- decor_id: coffee_machine
+  sprite: office_coffee_machine
+  footprint: [1, 1]
+  collision: true
+  interactive: true
+- decor_id: vending_machine
+  sprite: office_vending_machine
+  footprint: [1, 1]
+  collision: true
+  interactive: true
+  light: {radius_tiles: 1.5, intensity: 0.2, color: "#48cfb5"}
+  noise: 0.1
+- decor_id: printer
+  sprite: office_printer
+  footprint: [1, 1]
+  collision: true
+  interactive: true
+- decor_id: lockers
+  sprite: office_lockers
+  footprint: [2, 1]
+  collision: true
+  interactive: true
+- decor_id: whiteboard
+  sprite: office_whiteboard
+  footprint: [2, 1]
+  collision: true
+  interactive: true

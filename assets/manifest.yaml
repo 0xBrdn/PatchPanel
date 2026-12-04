@@ -164,6 +164,18 @@ assets:
   type: sprite
   license: MIT
   source: tools/gen_sprites.py
+- path: decor/office.yaml
+  type: decor
+  license: MIT
+  source: PatchPanel
+- path: sprites/decor/office_default.png
+  type: sprite
+  license: MIT
+  source: tools/gen_sprites.py
+- path: sprites/decor/office_color_blind_safe.png
+  type: sprite
+  license: MIT
+  source: tools/gen_sprites.py
 sounds:
 - id: step_carpet
   category: sfx
@@ -587,3 +599,51 @@ sprites:
 - id: server_room_default_wall_15
   sheet: tilesets/server_room_default.png
   rect: [512, 0, 32, 32]
+- id: office_plant
+  sheet: sprites/decor/office_default.png
+  rect: [0, 0, 32, 32]
+- id: office_desk
+  sheet: sprites/decor/office_default.png
+  rect: [32, 0, 64, 32]
+- id: office_chair
+  sheet: sprites/decor/office_default.png
+  rect: [96, 0, 32, 32]
+- id: office_coffee_machine
+  sheet: sprites/decor/office_default.png
+  rect: [128, 0, 32, 32]
+- id: office_vending_machine
+  sheet: sprites/decor/office_default.png
+  rect: [160, 0, 32, 32]
+- id: office_printer
+  sheet: sprites/decor/office_default.png
+  rect: [192, 0, 32, 32]
+- id: office_lockers
+  sheet: sprites/decor/office_default.png
+  rect: [224, 0, 64, 32]
+- id: office_whiteboard
+  sheet: sprites/decor/office_default.png
+  rect: [288, 0, 64, 32]
+- id: office_plant_color_blind_safe
+  sheet: sprites/decor/office_color_blind_safe.png
+  rect: [0, 0, 32, 32]
+- id: office_desk_color_blind_safe
+  sheet: sprites/decor/office_color_blind_safe.png
+  rect: [32, 0, 64, 32]
+- id: office_chair_color_blind_safe
+  sheet: sprites/decor/office_color_blind_safe.png
+  rect: [96, 0, 32, 32]
+- id: office_coffee_machine_color_blind_safe
+  sheet: sprites/decor/office_color_blind_safe.png
+  rect: [128, 0, 32, 32]
+- id: office_vending_machine_color_blind_safe
+  sheet: sprites/decor/office_color_blind_safe.png
+  rect: [160, 0, 32, 32]
+- id: office_printer_color_blind_safe
+  sheet: sprites/decor/office_color_blind_safe.png
+  rect: [192, 0, 32, 32]
+- id: office_lockers_color_blind_safe
+  sheet: sprites/decor/office_color_blind_safe.png
+  rect: [224, 0, 64, 32]
+- id: office_whiteboard_color_blind_safe
+  sheet: sprites/decor/office_color_blind_safe.png
+  rect: [288, 0, 64, 32]
