@@ -23,6 +23,7 @@ class PortChannels:
         self.system_mac = system_mac
         self._numbers = {port: index for index, port in enumerate(ports, 1)}
         self._available = available
+        self._interfaces: dict[int, bool] = {}
         self._groups: dict[str, int] = {}
         self._modes: dict[str, ChannelMode] = {}
         self._peers: dict[str, tuple[LacpPdu, float]] = {}
@@ -45,14 +46,37 @@ class PortChannels:
             self._groups.pop(port, None)
             self._modes.pop(port, None)
         else:
+            self._interfaces.setdefault(group, True)
             self._groups[port] = group
             self._modes[port] = mode
+
+    def ensure_interface(self, group: int) -> None:
+        if not 1 <= group <= 65535:
+            raise ValueError("Channel group must be between 1 and 65535")
+        self._interfaces.setdefault(group, True)
+
+    def groups(self) -> tuple[int, ...]:
+        return tuple(sorted(self._interfaces))
+
+    def mode(self, port: str) -> ChannelMode | None:
+        return self._modes.get(port)
+
+    def admin_up(self, group: int) -> bool:
+        return self._interfaces[group]
+
+    def set_admin_up(self, group: int, enabled: bool) -> None:
+        self.ensure_interface(group)
+        self._interfaces[group] = enabled
+        if not enabled:
+            for port, member_group in self._groups.items():
+                if member_group == group:
+                    self._peers.pop(port, None)
 
     def group(self, port: str) -> int | None:
         return self._groups.get(port)
 
     def receive(self, port: str, pdu: LacpPdu, now: float) -> None:
-        if port in self._groups and self._modes[port] != ChannelMode.ON:
+        if port in self._groups and self.admin_up(self._groups[port]) and self._modes[port] != ChannelMode.ON:
             self._peers[port] = pdu, now + 90
 
     def _peer(self, port: str, now: float) -> LacpPdu | None:
@@ -65,7 +89,9 @@ class PortChannels:
     def advertisement(self, port: str, now: float) -> EthernetFrame | None:
         peer = self._peer(port, now)
         mode = self._modes.get(port)
-        if not self._available(port) or mode in (None, ChannelMode.ON) or (mode == ChannelMode.PASSIVE and not peer):
+        if mode in (None, ChannelMode.ON) or not self.admin_up(self._groups[port]):
+            return None
+        if not self._available(port) or (mode == ChannelMode.PASSIVE and not peer):
             return None
         state = LacpState.AGGREGATION
         if mode == ChannelMode.ACTIVE:
@@ -93,7 +119,7 @@ class PortChannels:
         return actor.system_mac, actor.key
 
     def state(self, port: str, now: float) -> MemberState:
-        if not self._available(port):
+        if not self.admin_up(self._groups[port]) or not self._available(port):
             self._peers.pop(port, None)
             return MemberState.DOWN
         if self._modes[port] == ChannelMode.ON:
