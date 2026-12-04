@@ -12,7 +12,8 @@ class IosConsole:
         device = next(device for device in layout.world.devices if device.id == target_id)
         if target_id not in layout.ios_devices:
             layout.ios_devices[target_id] = Switch(device)
-        self.session = IosSession(device.id, switch=layout.ios_devices[target_id], cabling=layout.world.cabling)
+        self.session = IosSession(device.id, switch=layout.ios_devices[target_id], cabling=layout.world.cabling,
+                                  clock=layout.world.clock)
         self.terminal = Terminal(self.execute, lambda: self.session.prompt, complete=self.complete, help_text=self.help)
 
     def execute(self, line: str) -> str | None:
