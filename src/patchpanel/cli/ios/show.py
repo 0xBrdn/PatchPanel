@@ -1,5 +1,6 @@
 from patchpanel.cli.ios.routing import global_config, interface_config
 from patchpanel.cli.ios.port_security import security_config_lines
+from patchpanel.network.lacp import ChannelMode, MemberState
 from patchpanel.network.switch import Switch
 
 
@@ -80,6 +81,20 @@ def show_arp_inspection(switch: Switch) -> str:
     return f"Inspected VLANs: {vlans}\n{_table(rows)}\nInspection drops: {len(dai.violations)}"
 
 
+def show_etherchannel_summary(switch: Switch, now: float) -> str:
+    channels = switch.port_channels
+    flags = {MemberState.BUNDLED: "P", MemberState.WAITING: "I", MemberState.DOWN: "D"}
+    rows = [("Group", "Port-channel", "Protocol", "Ports")]
+    for group in channels.groups():
+        members = [port.id for port in switch.device.interfaces if channels.group(port.id) == group]
+        states = [channels.state(port, now) for port in members]
+        status = "SU" if MemberState.BUNDLED in states else "SD"
+        protocol = "LACP" if members and channels.mode(members[0]) != ChannelMode.ON else "-"
+        ports = " ".join(f"{port}({flags[state]})" for port, state in zip(members, states, strict=True))
+        rows.append((str(group), f"Po{group}({status})", protocol, ports))
+    return _table(rows)
+
+
 def show_dhcp_snooping(switch: Switch) -> str:
     snooping = switch.dhcp_snooping
     status = "enabled" if snooping.enabled else "disabled"
@@ -114,6 +129,8 @@ def running_config(switch: Switch, hostname: str) -> str:
     for port in switch.device.interfaces:
         config = switch.port_vlans(port.id)
         lines.extend(("!", f"interface {port.id}"))
+        if (group := switch.port_channels.group(port.id)) is not None:
+            lines.append(f" channel-group {group} mode {switch.port_channels.mode(port.id)}")
         lines.extend(interface_config(switch.routing, port.id))
         if port.id in switch.dai.trusted_ports:
             lines.append(" ip arp inspection trust")
@@ -135,6 +152,10 @@ def running_config(switch: Switch, hostname: str) -> str:
         if switch.mab_enabled(port.id):
             lines.append(" mab")
         if not port.admin_up:
+            lines.append(" shutdown")
+    for group in switch.port_channels.groups():
+        lines.extend(("!", f"interface port-channel {group}"))
+        if not switch.port_channels.admin_up(group):
             lines.append(" shutdown")
     for name, config in switch.routing.subinterfaces.items():
         lines.extend(("!", f"interface {name}", f" encapsulation dot1Q {config.vlan_id}"))

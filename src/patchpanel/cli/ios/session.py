@@ -14,10 +14,12 @@ from patchpanel.cli.ios.show import (
     show_arp_inspection,
     show_dhcp_bindings,
     show_interfaces_status,
+    show_etherchannel_summary,
     show_ip_interface_brief,
     show_mac_address_table,
     show_vlan_brief,
 )
+from patchpanel.network.lacp import ChannelMode
 from patchpanel.network.switch import Switch
 from patchpanel.core.clock import SimClock
 from patchpanel.core.cabling import Cabling, PortRef
@@ -53,6 +55,7 @@ class IosSession:
     clock: SimClock | None = None
     selected_interface: NetworkInterface | None = field(default=None, init=False)
     selected_subinterface: str | None = field(default=None, init=False)
+    selected_channel: int | None = field(default=None, init=False)
     selected_vlan: int | None = field(default=None, init=False)
 
     @property
@@ -70,11 +73,12 @@ class IosSession:
             privileged = (*_CONFIG_FILES, "show arp", "show ip route", "show ip route vrf <name>", "show access-lists", "show dot1x all", "ping <address>")
             if self.mode is IosMode.PRIV:
                 privileged += ("show ip dhcp snooping", "show ip dhcp snooping binding", "show ip arp inspection")
+                privileged += ("show etherchannel summary",)
                 privileged += tuple(f"show port-security interface {name}" for name in ports)
             return (*transitions, *_SHOW, *(privileged if self.mode is IosMode.PRIV else ()))
         if self.mode in (IosMode.CONFIG, IosMode.CONFIG_IF):
             names = (*ports, *self.switch.routing.subinterfaces)
-            commands = [*transitions, *(f"interface {name}" for name in names)]
+            commands = [*transitions, "interface port-channel <number>", *(f"interface {name}" for name in names)]
             if self.mode is IosMode.CONFIG:
                 commands.extend(routing.GLOBAL_COMMANDS)
                 commands.extend(("ip dhcp snooping", "no ip dhcp snooping",
@@ -82,7 +86,11 @@ class IosSession:
                                  "ip arp inspection vlan <list>", "no ip arp inspection vlan <list>"))
                 commands.extend(("access-list <number> permit", "access-list <number> deny"))
                 commands.extend(("vlan <id>", "dot1x system-auth-control", "no dot1x system-auth-control"))
+            if self.selected_channel is not None:
+                commands.extend(("shutdown", "no shutdown"))
             if self.selected_interface is not None:
+                commands.extend(f"channel-group <number> mode {mode}" for mode in ChannelMode)
+                commands.extend(("no channel-group", "no channel-group <number>"))
                 commands.extend((
                     "shutdown", "no shutdown", "switchport mode access", "switchport mode trunk",
                     "switchport access vlan <id>", "switchport trunk allowed vlan <list>",
@@ -118,6 +126,8 @@ class IosSession:
             command = " ".join(tokens)
             if tokens[:2] == ("show", "port-security"):
                 return show_port_security(self.switch, ports[tokens[3]])
+            if command == "show etherchannel summary":
+                return show_etherchannel_summary(self.switch, self.clock.sim_time if self.clock else 0)
             if command == "show dot1x all":
                 return show_dot1x_all(self.switch)
             if command == "show ip arp inspection":
@@ -204,6 +214,19 @@ class IosSession:
             selected_port = self.selected_interface.id if self.selected_interface else self.selected_subinterface
             enabled = tokens[0] != "no"
             positive = tokens if enabled else tokens[1:]
+            channels = self.switch.port_channels
+            if positive[0] == "channel-group" and self.selected_interface is not None:
+                port = self.selected_interface.id
+                if enabled:
+                    channels.configure(port, int(positive[1]), ChannelMode(positive[3]))
+                elif len(positive) == 1 or channels.group(port) == int(positive[1]):
+                    channels.configure(port, None)
+                else:
+                    raise ValueError("Interface does not belong to this channel group")
+                return None
+            if self.selected_channel is not None and positive == ("shutdown",):
+                channels.set_admin_up(self.selected_channel, not enabled)
+                return None
             if positive[:3] in (("ip", "dhcp", "snooping"), ("ip", "arp", "inspection")):
                 policy = self.switch.dai if positive[1] == "arp" else self.switch.dhcp_snooping
                 options = positive[3:]
@@ -237,6 +260,10 @@ class IosSession:
                 self.mode = IosMode.CONFIG_VLAN
                 return None
             if tokens[0] == "interface":
+                group = int(tokens[2]) if tokens[1] == "port-channel" else None
+                if group is not None:
+                    channels.ensure_interface(group)
+                self.selected_channel = group
                 self.selected_interface = ports.get(tokens[1])
                 self.selected_subinterface = logical.get(tokens[1])
                 self.mode = IosMode.CONFIG_IF
@@ -282,6 +309,7 @@ class IosSession:
             command = " ".join(match_command(line, transitions))
         self.mode = transitions[command]
         self.selected_interface = None
+        self.selected_channel = None
         self.selected_subinterface = None
         self.selected_vlan = None
         return None
