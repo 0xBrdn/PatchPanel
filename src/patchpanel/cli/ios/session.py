@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv4Network
 
-from patchpanel.cli.ios import bgp, nat, routing
+from patchpanel.cli.ios import bgp, management, nat, routing
 from patchpanel.cli.ios.diagnostics import Ipv4Diagnostics
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import complete_line, match_command, tokenize
@@ -78,7 +78,7 @@ class IosSession:
             if self.mode is IosMode.PRIV:
                 privileged += ("show ip dhcp snooping", "show ip dhcp snooping binding", "show ip arp inspection")
                 privileged += ("show ip bgp", "show ip bgp summary")
-                privileged += ("show ip nat translations", "show etherchannel summary", "show monitor session", "show monitor session <number>")
+                privileged += ("show logging", "show ip nat translations", "show etherchannel summary", "show monitor session", "show monitor session <number>")
                 privileged += tuple(f"show port-security interface {name}" for name in ports)
             return (*transitions, *_SHOW, *(privileged if self.mode is IosMode.PRIV else ()))
         if self.mode in (IosMode.CONFIG, IosMode.CONFIG_IF):
@@ -88,6 +88,7 @@ class IosSession:
                 commands.extend(("router bgp <asn>", "no router bgp <asn>"))
                 commands.extend(routing.GLOBAL_COMMANDS)
                 commands.extend(nat.GLOBAL_COMMANDS)
+                commands.extend(management.COMMANDS)
                 commands.append("no monitor session <number>")
                 for port in ports:
                     source = f"monitor session <number> source interface {port}"
@@ -144,6 +145,8 @@ class IosSession:
                 return show_monitor_session(self.switch, int(tokens[3]) if len(tokens) == 4 else None)
             if tokens[:3] == ("show", "ip", "bgp"):
                 return bgp.show(self.switch.routing, summary=len(tokens) == 4)
+            if command == "show logging":
+                return management.show_logging(self.switch.management)
             if command == "show ip nat translations":
                 return nat.show_translations(self.switch.routing.nat)
             if command == "show etherchannel summary":
@@ -263,6 +266,9 @@ class IosSession:
             selected_port = self.selected_interface.id if self.selected_interface else self.selected_subinterface
             enabled = tokens[0] != "no"
             positive = tokens if enabled else tokens[1:]
+            if positive[0] in ("logging", "snmp-server"):
+                management.configure(self.switch.management, positive, not enabled)
+                return None
             if positive[:2] == ("ip", "nat") and len(positive) > 3:
                 nat.configure(router, positive, not enabled)
                 return None
@@ -356,6 +362,9 @@ class IosSession:
                     self.cabling.set_interface_admin_up(port, admin_up)
                 if recovering:
                     self.switch.clear_err_disabled(self.selected_interface.id)
+                port = self.selected_interface
+                self.switch.management.link_state(port.id, port.admin_up and port.link_up and not self.switch.is_err_disabled(port.id),
+                                                  self.clock.sim_time if self.clock else 0)
                 return None
         else:
             command = " ".join(match_command(line, transitions))
