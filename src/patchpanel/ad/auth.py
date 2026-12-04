@@ -61,6 +61,11 @@ class AuthenticationService:
         principal = self.domain.service_principal(spn)
         if tgt.method != AuthMethod.KERBEROS or principal is None:
             return None
+        if principal.encryption == TicketEncryption.RC4:
+            client_policy = self.domain.workstation_policy(user.ou)
+            service_policy = self.domain.workstation_policy(principal.account.ou)
+            if client_policy.enforce_aes or service_policy.enforce_aes or client_policy.protected_users:
+                return None
         now = self._clock()
         self._service_tickets = {token: entry for token, entry in self._service_tickets.items()
                                  if entry[0].expires_at > now}
@@ -137,6 +142,9 @@ class AuthenticationService:
             return None
         if user.locked:
             self.domain.record_logon(user.name, method, failure="Account locked")
+            return None
+        if method == AuthMethod.NTLM and self.domain.workstation_policy(user.ou).protected_users:
+            self.domain.record_logon(user.name, method, failure="NTLM disabled for protected users")
             return None
         if not verify(user.password_hash):
             user.failed_logins += 1
