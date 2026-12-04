@@ -226,9 +226,16 @@ class LinuxShell:
                 return CommandResult("Password:\n")
             self.login = None
             return CommandResult(stderr="ssh: permission denied\n", exit_code=255)
-        self.parents.append((self.state, self.history))
-        self.state, self.history = login.session(), []
+        remote = login.session()
         self.login = None
+        if login.transfer is not None:
+            try:
+                login.transfer.copy(login, remote)
+            except (OSError, ValueError, KeyError) as error:
+                return CommandResult(stderr=f"scp: {error}\n", exit_code=1)
+            return CommandResult()
+        self.parents.append((self.state, self.history))
+        self.state, self.history = remote, []
         return CommandResult()
 
     def execute(self, line: str) -> CommandResult:
@@ -250,16 +257,23 @@ class LinuxShell:
         if len(groups) == 1 and len(groups[0][1]) == 1:
             stage = groups[0][1][0]
             args = [_word(raw, self.state.env, self.last_exit_code) for raw in stage.words]
-            if args[:1] == ["ssh"] and not stage.redirects:
+            if args and args[0] in ("ssh", "scp") and not stage.redirects:
+                from patchpanel.cli.linux.scp import Transfer
                 from patchpanel.cli.linux.ssh import Login
 
                 try:
-                    if len(args) != 2 or args[1].startswith("-"):
+                    transfer = None
+                    if args[0] == "scp":
+                        destination, transfer = Transfer.parse(args[1:])
+                    elif len(args) == 2 and not args[1].startswith("-"):
+                        destination = args[1]
+                    else:
                         raise ValueError("Expected ssh [user@]host")
-                    self.login = Login.connect(self.state, args[1])
+                    self.login = Login.connect(self.state, destination)
+                    self.login.transfer = transfer
                     result = self._login_step()
                 except (ValueError, OSError, KeyError) as error:
-                    result = CommandResult(stderr=f"ssh: {error}\n", exit_code=255)
+                    result = CommandResult(stderr=f"{args[0]}: {error}\n", exit_code=255)
                 self.last_exit_code = result.exit_code
                 return result
         output, errors = [], []
