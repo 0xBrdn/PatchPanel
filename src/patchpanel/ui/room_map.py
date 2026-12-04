@@ -9,14 +9,16 @@ from patchpanel.cli.linux.state import ShellState
 from patchpanel.core.security.camera import Camera
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import EthernetCable
+from patchpanel.core.events import PortRef
 from patchpanel.core.topology import World
 from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, Room, WallJack
 from patchpanel.network.firewall import Firewall
 from patchpanel.network.switch import Switch
 from patchpanel.ui.render.culling import visible_cells
+from patchpanel.ui.render.device_leds import DeviceLeds, LedState
 from patchpanel.ui.render.pipeline import DrawBuffer, Layer
 from patchpanel.ui.render.tilemap import TILE, WALL, TilemapRenderer
-from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
+from patchpanel.ui.theme import ACCENT, BACKGROUND, ERROR, SURFACE, TEXT, WARNING
 
 
 
@@ -42,6 +44,17 @@ class RoomMap:
     cameras: list[Camera] = field(default_factory=list)
 
     _tilemap: TilemapRenderer = field(default_factory=TilemapRenderer, init=False, repr=False, compare=False)
+
+    _leds: DeviceLeds = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        self._leds = DeviceLeds(self.world.devices, self.world.cabling.events)
+
+    def _packet_count(self, port: PortRef) -> int:
+        device = self.ios_devices.get(port.owner_id) or self.firewalls.get(port.owner_id)
+        if device is None or port.port_id is None:
+            return 0
+        return device.management.packet_count(port.port_id)
 
     def ambience_zones(self) -> dict[str, dict[str, tuple[tuple[int, int], ...]]]:
         zones = {}
@@ -69,6 +82,8 @@ class RoomMap:
         buffer.render()
 
     def queue_draw(self, screen: pygame.Surface, buffer: DrawBuffer) -> None:
+        now = self.world.clock.sim_time
+        self._leds.sample(now, self._packet_count)
         area = visible_cells(screen.get_clip(), TILE)
         buffer.add(Layer.FLOOR, "rooms", partial(self._draw_floor, screen))
         for room, (x, y) in self.whiteboards.items():
@@ -83,11 +98,11 @@ class RoomMap:
             x, y = self.racks[rack.id]
             if not area.collidepoint(x, y):
                 continue
-            buffer.add(Layer.OBJECTS, rack.id, partial(self._draw_rack, screen, x, y), y=y)
+            buffer.add(Layer.OBJECTS, rack.id, partial(self._draw_rack, screen, x, y, rack.id, now), y=y)
         for host, (x, y) in self.host_tiles.items():
             if not area.collidepoint(x, y):
                 continue
-            buffer.add(Layer.OBJECTS, host, partial(self._draw_host, screen, x, y), y=y)
+            buffer.add(Layer.OBJECTS, host, partial(self._draw_host, screen, x, y, host, now), y=y)
         for jack in self.world.wall_jacks:
             x, y = self.jacks[jack.id]
             if not area.collidepoint(x, y):
@@ -120,19 +135,30 @@ class RoomMap:
         elif door.id not in self.open_doors:
             pygame.draw.lines(screen, ACCENT, False, [(cx - 8, cy), (cx - 2, cy + 6), (cx + 9, cy - 6)], 3)
 
-    @staticmethod
-    def _draw_rack(screen: pygame.Surface, x: int, y: int) -> None:
+    def _draw_rack(self, screen: pygame.Surface, x: int, y: int, rack_id: str, now: float) -> None:
         frame = pygame.Rect(x * TILE + 3, y * TILE + 1, TILE - 6, TILE - 2)
         pygame.draw.rect(screen, BACKGROUND, frame)
         pygame.draw.rect(screen, TEXT, frame, 2)
         for offset in (7, 14, 21):
             screen.fill(WALL, (frame.left + 4, frame.top + offset, frame.width - 8, 3))
 
-    @staticmethod
-    def _draw_host(screen: pygame.Surface, x: int, y: int) -> None:
+        ports = self._leds.rack_ports.get(rack_id, [])
+        self._draw_port_leds(screen, frame.left + 4, frame.top + 6, ports, now)
+        state = max((self._leds.state(port, now) for port in ports), default=LedState.OFF)
+        color = ERROR if self._leds.alert_lit(now) else (WALL, ACCENT, WARNING)[state]
+        screen.fill(color, (frame.right - 6, frame.bottom - 5, 3, 2))
+
+    def _draw_port_leds(self, screen: pygame.Surface, x: int, y: int, ports: list[PortRef], now: float) -> None:
+        for index, port in enumerate(ports[:48]):
+            row, column = divmod(index, 8)
+            color = (WALL, ACCENT, WARNING)[self._leds.state(port, now)]
+            screen.fill(color, (x + column * 2, y + row * 2, 1, 1))
+
+    def _draw_host(self, screen: pygame.Surface, x: int, y: int, host: str, now: float) -> None:
         display = pygame.Rect(x * TILE + 3, y * TILE + 4, TILE - 6, TILE - 13)
         screen.fill(BACKGROUND, display)
         pygame.draw.rect(screen, ACCENT, display, 2)
+        self._draw_port_leds(screen, display.left + 3, display.top + 3, self._leds.device_ports.get(host, []), now)
         screen.fill(TEXT, (display.centerx - 5, display.bottom + 2, 10, 3))
 
     @staticmethod
