@@ -88,7 +88,7 @@ class ShellState:
         self.trusted_certificates: set[Certificate] = set()
         self.visible_peers: list[ShellState] = []
         self.directory: AuthenticationService | None = None
-        self.directory_ticket: AuthTicket | None = None
+        self._directory_sessions: dict[tuple[AuthenticationService, str], AuthTicket] = {}
         self.server_permissions: ResourcePermissions | None = None
         self.smb_shares: dict[str, Directory] = {}
         self.wpa_profiles: dict[str, dict[str, str]] = {}
@@ -120,6 +120,34 @@ class ShellState:
     @property
     def cwd(self) -> str:
         return self._cwd
+
+    @property
+    def directory_ticket(self) -> AuthTicket | None:
+        directory = self.directory
+        if directory is None:
+            return None
+        key = directory, self.user.casefold()
+        ticket = self._directory_sessions.get(key)
+        if ticket is not None and directory.validate(ticket.token) is None:
+            del self._directory_sessions[key]
+            return None
+        return ticket
+
+    @directory_ticket.setter
+    def directory_ticket(self, ticket: AuthTicket | None) -> None:
+        directory = self.directory
+        if directory is None:
+            if ticket is not None:
+                raise ValueError("A directory session requires a connected directory")
+            return
+        key = directory, self.user.casefold()
+        if ticket is None:
+            self._directory_sessions.pop(key, None)
+            return
+        account = directory.validate(ticket.token)
+        if account is None or account.name.casefold() != key[1]:
+            raise ValueError("Directory ticket does not belong to the current account")
+        self._directory_sessions[key] = ticket
 
     def web_endpoint(self, host: str, port: int) -> WebEndpoint:
         for peer in (self, *self.visible_peers):
