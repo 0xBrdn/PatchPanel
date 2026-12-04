@@ -11,6 +11,7 @@ from patchpanel.cli.ios.show import (
     running_config,
     show_dot1x_all,
     show_dhcp_snooping,
+    show_arp_inspection,
     show_dhcp_bindings,
     show_interfaces_status,
     show_ip_interface_brief,
@@ -68,7 +69,7 @@ class IosSession:
         if self.mode in (IosMode.USER, IosMode.PRIV):
             privileged = (*_CONFIG_FILES, "show arp", "show ip route", "show ip route vrf <name>", "show access-lists", "show dot1x all", "ping <address>")
             if self.mode is IosMode.PRIV:
-                privileged += ("show ip dhcp snooping", "show ip dhcp snooping binding")
+                privileged += ("show ip dhcp snooping", "show ip dhcp snooping binding", "show ip arp inspection")
                 privileged += tuple(f"show port-security interface {name}" for name in ports)
             return (*transitions, *_SHOW, *(privileged if self.mode is IosMode.PRIV else ()))
         if self.mode in (IosMode.CONFIG, IosMode.CONFIG_IF):
@@ -77,7 +78,8 @@ class IosSession:
             if self.mode is IosMode.CONFIG:
                 commands.extend(routing.GLOBAL_COMMANDS)
                 commands.extend(("ip dhcp snooping", "no ip dhcp snooping",
-                                 "ip dhcp snooping vlan <list>", "no ip dhcp snooping vlan <list>"))
+                                 "ip dhcp snooping vlan <list>", "no ip dhcp snooping vlan <list>",
+                                 "ip arp inspection vlan <list>", "no ip arp inspection vlan <list>"))
                 commands.extend(("access-list <number> permit", "access-list <number> deny"))
                 commands.extend(("vlan <id>", "dot1x system-auth-control", "no dot1x system-auth-control"))
             if self.selected_interface is not None:
@@ -85,6 +87,7 @@ class IosSession:
                     "shutdown", "no shutdown", "switchport mode access", "switchport mode trunk",
                     "switchport access vlan <id>", "switchport trunk allowed vlan <list>",
                     "authentication port-control auto", "no authentication port-control auto", "mab", "no mab",
+                    "ip arp inspection trust", "no ip arp inspection trust",
                     "ip dhcp snooping trust", "no ip dhcp snooping trust",
                     "ip dhcp snooping limit rate <pps>", "no ip dhcp snooping limit rate",
                     *CONFIG_COMMANDS, *routing.INTERFACE_COMMANDS,
@@ -117,6 +120,8 @@ class IosSession:
                 return show_port_security(self.switch, ports[tokens[3]])
             if command == "show dot1x all":
                 return show_dot1x_all(self.switch)
+            if command == "show ip arp inspection":
+                return show_arp_inspection(self.switch)
             if command == "show ip dhcp snooping":
                 return show_dhcp_snooping(self.switch)
             if command == "show ip dhcp snooping binding":
@@ -199,27 +204,27 @@ class IosSession:
             selected_port = self.selected_interface.id if self.selected_interface else self.selected_subinterface
             enabled = tokens[0] != "no"
             positive = tokens if enabled else tokens[1:]
-            if positive[:3] == ("ip", "dhcp", "snooping"):
-                snooping = self.switch.dhcp_snooping
+            if positive[:3] in (("ip", "dhcp", "snooping"), ("ip", "arp", "inspection")):
+                policy = self.switch.dai if positive[1] == "arp" else self.switch.dhcp_snooping
                 options = positive[3:]
                 if not options:
-                    snooping.enabled = enabled
+                    self.switch.dhcp_snooping.enabled = enabled
                 elif options[0] == "vlan":
                     vlans = _vlan_list(options[1])
                     if vlans is None:
                         vlans = frozenset(range(1, 4095))
                     if enabled:
-                        snooping.vlans.update(vlans)
+                        policy.vlans.update(vlans)
                     else:
-                        snooping.vlans.difference_update(vlans)
+                        policy.vlans.difference_update(vlans)
                 elif selected_port is not None:
                     if options[0] == "trust":
                         if enabled:
-                            snooping.trusted_ports.add(selected_port)
+                            policy.trusted_ports.add(selected_port)
                         else:
-                            snooping.trusted_ports.discard(selected_port)
+                            policy.trusted_ports.discard(selected_port)
                     else:
-                        snooping.set_rate_limit(selected_port, int(options[-1]) if enabled else None)
+                        self.switch.dhcp_snooping.set_rate_limit(selected_port, int(options[-1]) if enabled else None)
                 return None
             if selected_port is not None and (tokens[0] == "ip" or tokens[:2] == ("no", "ip")):
                 routing.configure_interface(router, selected_port, tokens)
