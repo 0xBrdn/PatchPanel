@@ -1,6 +1,11 @@
+from base64 import b64encode
+from datetime import UTC, datetime, timedelta
+from hmac import compare_digest
 from ipaddress import IPv4Address
 
-from patchpanel.cli.linux.state import ListeningSocket, Service
+from patchpanel.cli.linux.state import ListeningSocket, Service, ShellState
+from patchpanel.cli.linux.web import WebEndpoint
+from patchpanel.packets.http_tls import Certificate, HttpRequest, HttpResponse
 from patchpanel.core.cabling import Cabling, PortRef
 from patchpanel.core.world import PhysicalDevice
 from patchpanel.network.host import HostNic
@@ -30,6 +35,29 @@ class CameraNetwork:
         self.default_credentials = default_credentials
         listener = ListeningSocket("tcp", IPv4Address(address), admin_port, "camera-web", 1)
         self.web_admin = Service("Camera web administration", active=True, listeners=(listener,))
+
+    def register_admin_page(
+        self, host: ShellState, cabling: Cabling, switch: Switch, *, username: str, password: str
+    ) -> None:
+        authorization = b"Basic " + b64encode(f"{username}:{password}".encode())
+        def handle(request: HttpRequest) -> HttpResponse:
+            if request.target.partition("?")[0] not in ("/", "/admin"):
+                return HttpResponse(404, body=b"Not found\n", encrypted=request.encrypted)
+            if not any(name.lower() == "authorization" and compare_digest(value.encode(), authorization)
+                       for name, value in request.headers):
+                return HttpResponse(401, (("WWW-Authenticate", 'Basic realm="Camera"'),),
+                                    b"Authentication required\n", request.encrypted)
+            return HttpResponse(200, body=f"Camera administration: {self.device.id}\n".encode(), encrypted=request.encrypted)
+
+        name = self.device.id.lower()
+        address = str(self.nic.address)
+        port = self.web_admin.listeners[0].port
+        now = datetime.now(UTC)
+        certificate = Certificate(name, name, now, now + timedelta(days=365), (name, address))
+        endpoint = WebEndpoint(handle, certificate if port != 80 else None,
+                               lambda: self.web_admin_available(cabling, switch))
+        for alias in (name, address):
+            host.web_endpoints[alias, port] = endpoint
 
     def connected(self, cabling: Cabling, switch: Switch) -> bool:
         interface = self.nic.interface
