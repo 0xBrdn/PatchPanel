@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from secrets import token_hex
 
+from patchpanel.cli.linux.scp import Transfer
 from patchpanel.cli.linux.parser import Command, CommandResult
 from patchpanel.cli.linux.state import Directory, File, JournalEntry, ShellState
 from patchpanel.network.iptables import Chain, Verdict
@@ -47,6 +48,9 @@ class Login:
     host_key: str
     known_hosts: File
     confirm: bool
+    client_port: str
+    server_port: str
+    transfer: Transfer | None = None
 
     @classmethod
     def connect(cls, client: ShellState, destination: str) -> "Login":
@@ -79,7 +83,8 @@ class Login:
                 keys = [parts[1:] for line in known.content.splitlines() if (parts := line.split()) and parts[0] == host]
                 if keys and server.ssh_host_key.split() not in keys:
                     raise ValueError("Remote host identification has changed")
-                return cls(client, server, user, host, server.ssh_host_key, known, not keys)
+                return cls(client, server, user, host, server.ssh_host_key, known, not keys,
+                           source.interface.id, target.interface.id)
         raise ValueError("Host is unreachable")
 
     def authenticated(self, password: str | None = None) -> bool:
