@@ -16,7 +16,7 @@ class Asset(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     source: NonBlank
 
 
-def load_asset_manifest(path: Path) -> dict[str, Asset]:
+def load_asset_catalog(path: Path) -> tuple[dict[str, object], dict[str, Asset]]:
     if path.stat().st_size > MAX_MANIFEST_BYTES:
         raise SchemaError(f"{path}: asset manifest exceeds {MAX_MANIFEST_BYTES} bytes")
     data = load_yaml(path)
@@ -42,4 +42,8 @@ def load_asset_manifest(path: Path) -> dict[str, Asset]:
         if name in assets:
             raise SchemaError(f"{path}: duplicate asset path {name!r}")
         assets[name] = entry
-    return assets
+    return data, assets
+
+
+def load_asset_manifest(path: Path) -> dict[str, Asset]:
+    return load_asset_catalog(path)[1]
