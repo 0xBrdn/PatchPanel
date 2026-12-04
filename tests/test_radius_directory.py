@@ -41,6 +41,8 @@ def test_directory_supplicant_uses_current_credentials_lockout_audit_and_vlan() 
     assert alice.locked
     shell.execute("wpa_cli set_network 0 password second")
     assert shell.execute("wpa_cli reassociate").exit_code == 1
-    assert [event.event_id for event in domain.security_events] == [4624, 4625, 4624, 4625, 4625, 4625]
-    assert all(event.method == "RADIUS" for event in domain.security_events)
+    created, *logons = domain.security_events
+    assert created.event_id == 4720
+    assert [event.event_id for event in logons] == [4624, 4625, 4624, 4625, 4625, 4625]
+    assert all(event.method == "RADIUS" for event in logons)
     assert isinstance(server.authenticate(password_request(1, b"secret", "Alice", "local")), AccessReject)
