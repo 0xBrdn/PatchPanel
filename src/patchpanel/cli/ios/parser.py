@@ -104,7 +104,7 @@ def complete_line(line: str, commands: Iterable[str], interfaces: Iterable[str] 
         return line
     keyword = partial.lower()
     short_port = re.fullmatch(r"([a-z-]+)([0-9][0-9/.:]*)", keyword)
-    matches = {choice for choice in choices if choice not in ("<cr>", "<interface>") and choice.startswith(keyword)}
+    matches = {choice for choice in choices if not choice.startswith("<") and choice.startswith(keyword)}
     if short_port:
         for choice in choices:
             port = re.fullmatch(r"([a-z-]+)([0-9][0-9/.:]*)", choice)

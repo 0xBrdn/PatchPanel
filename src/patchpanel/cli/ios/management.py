@@ -4,7 +4,7 @@ from patchpanel.network.management import SEVERITIES, ManagementAgent
 
 
 COMMANDS = (
-    "logging host <address>", "no logging host <address>", "logging trap <level>", "no logging trap",
+    "logging host <address>", "no logging host <address>", "logging trap <level>", *(f"logging trap {level}" for level in SEVERITIES), "no logging trap",
     "snmp-server community <string>", "snmp-server community <string> ro", "snmp-server community <string> rw",
     "no snmp-server community <string>", "snmp-server host <address> <string>",
     "snmp-server host <address> version 2c <string>", "no snmp-server host <address>",
