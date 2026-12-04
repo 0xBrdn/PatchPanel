@@ -10,6 +10,7 @@ from patchpanel.ad.auth import AuthenticationService, AuthTicket
 from patchpanel.ad.permissions import ResourcePermissions
 from patchpanel.core.events import PortRef
 from patchpanel.network.iptables import Chain, IpTables, Verdict, rejection
+from patchpanel.network.ufw import Ufw
 from patchpanel.network.host import HostNic
 from patchpanel.packets.arp import ArpRequest
 from patchpanel.packets.capture import CaptureBuffer
@@ -67,6 +68,7 @@ class ShellState:
         self.user = user
         self.hostname = hostname
         self.iptables = IpTables()
+        self.ufw = Ufw(self.iptables)
         self.ip_forward = False
         self._links: dict[str, Callable[[EthernetFrame], EthernetFrame | None]] = {}
         self.interfaces: dict[str, tuple[HostNic, int]] = {}
