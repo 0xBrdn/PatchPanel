@@ -28,4 +28,4 @@ The [facility pixel drawings](../tools/facility_pixels.py) are original PatchPan
 
 ## Base characters
 
-PatchPanel authored the [movement sprites](../tools/character_pixels.py) under the [PatchPanel Player License](../LICENSE). Each sheet uses 32 × 32 frames. Rows face south, west, east and north. Columns play from left to right.
+PatchPanel authored the [movement and action sprites](../tools/character_pixels.py) under the [PatchPanel Player License](../LICENSE). Each sheet uses 32 × 32 frames. Rows face south, west, east and north. Columns play from left to right.

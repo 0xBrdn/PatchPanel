@@ -216,6 +216,30 @@ assets:
   type: sprite
   license: own-made
   source: tools/character_pixels.py
+- path: sprites/characters/typing.png
+  type: sprite
+  license: own-made
+  source: tools/character_pixels.py
+- path: sprites/characters/cable_plugging.png
+  type: sprite
+  license: own-made
+  source: tools/character_pixels.py
+- path: sprites/characters/badge_swipe.png
+  type: sprite
+  license: own-made
+  source: tools/character_pixels.py
+- path: sprites/characters/rack_opening.png
+  type: sprite
+  license: own-made
+  source: tools/character_pixels.py
+- path: sprites/characters/tablet_hacking.png
+  type: sprite
+  license: own-made
+  source: tools/character_pixels.py
+- path: sprites/characters/carrying.png
+  type: sprite
+  license: own-made
+  source: tools/character_pixels.py
 sounds:
 - id: step_carpet
   category: sfx
@@ -926,4 +950,292 @@ sprites:
   rect: [64, 96, 32, 32]
 - id: body_run_north_3
   sheet: sprites/characters/run.png
+  rect: [96, 96, 32, 32]
+- id: body_typing_south_0
+  sheet: sprites/characters/typing.png
+  rect: [0, 0, 32, 32]
+- id: body_typing_south_1
+  sheet: sprites/characters/typing.png
+  rect: [32, 0, 32, 32]
+- id: body_typing_south_2
+  sheet: sprites/characters/typing.png
+  rect: [64, 0, 32, 32]
+- id: body_typing_south_3
+  sheet: sprites/characters/typing.png
+  rect: [96, 0, 32, 32]
+- id: body_typing_west_0
+  sheet: sprites/characters/typing.png
+  rect: [0, 32, 32, 32]
+- id: body_typing_west_1
+  sheet: sprites/characters/typing.png
+  rect: [32, 32, 32, 32]
+- id: body_typing_west_2
+  sheet: sprites/characters/typing.png
+  rect: [64, 32, 32, 32]
+- id: body_typing_west_3
+  sheet: sprites/characters/typing.png
+  rect: [96, 32, 32, 32]
+- id: body_typing_east_0
+  sheet: sprites/characters/typing.png
+  rect: [0, 64, 32, 32]
+- id: body_typing_east_1
+  sheet: sprites/characters/typing.png
+  rect: [32, 64, 32, 32]
+- id: body_typing_east_2
+  sheet: sprites/characters/typing.png
+  rect: [64, 64, 32, 32]
+- id: body_typing_east_3
+  sheet: sprites/characters/typing.png
+  rect: [96, 64, 32, 32]
+- id: body_typing_north_0
+  sheet: sprites/characters/typing.png
+  rect: [0, 96, 32, 32]
+- id: body_typing_north_1
+  sheet: sprites/characters/typing.png
+  rect: [32, 96, 32, 32]
+- id: body_typing_north_2
+  sheet: sprites/characters/typing.png
+  rect: [64, 96, 32, 32]
+- id: body_typing_north_3
+  sheet: sprites/characters/typing.png
+  rect: [96, 96, 32, 32]
+- id: body_cable_plugging_south_0
+  sheet: sprites/characters/cable_plugging.png
+  rect: [0, 0, 32, 32]
+- id: body_cable_plugging_south_1
+  sheet: sprites/characters/cable_plugging.png
+  rect: [32, 0, 32, 32]
+- id: body_cable_plugging_south_2
+  sheet: sprites/characters/cable_plugging.png
+  rect: [64, 0, 32, 32]
+- id: body_cable_plugging_south_3
+  sheet: sprites/characters/cable_plugging.png
+  rect: [96, 0, 32, 32]
+- id: body_cable_plugging_west_0
+  sheet: sprites/characters/cable_plugging.png
+  rect: [0, 32, 32, 32]
+- id: body_cable_plugging_west_1
+  sheet: sprites/characters/cable_plugging.png
+  rect: [32, 32, 32, 32]
+- id: body_cable_plugging_west_2
+  sheet: sprites/characters/cable_plugging.png
+  rect: [64, 32, 32, 32]
+- id: body_cable_plugging_west_3
+  sheet: sprites/characters/cable_plugging.png
+  rect: [96, 32, 32, 32]
+- id: body_cable_plugging_east_0
+  sheet: sprites/characters/cable_plugging.png
+  rect: [0, 64, 32, 32]
+- id: body_cable_plugging_east_1
+  sheet: sprites/characters/cable_plugging.png
+  rect: [32, 64, 32, 32]
+- id: body_cable_plugging_east_2
+  sheet: sprites/characters/cable_plugging.png
+  rect: [64, 64, 32, 32]
+- id: body_cable_plugging_east_3
+  sheet: sprites/characters/cable_plugging.png
+  rect: [96, 64, 32, 32]
+- id: body_cable_plugging_north_0
+  sheet: sprites/characters/cable_plugging.png
+  rect: [0, 96, 32, 32]
+- id: body_cable_plugging_north_1
+  sheet: sprites/characters/cable_plugging.png
+  rect: [32, 96, 32, 32]
+- id: body_cable_plugging_north_2
+  sheet: sprites/characters/cable_plugging.png
+  rect: [64, 96, 32, 32]
+- id: body_cable_plugging_north_3
+  sheet: sprites/characters/cable_plugging.png
+  rect: [96, 96, 32, 32]
+- id: body_badge_swipe_south_0
+  sheet: sprites/characters/badge_swipe.png
+  rect: [0, 0, 32, 32]
+- id: body_badge_swipe_south_1
+  sheet: sprites/characters/badge_swipe.png
+  rect: [32, 0, 32, 32]
+- id: body_badge_swipe_south_2
+  sheet: sprites/characters/badge_swipe.png
+  rect: [64, 0, 32, 32]
+- id: body_badge_swipe_south_3
+  sheet: sprites/characters/badge_swipe.png
+  rect: [96, 0, 32, 32]
+- id: body_badge_swipe_west_0
+  sheet: sprites/characters/badge_swipe.png
+  rect: [0, 32, 32, 32]
+- id: body_badge_swipe_west_1
+  sheet: sprites/characters/badge_swipe.png
+  rect: [32, 32, 32, 32]
+- id: body_badge_swipe_west_2
+  sheet: sprites/characters/badge_swipe.png
+  rect: [64, 32, 32, 32]
+- id: body_badge_swipe_west_3
+  sheet: sprites/characters/badge_swipe.png
+  rect: [96, 32, 32, 32]
+- id: body_badge_swipe_east_0
+  sheet: sprites/characters/badge_swipe.png
+  rect: [0, 64, 32, 32]
+- id: body_badge_swipe_east_1
+  sheet: sprites/characters/badge_swipe.png
+  rect: [32, 64, 32, 32]
+- id: body_badge_swipe_east_2
+  sheet: sprites/characters/badge_swipe.png
+  rect: [64, 64, 32, 32]
+- id: body_badge_swipe_east_3
+  sheet: sprites/characters/badge_swipe.png
+  rect: [96, 64, 32, 32]
+- id: body_badge_swipe_north_0
+  sheet: sprites/characters/badge_swipe.png
+  rect: [0, 96, 32, 32]
+- id: body_badge_swipe_north_1
+  sheet: sprites/characters/badge_swipe.png
+  rect: [32, 96, 32, 32]
+- id: body_badge_swipe_north_2
+  sheet: sprites/characters/badge_swipe.png
+  rect: [64, 96, 32, 32]
+- id: body_badge_swipe_north_3
+  sheet: sprites/characters/badge_swipe.png
+  rect: [96, 96, 32, 32]
+- id: body_rack_opening_south_0
+  sheet: sprites/characters/rack_opening.png
+  rect: [0, 0, 32, 32]
+- id: body_rack_opening_south_1
+  sheet: sprites/characters/rack_opening.png
+  rect: [32, 0, 32, 32]
+- id: body_rack_opening_south_2
+  sheet: sprites/characters/rack_opening.png
+  rect: [64, 0, 32, 32]
+- id: body_rack_opening_south_3
+  sheet: sprites/characters/rack_opening.png
+  rect: [96, 0, 32, 32]
+- id: body_rack_opening_west_0
+  sheet: sprites/characters/rack_opening.png
+  rect: [0, 32, 32, 32]
+- id: body_rack_opening_west_1
+  sheet: sprites/characters/rack_opening.png
+  rect: [32, 32, 32, 32]
+- id: body_rack_opening_west_2
+  sheet: sprites/characters/rack_opening.png
+  rect: [64, 32, 32, 32]
+- id: body_rack_opening_west_3
+  sheet: sprites/characters/rack_opening.png
+  rect: [96, 32, 32, 32]
+- id: body_rack_opening_east_0
+  sheet: sprites/characters/rack_opening.png
+  rect: [0, 64, 32, 32]
+- id: body_rack_opening_east_1
+  sheet: sprites/characters/rack_opening.png
+  rect: [32, 64, 32, 32]
+- id: body_rack_opening_east_2
+  sheet: sprites/characters/rack_opening.png
+  rect: [64, 64, 32, 32]
+- id: body_rack_opening_east_3
+  sheet: sprites/characters/rack_opening.png
+  rect: [96, 64, 32, 32]
+- id: body_rack_opening_north_0
+  sheet: sprites/characters/rack_opening.png
+  rect: [0, 96, 32, 32]
+- id: body_rack_opening_north_1
+  sheet: sprites/characters/rack_opening.png
+  rect: [32, 96, 32, 32]
+- id: body_rack_opening_north_2
+  sheet: sprites/characters/rack_opening.png
+  rect: [64, 96, 32, 32]
+- id: body_rack_opening_north_3
+  sheet: sprites/characters/rack_opening.png
+  rect: [96, 96, 32, 32]
+- id: body_tablet_hacking_south_0
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [0, 0, 32, 32]
+- id: body_tablet_hacking_south_1
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [32, 0, 32, 32]
+- id: body_tablet_hacking_south_2
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [64, 0, 32, 32]
+- id: body_tablet_hacking_south_3
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [96, 0, 32, 32]
+- id: body_tablet_hacking_west_0
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [0, 32, 32, 32]
+- id: body_tablet_hacking_west_1
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [32, 32, 32, 32]
+- id: body_tablet_hacking_west_2
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [64, 32, 32, 32]
+- id: body_tablet_hacking_west_3
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [96, 32, 32, 32]
+- id: body_tablet_hacking_east_0
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [0, 64, 32, 32]
+- id: body_tablet_hacking_east_1
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [32, 64, 32, 32]
+- id: body_tablet_hacking_east_2
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [64, 64, 32, 32]
+- id: body_tablet_hacking_east_3
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [96, 64, 32, 32]
+- id: body_tablet_hacking_north_0
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [0, 96, 32, 32]
+- id: body_tablet_hacking_north_1
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [32, 96, 32, 32]
+- id: body_tablet_hacking_north_2
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [64, 96, 32, 32]
+- id: body_tablet_hacking_north_3
+  sheet: sprites/characters/tablet_hacking.png
+  rect: [96, 96, 32, 32]
+- id: body_carrying_south_0
+  sheet: sprites/characters/carrying.png
+  rect: [0, 0, 32, 32]
+- id: body_carrying_south_1
+  sheet: sprites/characters/carrying.png
+  rect: [32, 0, 32, 32]
+- id: body_carrying_south_2
+  sheet: sprites/characters/carrying.png
+  rect: [64, 0, 32, 32]
+- id: body_carrying_south_3
+  sheet: sprites/characters/carrying.png
+  rect: [96, 0, 32, 32]
+- id: body_carrying_west_0
+  sheet: sprites/characters/carrying.png
+  rect: [0, 32, 32, 32]
+- id: body_carrying_west_1
+  sheet: sprites/characters/carrying.png
+  rect: [32, 32, 32, 32]
+- id: body_carrying_west_2
+  sheet: sprites/characters/carrying.png
+  rect: [64, 32, 32, 32]
+- id: body_carrying_west_3
+  sheet: sprites/characters/carrying.png
+  rect: [96, 32, 32, 32]
+- id: body_carrying_east_0
+  sheet: sprites/characters/carrying.png
+  rect: [0, 64, 32, 32]
+- id: body_carrying_east_1
+  sheet: sprites/characters/carrying.png
+  rect: [32, 64, 32, 32]
+- id: body_carrying_east_2
+  sheet: sprites/characters/carrying.png
+  rect: [64, 64, 32, 32]
+- id: body_carrying_east_3
+  sheet: sprites/characters/carrying.png
+  rect: [96, 64, 32, 32]
+- id: body_carrying_north_0
+  sheet: sprites/characters/carrying.png
+  rect: [0, 96, 32, 32]
+- id: body_carrying_north_1
+  sheet: sprites/characters/carrying.png
+  rect: [32, 96, 32, 32]
+- id: body_carrying_north_2
+  sheet: sprites/characters/carrying.png
+  rect: [64, 96, 32, 32]
+- id: body_carrying_north_3
+  sheet: sprites/characters/carrying.png
   rect: [96, 96, 32, 32]
