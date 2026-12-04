@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import secrets
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 from patchpanel.ad.events import EventId, SecurityEvent
 from patchpanel.ad.policy import PasswordPolicy, WorkstationPolicy
@@ -57,6 +58,18 @@ class Group:
     privileged: bool = False
 
 
+class TicketEncryption(StrEnum):
+    AES = "AES"
+    RC4 = "RC4"
+
+
+@dataclass(frozen=True)
+class ServicePrincipal:
+    name: str
+    account: User
+    encryption: TicketEncryption
+
+
 def _key(name: str) -> str:
     if not name or name != name.strip():
         raise ValueError("Directory names must be nonempty and have no surrounding whitespace")
@@ -71,6 +84,7 @@ class Domain:
         self._security_events: list[SecurityEvent] = []
         self._policies: dict[OrganizationalUnit | None, WorkstationPolicy] = {}
         self.users: dict[str, User] = {}
+        self._services: dict[str, ServicePrincipal] = {}
         self.groups: dict[str, Group] = {}
         self._ous: dict[tuple[OrganizationalUnit | None, str], OrganizationalUnit] = {}
 
@@ -121,6 +135,26 @@ class Domain:
             raise ValueError(f"Unknown user: {account}")
         self.password_policy.validate(password)
         user.password_hash = PasswordHash.from_password(password)
+
+    def register_service(self, spn: str, account: str, encryption: TicketEncryption = TicketEncryption.AES) -> None:
+        key = _key(spn)
+        service, separator, instance = key.partition("/")
+        if not service or not separator or not instance or any(char.isspace() for char in key):
+            raise ValueError("Expected a service principal name of the form service/instance")
+        if key in self._services:
+            raise ValueError(f"Service principal already registered: {spn}")
+        user = self.users.get(_key(account))
+        if user is None:
+            raise ValueError(f"Unknown service account: {account}")
+        self._services[key] = ServicePrincipal(spn, user, TicketEncryption(encryption))
+
+    def service_principal(self, spn: str) -> ServicePrincipal | None:
+        principal = self._services.get(spn.casefold())
+        if principal is None or principal.account.locked:
+            return None
+        if self.users.get(principal.account.name.casefold()) is not principal.account:
+            return None
+        return principal
 
     def set_workstation_policy(self, ou: OrganizationalUnit | None, policy: WorkstationPolicy | None) -> None:
         self._check_ou(ou)
