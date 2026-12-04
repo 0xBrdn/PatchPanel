@@ -7,3 +7,8 @@ cues:
   - {event: DoorAccessed, when: {granted: true}, sound: door_open}
   - {event: AlertRaised, sound: alarm_security}
   - {event: DetectionLevelChanged, when: {tier: lockdown}, sound: siem_alert}
+  - {event: FootstepEmitted, when: {surface: carpet}, sound: step_carpet}
+  - {event: FootstepEmitted, when: {surface: tile}, sound: step_tile}
+  - {event: FootstepEmitted, when: {surface: concrete}, sound: step_tile}
+  - {event: FootstepEmitted, when: {surface: metal_grating}, sound: step_metal}
+  - {event: FootstepEmitted, when: {surface: raised_floor}, sound: step_tile}

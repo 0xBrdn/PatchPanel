@@ -10,8 +10,13 @@ from patchpanel.audio.manifest import SoundBank
 from patchpanel.core import events
 from patchpanel.core.assets import NonBlank
 from patchpanel.core.detection.level import DetectionLevelChanged
-from patchpanel.core.events import Event, EventBus
+from patchpanel.core.events import Event, EventBus, FootstepEmitted
+from patchpanel.core.spatial.grid import Surface
+from patchpanel.core.spatial.noise import MovementMode, footstep_level
 from patchpanel.core.loader import SchemaError, load_yaml
+
+
+_LOUDEST_STEP = max(footstep_level(surface, mode) for surface in Surface for mode in MovementMode)
 
 
 class Cue(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
@@ -45,7 +50,8 @@ class SoundMapping:
         def on_event(event: Event) -> None:
             for cue in self._cues.get(type(event), ()):
                 if cue.sound in bank.sounds and all(getattr(event, key) == value for key, value in cue.when.items()):
-                    bank.play(cue.sound)
+                    gain = min(1.0, event.level / _LOUDEST_STEP) if isinstance(event, FootstepEmitted) else 1.0
+                    bank.play(cue.sound, gain=gain)
                     break
 
         bus.subscribe(on_event)
