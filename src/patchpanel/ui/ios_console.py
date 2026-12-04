@@ -14,10 +14,11 @@ class IosConsole:
             layout.ios_devices[target_id] = Switch(device)
         self.session = IosSession(device.id, switch=layout.ios_devices[target_id], cabling=layout.world.cabling,
                                   clock=layout.world.clock)
-        self.terminal = Terminal(self.execute, lambda: self.session.prompt, complete=self.complete, help_text=self.help)
+        self.terminal = Terminal(self.execute, lambda: self.session.prompt, complete=self.complete, help_text=self.help,
+                                 hidden_input=lambda: self.session.awaiting_secret)
 
     def execute(self, line: str) -> str | None:
-        if not line.strip():
+        if not line.strip() and not self.session.awaiting_secret:
             return None
         try:
             return self.session.execute(line)
