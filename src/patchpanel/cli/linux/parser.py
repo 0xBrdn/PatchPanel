@@ -139,6 +139,7 @@ class LinuxShell:
                         "kerberoast": directory_command, "lateral-login": directory_command}
         self.parents: list[tuple[ShellState, list[str]]] = []
         self.login: Login | None = None
+        self.cron_edit: tuple[ShellState, list[str]] | None = None
         self.state = state
         self.commands = dict(commands)
         self.last_exit_code = 0
@@ -185,6 +186,16 @@ class LinuxShell:
 
     def _dispatch(self, state: ShellState, words: list[str], stdin: str) -> CommandResult:
         name, *args = words
+        if name == "crontab":
+            source = state.cron.tables.get(state.user)
+            if args == ["-l"]:
+                if source is None:
+                    return CommandResult(stderr=f"No crontab for {state.user}\n", exit_code=1)
+                return CommandResult(source)
+            if args == ["-e"]:
+                self.cron_edit = (state, (source or "").splitlines())
+                return CommandResult((source or "") + "Append entries, :clear, :wq to save, or :q! to cancel.\n")
+            return CommandResult(stderr="Usage: crontab -e|-l\n", exit_code=2)
         if name == "history":
             return CommandResult("".join(f"{n:5}  {line}\n" for n, line in enumerate(self.history, 1)))
         if name == "whoami":
@@ -241,6 +252,30 @@ class LinuxShell:
         return CommandResult()
 
     def execute(self, line: str) -> CommandResult:
+        if self.cron_edit is not None:
+            state, lines = self.cron_edit
+            if line == ":clear":
+                lines.clear()
+            elif line == ":q!":
+                self.cron_edit = None
+            elif line == ":wq":
+                def run(command: str) -> None:
+                    job = copy(state)
+                    home = "/root" if job.user == "root" else job.login_home
+                    job.env = {"HOME": home, "USER": job.user, "PWD": home, "PATH": "/usr/bin:/bin"}
+                    job._cwd = home
+                    LinuxShell(job, self.commands).execute(command)
+
+                try:
+                    state.cron.install(state.user, "".join(entry + "\n" for entry in lines), run)
+                except ValueError as error:
+                    self.last_exit_code = 1
+                    return CommandResult(stderr=f"crontab: {error}\n", exit_code=1)
+                self.cron_edit = None
+            else:
+                lines.extend(line.splitlines() or [""])
+            self.last_exit_code = 0
+            return CommandResult()
         if self.login is not None:
             result = self._login_step(line)
             self.last_exit_code = result.exit_code

@@ -7,6 +7,8 @@ from secrets import token_hex
 from ipaddress import IPv4Address, IPv4Network
 from typing import Literal
 
+from patchpanel.cli.linux.cron import Cron
+from patchpanel.core.clock import SimClock
 from patchpanel.cli.linux.web import WebEndpoint
 from patchpanel.packets.http_tls import Certificate
 from patchpanel.ad.auth import AuthenticationService, AuthTicket
@@ -65,9 +67,11 @@ class Directory:
 
 
 class ShellState:
-    def __init__(self, user: str, hostname: str, *, sudo_allowed: bool = True, password: str | None = None) -> None:
+    def __init__(self, user: str, hostname: str, *, sudo_allowed: bool = True, password: str | None = None,
+                 clock: SimClock | None = None) -> None:
         if not user or user in (".", "..") or "/" in user or "\x00" in user:
             raise ValueError("User must be a valid home directory name")
+        self.cron = Cron(clock if clock is not None else SimClock())
         self.login_user = user
         self.ssh_password = PasswordHash.from_password(password) if password is not None else None
         self.ssh_host_key = "ssh-sim " + token_hex(32)
