@@ -17,6 +17,7 @@ audio = ["pygame"]
 test = ["pytest"]
 
 [tool.setuptools.package-data]
+"patchpanel.audio" = ["event_sounds.yaml"]
 "patchpanel.siem" = ["baseline.yaml", "ransomware_exercise.yaml"]
 "patchpanel.core.detection" = ["tool_noise.yaml"]
 
