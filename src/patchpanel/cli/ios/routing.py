@@ -12,6 +12,7 @@ GLOBAL_COMMANDS = (
     "no access-list <number>",
 )
 INTERFACE_COMMANDS = (
+    "ip nat inside", "ip nat outside", "no ip nat inside", "no ip nat outside",
     "ip address <address> <mask>", "no ip address", "ip vrf forwarding <name>",
     "ip access-group <number> in", "ip access-group <number> out",
     "no ip access-group <number> in", "no ip access-group <number> out",
@@ -121,6 +122,8 @@ def global_config(router: Router) -> list[str]:
 
 def interface_config(router: Router, port: str) -> list[str]:
     lines = []
+    if role := router.nat.interfaces.get(port):
+        lines.append(f" ip nat {role}")
     if vrf := router.interface_vrf(port):
         lines.append(f" ip vrf forwarding {vrf}")
     if address := router.addresses.get(port):
@@ -134,7 +137,12 @@ def interface_config(router: Router, port: str) -> list[str]:
 def configure_interface(router: Router, port: str, tokens: tuple[str, ...]) -> None:
     remove = tokens[0] == "no"
     args = tokens[1:] if remove else tokens
-    if args[1] == "address":
+    if args[1] == "nat":
+        if not remove:
+            router.nat.interfaces[port] = args[2]
+        elif router.nat.interfaces.get(port) == args[2]:
+            del router.nat.interfaces[port]
+    elif args[1] == "address":
         router.set_address(port, None if remove else f"{args[2]}/{args[3]}")
     elif args[1] == "vrf":
         if args[3] not in router.vrfs:

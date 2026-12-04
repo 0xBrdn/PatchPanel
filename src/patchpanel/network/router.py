@@ -188,7 +188,10 @@ class Router:
         if packet is not original and egress_role != "inside":
             return None
         if ingress_role == "inside" and egress_role == "outside":
-            packet = self.nat.outbound(packet)
+            rule = next((r for r in self.nat.source_rules.values() if r.acl in self.access_lists
+                         and self.access_lists[r.acl].evaluate(packet) == AclAction.PERMIT), None)
+            address = self._addresses.get(rule.name) if rule and rule.target == "interface" else None
+            packet = self.nat.outbound(packet, rule, address.ip if address else None)
             if packet is None:
                 return None
         if not self._permits(route.port_id, "out", packet):

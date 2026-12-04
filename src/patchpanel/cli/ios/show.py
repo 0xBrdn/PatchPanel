@@ -1,3 +1,4 @@
+from patchpanel.cli.ios.nat import config_lines as nat_config
 from patchpanel.cli.ios.routing import global_config, interface_config
 from patchpanel.cli.ios.port_security import security_config_lines
 from patchpanel.network.lacp import ChannelMode, MemberState
@@ -124,7 +125,7 @@ def show_monitor_session(switch: Switch, number: int | None = None) -> str:
 
 
 def running_config(switch: Switch, hostname: str) -> str:
-    lines = [f"hostname {hostname}", *global_config(switch.routing)]
+    lines = [f"hostname {hostname}", *nat_config(switch.routing.nat), *global_config(switch.routing)]
     for number, session in sorted(switch.span.sessions.items()):
         for port, direction in sorted(session.sources.items()):
             lines.append(f"monitor session {number} source interface {port} {direction}")
