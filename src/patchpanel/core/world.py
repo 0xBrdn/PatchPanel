@@ -92,3 +92,5 @@ class PhysicalDevice:
     room_id: str
     rack_id: str | None = None
     interfaces: list[NetworkInterface] = field(default_factory=list)
+    monitor_on: bool = True
+    screen_locked: bool = False

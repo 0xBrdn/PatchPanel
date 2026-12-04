@@ -124,6 +124,13 @@ class ShellState:
         return self._cwd
 
     @property
+    def has_directory_session(self) -> bool:
+        if self.directory is None:
+            return False
+        ticket = self._directory_sessions.get((self.directory, self.user.casefold()))
+        return ticket is not None and self.directory.session_user(ticket.token) is not None
+
+    @property
     def directory_ticket(self) -> AuthTicket | None:
         directory = self.directory
         if directory is None:
