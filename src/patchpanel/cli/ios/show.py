@@ -128,7 +128,10 @@ def show_monitor_session(switch: Switch, number: int | None = None) -> str:
 
 
 def running_config(switch: Switch, hostname: str) -> str:
-    lines = [f"hostname {hostname}", *vpn_config(switch.routing.vpn), *vty_config(switch.management.vty), *management_config(switch.management), *nat_config(switch.routing.nat), *global_config(switch.routing)]
+    lines = [
+        f"hostname {hostname}", *vpn_config(switch.routing.vpn), *vty_config(switch.management.vty),
+        *management_config(switch.management), *global_config(switch.routing),
+    ]
     for number, session in sorted(switch.span.sessions.items()):
         for port, direction in sorted(session.sources.items()):
             lines.append(f"monitor session {number} source interface {port} {direction}")
@@ -179,5 +182,8 @@ def running_config(switch: Switch, hostname: str) -> str:
     for name, config in switch.routing.subinterfaces.items():
         lines.extend(("!", f"interface {name}", f" encapsulation dot1Q {config.vlan_id}"))
         lines.extend(interface_config(switch.routing, name))
+    nat = nat_config(switch.routing.nat)
+    if nat:
+        lines.extend(("!", *nat))
     lines.append("end")
     return "\n".join(lines)

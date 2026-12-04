@@ -107,7 +107,9 @@ def show_access_lists(router: Router) -> str:
 
 
 def global_config(router: Router) -> list[str]:
-    lines = [f"ip vrf {name}" for name in sorted(router.vrfs)]
+    lines = []
+    for name in sorted(router.vrfs):
+        lines.extend((f"ip vrf {name}", " exit"))
     for vrf in (None, *sorted(router.vrfs)):
         prefix = f"ip route vrf {vrf}" if vrf else "ip route"
         for network, gateway in sorted(router.static_routes_in(vrf).items()):
@@ -125,6 +127,7 @@ def global_config(router: Router) -> list[str]:
         lines.append(f"router ospf {router.ospf_process}")
         for network in sorted(router.ospf_networks):
             lines.append(f" network {network.network_address} {network.hostmask} area {int(router.ospf_area)}")
+        lines.append(" exit")
     return lines
 
 
