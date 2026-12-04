@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from functools import partial
+
 import pygame
 
 from patchpanel.ad.domain import Domain
@@ -10,6 +12,7 @@ from patchpanel.core.topology import World
 from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, Room, WallJack
 from patchpanel.network.firewall import Firewall
 from patchpanel.network.switch import Switch
+from patchpanel.ui.render.pipeline import DrawBuffer, Layer
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
 
 TILE = 32
@@ -55,6 +58,24 @@ class RoomMap:
         return any(bounds.inflate(-2, -2).collidepoint(tile) for bounds in self.rooms.values())
 
     def draw(self, screen: pygame.Surface) -> None:
+        buffer = DrawBuffer()
+        self.queue_draw(screen, buffer)
+        buffer.render()
+
+    def queue_draw(self, screen: pygame.Surface, buffer: DrawBuffer) -> None:
+        buffer.add(Layer.FLOOR, "rooms", partial(self._draw_floor, screen))
+        for door in self.world.doors:
+            buffer.add(Layer.OBJECTS, door.id, partial(self._draw_door, screen, door), y=self.doors[door.id][1])
+        for rack in self.world.racks:
+            x, y = self.racks[rack.id]
+            buffer.add(Layer.OBJECTS, rack.id, partial(self._draw_rack, screen, x, y), y=y)
+        for host, (x, y) in self.host_tiles.items():
+            buffer.add(Layer.OBJECTS, host, partial(self._draw_host, screen, x, y), y=y)
+        for jack in self.world.wall_jacks:
+            x, y = self.jacks[jack.id]
+            buffer.add(Layer.OBJECTS, jack.id, partial(self._draw_jack, screen, x, y), y=y)
+
+    def _draw_floor(self, screen: pygame.Surface) -> None:
         screen.fill(BACKGROUND)
         for room in self.world.rooms:
             bounds = self.rooms[room.id]
@@ -64,36 +85,37 @@ class RoomMap:
                     rect = pygame.Rect(x * TILE, y * TILE, TILE - 1, TILE - 1)
                     screen.fill(WALL if edge else SURFACE, rect)
 
-        for door in self.world.doors:
-            x, y = self.doors[door.id]
-            rect = pygame.Rect(x * TILE, y * TILE, TILE, TILE)
-            screen.fill(SURFACE, rect)
-            cx, cy = rect.center
-            if door.locked:
-                pygame.draw.rect(screen, WARNING, (cx - 5, cy - 9, 10, 12), 2, 4)
-                pygame.draw.rect(screen, WARNING, (cx - 8, cy - 2, 16, 11), border_radius=2)
-            elif door.id not in self.open_doors:
-                pygame.draw.lines(screen, ACCENT, False, [(cx - 8, cy), (cx - 2, cy + 6), (cx + 9, cy - 6)], 3)
+    def _draw_door(self, screen: pygame.Surface, door: Door) -> None:
+        x, y = self.doors[door.id]
+        rect = pygame.Rect(x * TILE, y * TILE, TILE, TILE)
+        screen.fill(SURFACE, rect)
+        cx, cy = rect.center
+        if door.locked:
+            pygame.draw.rect(screen, WARNING, (cx - 5, cy - 9, 10, 12), 2, 4)
+            pygame.draw.rect(screen, WARNING, (cx - 8, cy - 2, 16, 11), border_radius=2)
+        elif door.id not in self.open_doors:
+            pygame.draw.lines(screen, ACCENT, False, [(cx - 8, cy), (cx - 2, cy + 6), (cx + 9, cy - 6)], 3)
 
-        for rack in self.world.racks:
-            x, y = self.racks[rack.id]
-            frame = pygame.Rect(x * TILE + 3, y * TILE + 1, TILE - 6, TILE - 2)
-            pygame.draw.rect(screen, BACKGROUND, frame)
-            pygame.draw.rect(screen, TEXT, frame, 2)
-            for offset in (7, 14, 21):
-                screen.fill(WALL, (frame.left + 4, frame.top + offset, frame.width - 8, 3))
+    @staticmethod
+    def _draw_rack(screen: pygame.Surface, x: int, y: int) -> None:
+        frame = pygame.Rect(x * TILE + 3, y * TILE + 1, TILE - 6, TILE - 2)
+        pygame.draw.rect(screen, BACKGROUND, frame)
+        pygame.draw.rect(screen, TEXT, frame, 2)
+        for offset in (7, 14, 21):
+            screen.fill(WALL, (frame.left + 4, frame.top + offset, frame.width - 8, 3))
 
-        for x, y in self.host_tiles.values():
-            display = pygame.Rect(x * TILE + 3, y * TILE + 4, TILE - 6, TILE - 13)
-            screen.fill(BACKGROUND, display)
-            pygame.draw.rect(screen, ACCENT, display, 2)
-            screen.fill(TEXT, (display.centerx - 5, display.bottom + 2, 10, 3))
+    @staticmethod
+    def _draw_host(screen: pygame.Surface, x: int, y: int) -> None:
+        display = pygame.Rect(x * TILE + 3, y * TILE + 4, TILE - 6, TILE - 13)
+        screen.fill(BACKGROUND, display)
+        pygame.draw.rect(screen, ACCENT, display, 2)
+        screen.fill(TEXT, (display.centerx - 5, display.bottom + 2, 10, 3))
 
-        for jack in self.world.wall_jacks:
-            x, y = self.jacks[jack.id]
-            plate = pygame.Rect(x * TILE + 7, y * TILE + 7, 18, 18)
-            screen.fill(TEXT, plate)
-            screen.fill(BACKGROUND, plate.inflate(-6, -8))
+    @staticmethod
+    def _draw_jack(screen: pygame.Surface, x: int, y: int) -> None:
+        plate = pygame.Rect(x * TILE + 7, y * TILE + 7, 18, 18)
+        screen.fill(TEXT, plate)
+        screen.fill(BACKGROUND, plate.inflate(-6, -8))
 
 
 def example_map() -> RoomMap:
