@@ -18,6 +18,7 @@ from patchpanel.ui.render.culling import visible_cells
 from patchpanel.ui.render.device_leds import DeviceLeds, LedState
 from patchpanel.ui.render.pipeline import DrawBuffer, Layer
 from patchpanel.ui.render.tilemap import TILE, WALL, TilemapRenderer
+from patchpanel.ui.render.workstation import ScreenState, draw_screen, screen_state
 from patchpanel.ui.theme import ACCENT, BACKGROUND, ERROR, SURFACE, TEXT, WARNING
 
 
@@ -47,8 +48,18 @@ class RoomMap:
 
     _leds: DeviceLeds = field(init=False, repr=False, compare=False)
 
+    terminal_host: str | None = field(default=None, init=False)
+    _workstations: dict[str, PhysicalDevice] = field(init=False, repr=False, compare=False)
+
     def __post_init__(self) -> None:
+        self._workstations = {d.id: d for d in self.world.devices if d.kind in ("workstation", "laptop")}
         self._leds = DeviceLeds(self.world.devices, self.world.cabling.events)
+
+    def workstation_screen(self, host: str) -> ScreenState | None:
+        device = self._workstations.get(host)
+        if device is None:
+            return None
+        return screen_state(device, self.linux_hosts.get(host), self.terminal_host == host)
 
     def _packet_count(self, port: PortRef) -> int:
         device = self.ios_devices.get(port.owner_id) or self.firewalls.get(port.owner_id)
@@ -158,6 +169,9 @@ class RoomMap:
         display = pygame.Rect(x * TILE + 3, y * TILE + 4, TILE - 6, TILE - 13)
         screen.fill(BACKGROUND, display)
         pygame.draw.rect(screen, ACCENT, display, 2)
+        state = self.workstation_screen(host)
+        if state is not None:
+            draw_screen(screen, display.inflate(-4, -4), state)
         self._draw_port_leds(screen, display.left + 3, display.top + 3, self._leds.device_ports.get(host, []), now)
         screen.fill(TEXT, (display.centerx - 5, display.bottom + 2, 10, 3))
 

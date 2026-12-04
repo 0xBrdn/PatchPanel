@@ -11,11 +11,13 @@ from patchpanel.core.spatial.vision import VisionCone
 from patchpanel.ui.render.culling import visible_cells
 from patchpanel.ui.render.tilemap import TILE
 
+from patchpanel.ui.render.workstation import GLOW
+
 if TYPE_CHECKING:
     from patchpanel.ui.room_map import RoomMap
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=6)
 def _glow(color: tuple[int, int, int], radius: int) -> pygame.Surface:
     glow = pygame.Surface((radius * 2 + 1, radius * 2 + 1))
     for r in range(radius, 0, -1):
@@ -95,7 +97,10 @@ class LightingPass:
                 if pulse:
                     color, radius = (70, 5, 3), TILE * 2
                 elif device.kind in ("workstation", "laptop"):
-                    color, radius = (4, 23, 36), TILE
+                    glow = GLOW.get(layout.workstation_screen(device.id))
+                    if glow is None:
+                        continue
+                    color, radius = glow, TILE
                 elif active:
                     color, radius = (3, 35, 12), TILE // 2
                 else:

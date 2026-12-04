@@ -174,6 +174,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
         if monitor is not None and monitor.advance(elapsed_ms) != Outcome.RUNNING:
             break
         buffer = DrawBuffer()
+        room_map.terminal_host = console.target_id if isinstance(console, LinuxConsole) else None
         room_map.queue_draw(screen, buffer)
         if player is not None:
             room_id = current_room(room_map, player.position, room_id)
