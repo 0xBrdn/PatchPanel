@@ -8,6 +8,8 @@ from types import MappingProxyType
 from typing import Literal
 
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
+from patchpanel.network.bgp import Bgp
+from patchpanel.packets.bgp import BgpUpdate
 from patchpanel.network.nat import Nat
 from patchpanel.network.acl import AclAction, IPv4Acl
 from patchpanel.packets.frame import EthernetFrame, L3Payload
@@ -30,6 +32,7 @@ class Router:
     def __init__(self, device: PhysicalDevice) -> None:
         self.device = device
         self.nat = Nat()
+        self.bgp: Bgp | None = None
         self._addresses: dict[str, IPv4Interface] = {}
         self._subinterfaces: dict[str, Subinterface] = {}
         self._port_vrfs: dict[str, str] = {}
@@ -128,13 +131,33 @@ class Router:
         else:
             self._static_routes.setdefault(vrf, {})[prefix] = IPv4Address(next_hop)
 
+    def _bgp_ports(self, connected: Mapping[IPv4Network, str]) -> dict[IPv4Address, str]:
+        if self.bgp is None:
+            return {}
+        return {peer: port for peer in self.bgp.neighbors for network, port in connected.items()
+                if peer in network and peer != self._addresses[port].ip}
+
+    def bgp_updates(self, peer: IPv4Address) -> tuple[BgpUpdate, ...]:
+        if self.bgp is None:
+            return ()
+        connected = self.connected_routes
+        ports = self._bgp_ports(connected)
+        if peer not in ports:
+            return ()
+        installed = connected.keys() | self.ospf_routes.keys()
+        installed.update(prefix for prefix, hop in self.static_routes.items()
+                         if any(hop in net and hop != self._addresses[port].ip for net, port in connected.items()))
+        return self.bgp.updates(peer, self._addresses[ports[peer]].ip, installed, ports)
+
     def lookup(self, destination: IPv4Address | str, *, vrf: str | None = None) -> Route | None:
         """Select the longest active prefix, preferring connected routes on a tie."""
         address = IPv4Address(destination)
         connected = self.connected_routes_in(vrf)
         learned = self.ospf_routes_in(vrf)
         static = self.static_routes_in(vrf)
-        networks = connected.keys() | static.keys() | learned.keys()
+        ports = self._bgp_ports(connected) if vrf is None else {}
+        external = self.bgp.best_paths(ports) if self.bgp and ports else {}
+        networks = connected.keys() | static.keys() | learned.keys() | external.keys()
         prefixes = (network for network in networks if address in network)
         for network in sorted(prefixes, key=lambda prefix: prefix.prefixlen, reverse=True):
             if network in connected:
@@ -144,6 +167,9 @@ class Router:
                 for subnet, port_id in connected.items():
                     if gateway in subnet and gateway != self._addresses[port_id].ip:
                         return Route(network, port_id, gateway)
+            if network in external:
+                hop = external[network].next_hop
+                return Route(network, ports[hop], hop)
             if network in learned:
                 return learned[network]
         return None
