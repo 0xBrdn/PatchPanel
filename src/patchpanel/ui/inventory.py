@@ -32,7 +32,7 @@ class InventoryModal:
             self.item = next((i for i, item in enumerate(self.items) if isinstance(item, EthernetCable)), 0)
         self.message = ""
 
-    def handle(self, key: int) -> None:
+    def handle(self, key: int) -> str | None:
         self.message = ""
         if key in (pygame.K_UP, pygame.K_DOWN) and self.items:
             self.item = (self.item + (1 if key == pygame.K_DOWN else -1)) % len(self.items)
@@ -60,8 +60,10 @@ class InventoryModal:
                 else:
                     self.cabling.plug(cable, port)
                     self.message = "Connected."
+                return "cable_plugging"
             except ValueError as error:
                 self.message = str(error)
+        return None
 
     def draw(self, screen: pygame.Surface, font: pygame.font.Font) -> None:
         box = pygame.Rect(0, 0, 580, 226)

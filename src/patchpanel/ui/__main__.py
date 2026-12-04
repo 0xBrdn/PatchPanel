@@ -11,6 +11,7 @@ from patchpanel.audio.backends import create_backend
 from patchpanel.audio.manifest import SoundBank
 from patchpanel.audio.mapping import SoundMapping
 from patchpanel.core.settings import PlayerLook, Settings
+from patchpanel.core.npc import NPC
 from patchpanel.core.actor import Actor
 from patchpanel.core.mission_monitor import MissionMonitor, Outcome
 from patchpanel.core.mission_score import score_mission
@@ -23,9 +24,10 @@ from patchpanel.ui.linux_console import LinuxConsole
 from patchpanel.ui.menu import main_menu, scenarios
 from patchpanel.ui.packet_inspector import PacketInspector
 from patchpanel.ui.player import Player, movement_input
+from patchpanel.ui.render.actor_animation import ActorAnimations, queue_actor
 from patchpanel.ui.render.lighting import LightingPass
 from patchpanel.ui.render.pipeline import DrawBuffer, Layer
-from patchpanel.ui.room_map import TILE, RoomMap, example_map
+from patchpanel.ui.room_map import TILE, RoomMap, example_map, sprite_atlas
 from patchpanel.ui.security_panel import SecurityPanel
 from patchpanel.ui.whiteboard import Whiteboard
 from patchpanel.ui.theme import SURFACE, TEXT
@@ -58,11 +60,13 @@ def run(
             ambience = Ambience(bank, layout.ambience_zones())
             tier = active_monitor.detection.tier if active_monitor else DetectionTier.NORMAL
             music = AdaptiveMusic(bank, layout.world.cabling.events, tier=tier)
+            animations = ActorAnimations(layout.world.clock, layout.world.cabling.events)
             try:
                 with mapping.listen(layout.world.cabling.events, bank):
                     return _play(screen, font, update, layout, status, active_monitor, menu_enabled, ambience, music,
-                                 LightingPass(layout) if lighting_enabled else None, settings.player_look)
+                                 LightingPass(layout) if lighting_enabled else None, settings.player_look, animations)
             finally:
+                animations.close()
                 music.close()
                 ambience.close()
 
@@ -82,7 +86,7 @@ def run(
 
 
 def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambience: Ambience, music: AdaptiveMusic,
-          lighting: LightingPass | None, look: PlayerLook) -> bool | None:
+          lighting: LightingPass | None, look: PlayerLook, animations: ActorAnimations) -> bool | None:
     if mission is None:
         mission = MissionStatus(role=monitor.role if monitor else "Blue")
     if monitor is not None and mission.role != monitor.role:
@@ -130,7 +134,8 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                 if event.key in (pygame.K_ESCAPE, pygame.K_i):
                     modal = None
                 else:
-                    modal.handle(event.key)
+                    if gesture := modal.handle(event.key):
+                        animations.gesture("player", gesture)
             elif event.key == pygame.K_F3 and lighting is not None:
                 lighting.debug_cones = not lighting.debug_cones
             elif event.key == pygame.K_ESCAPE and menu_enabled:
@@ -144,6 +149,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                 if target is not None and target.target_id in room_map.doors:
                     door = next(d for d in room_map.world.doors if d.id == target.target_id)
                     actor = next((a for a in room_map.world.actors if a.id == "player"), None)
+                    animations.gesture("player", "badge_swipe")
                     granted = door.attempt_access(room_map.world.cabling.events, actor.badge_level if actor else None,
                                                   badge_ids=actor.badge_ids if actor else (),
                                                   from_room=current_room(room_map, player.position, room_id))
@@ -157,6 +163,8 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                     room_map.dispense(target.target_id, target.console)
                 elif target is not None and target.console is not None:
                     console_type = LinuxConsole if target.console == "linux" else IosConsole
+                    if target.console == "ios":
+                        animations.gesture("player", "rack_opening")
                     console = console_type(room_map, target.target_id)
             elif event.key in (pygame.K_i, pygame.K_c):
                 room_id = current_room(room_map, player.position, room_id)
@@ -189,6 +197,12 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
         buffer = DrawBuffer()
         room_map.terminal_host = console.target_id if isinstance(console, LinuxConsole) else None
         room_map.queue_draw(screen, buffer)
+        atlas = sprite_atlas()
+        for actor in room_map.world.actors:
+            if isinstance(actor, NPC) and not actor.in_transit:
+                x, y = actor.position
+                center = (x * TILE + TILE // 2, y * TILE + TILE // 2)
+                queue_actor(buffer, screen, atlas, actor.id, center, animations.npc_frame(actor))
         if player is not None:
             room_id = current_room(room_map, player.position, room_id)
             tile = int(player.position.x // TILE), int(player.position.y // TILE)
@@ -197,7 +211,12 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                 alarm = mission.active_alerts > 0 or (monitor is not None and monitor.detection.tier == DetectionTier.LOCKDOWN)
                 buffer.add(Layer.LIGHTING, "player vision",
                            partial(lighting.draw, screen, tile, player.facing_degrees, alarm=alarm))
-            buffer.add(Layer.ACTORS, "player", partial(player.draw, screen))
+            action = "typing" if console is not None else "idle"
+            if isinstance(inspector, (PacketInspector, SecurityPanel)):
+                action = "tablet_hacking"
+            frame = animations.frame("player", "body", (player.position.x, player.position.y),
+                                     action, facing=player.facing_degrees)
+            queue_actor(buffer, screen, atlas, "player", (round(player.position.x), round(player.position.y)), frame)
             interaction = nearest_interaction(room_map, player.position)
             if interaction is not None:
                 buffer.add(Layer.OVERLAYS, "interaction", partial(draw_prompt, screen, font, interaction))

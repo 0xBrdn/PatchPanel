@@ -26,7 +26,7 @@ from patchpanel.ui.theme import ACCENT, BACKGROUND, ERROR, SURFACE, TEXT, WARNIN
 
 
 @cache
-def _decor_atlas() -> SpriteAtlas:
+def sprite_atlas() -> SpriteAtlas:
     return SpriteAtlas(Path(__file__).resolve().parents[3] / "assets" / "manifest.yaml")
 
 
@@ -130,7 +130,7 @@ class RoomMap:
         for room, fixtures in self.break_fixtures.items():
             for kind, (x, y) in fixtures.items():
                 if area.collidepoint(x, y):
-                    image = _decor_atlas().get(f"office_{kind}")
+                    image = sprite_atlas().get(f"office_{kind}")
                     buffer.add(Layer.OBJECTS, f"{room} {kind}", partial(screen.blit, image, (x * TILE, y * TILE)), y=y)
         for room, (x, y) in self.whiteboards.items():
             rect = pygame.Rect(x * TILE, y * TILE, TILE * 2, TILE)
@@ -206,7 +206,7 @@ class RoomMap:
             pygame.draw.lines(screen, ACCENT, False, [(cx - 8, cy), (cx - 2, cy + 6), (cx + 9, cy - 6)], 3)
 
         if door.locked or door.controller is not None:
-            reader = _decor_atlas().get("facility_badge_reader", (12, 12))
+            reader = sprite_atlas().get("facility_badge_reader", (12, 12))
             screen.blit(reader, (rect.right - 12, rect.top))
             result = self.reader_result(door.id)
             color = WARNING if result is None else ACCENT if result else ERROR
