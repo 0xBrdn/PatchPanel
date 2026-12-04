@@ -4,7 +4,7 @@ from patchpanel.ad.auth import AuthenticationService
 from patchpanel.ad.domain import Domain
 from patchpanel.ad.permissions import AccessEntry, Permission, ResourcePermissions
 from patchpanel.cli.linux.parser import LinuxShell
-from patchpanel.cli.linux.state import ShellState
+from patchpanel.cli.linux.state import Directory, File, ShellState
 
 pytestmark = pytest.mark.v1
 
@@ -61,3 +61,20 @@ def test_simulated_login_checks_workstation_permissions(shell):
     assert "permitted" in peer.journal[-1].message
     assert peer.user == "operator"
     assert peer.directory_ticket is None
+
+
+def test_smb_listing_requires_read_access_to_the_named_share(shell: LinuxShell) -> None:
+    peer = ShellState("operator", "files")
+    shell.state.visible_peers.append(peer)
+    assert shell.state.directory is not None
+    acl = ResourcePermissions(shell.state.directory.domain)
+    peer.server_permissions = acl
+    peer.smb_shares["Reports"] = Directory({"summary.txt": File()})
+    command = "smbclient.py //FILES/reports -c ls"
+    acl.set_acl("files", (AccessEntry("alice", Permission.READ, True),))
+    assert shell.execute(command).exit_code == 1
+    acl.set_acl("files", (AccessEntry("alice", Permission.READ, True),), share="Reports")
+    assert shell.execute(command).stdout == "summary.txt\n"
+    assert shell.execute("smbclient.py //files/reports/.. -c ls").exit_code == 2
+    shell.state.directory_ticket = None
+    assert shell.execute(command).exit_code == 1
