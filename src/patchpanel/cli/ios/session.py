@@ -14,12 +14,14 @@ from patchpanel.cli.ios.show import (
     show_arp_inspection,
     show_dhcp_bindings,
     show_interfaces_status,
+    show_monitor_session,
     show_etherchannel_summary,
     show_ip_interface_brief,
     show_mac_address_table,
     show_vlan_brief,
 )
 from patchpanel.network.lacp import ChannelMode
+from patchpanel.network.span import SpanDirection
 from patchpanel.network.switch import Switch
 from patchpanel.core.clock import SimClock
 from patchpanel.core.cabling import Cabling, PortRef
@@ -73,7 +75,7 @@ class IosSession:
             privileged = (*_CONFIG_FILES, "show arp", "show ip route", "show ip route vrf <name>", "show access-lists", "show dot1x all", "ping <address>")
             if self.mode is IosMode.PRIV:
                 privileged += ("show ip dhcp snooping", "show ip dhcp snooping binding", "show ip arp inspection")
-                privileged += ("show etherchannel summary",)
+                privileged += ("show etherchannel summary", "show monitor session", "show monitor session <number>")
                 privileged += tuple(f"show port-security interface {name}" for name in ports)
             return (*transitions, *_SHOW, *(privileged if self.mode is IosMode.PRIV else ()))
         if self.mode in (IosMode.CONFIG, IosMode.CONFIG_IF):
@@ -81,6 +83,11 @@ class IosSession:
             commands = [*transitions, "interface port-channel <number>", *(f"interface {name}" for name in names)]
             if self.mode is IosMode.CONFIG:
                 commands.extend(routing.GLOBAL_COMMANDS)
+                commands.append("no monitor session <number>")
+                for port in ports:
+                    source = f"monitor session <number> source interface {port}"
+                    commands.extend((source, *(f"{source} {direction}" for direction in SpanDirection)))
+                    commands.append(f"monitor session <number> destination interface {port}")
                 commands.extend(("ip dhcp snooping", "no ip dhcp snooping",
                                  "ip dhcp snooping vlan <list>", "no ip dhcp snooping vlan <list>",
                                  "ip arp inspection vlan <list>", "no ip arp inspection vlan <list>"))
@@ -126,6 +133,8 @@ class IosSession:
             command = " ".join(tokens)
             if tokens[:2] == ("show", "port-security"):
                 return show_port_security(self.switch, ports[tokens[3]])
+            if tokens[:3] == ("show", "monitor", "session"):
+                return show_monitor_session(self.switch, int(tokens[3]) if len(tokens) == 4 else None)
             if command == "show etherchannel summary":
                 return show_etherchannel_summary(self.switch, self.clock.sim_time if self.clock else 0)
             if command == "show dot1x all":
@@ -188,6 +197,17 @@ class IosSession:
                 line = complete_line(line.rstrip(), ["interface <interface>"], names)
             tokens = match_command(line, self.commands())
             router = self.switch.routing
+            if tokens[:2] == ("monitor", "session"):
+                number, port = int(tokens[2]), ports[tokens[5]].id
+                if tokens[3] == "source":
+                    direction = SpanDirection(tokens[6]) if len(tokens) == 7 else SpanDirection.BOTH
+                    self.switch.span.set_source(number, port, direction)
+                else:
+                    self.switch.span.set_destination(number, port)
+                return None
+            if tokens[:3] == ("no", "monitor", "session"):
+                self.switch.span.sessions.pop(int(tokens[3]), None)
+                return None
             if tokens[0] == "access-list":
                 routing.append_rule(router, tokens + rule_args)
                 return None

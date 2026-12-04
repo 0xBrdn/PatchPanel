@@ -47,6 +47,10 @@ class PacketInspector:
             if device.kind in ("workstation", "laptop", "server") or device.id in layout.linux_hosts:
                 state = host_state(layout, device.id)
                 self.sources.extend((f"{device.id}/{name}", buffer) for name, buffer in state.captures.items())
+        for name, switch in layout.ios_devices.items():
+            for number, session in sorted(switch.span.sessions.items()):
+                if session.destination:
+                    self.sources.append((f"{name}/{session.destination} (SPAN {number})", session.capture))
         self.source = 0
         self.expression = ""
         self.matches = compile_filter("")

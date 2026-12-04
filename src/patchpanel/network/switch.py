@@ -14,6 +14,7 @@ from patchpanel.network.mab import MabSession
 from patchpanel.network.port_security import PortSecurity, ViolationMode
 from patchpanel.network.radius import RadiusServer
 from patchpanel.network.router import Router
+from patchpanel.network.span import LocalSpan, SpanDirection
 from patchpanel.packets.eapol import (
     EAPOL_ETHERTYPE, PAE_GROUP_MAC, EapFailure, EapolStart, EapRequestIdentity,
     EapResponse, EapSuccess,
@@ -79,6 +80,7 @@ class Switch:
         self.startup_config: str | None = None
         self.device = device
         self.routing = Router(device)
+        self.span = LocalSpan(device.id, device.interfaces)
         self.dhcp_snooping = DhcpSnooping()
         self.dai = DynamicArpInspection(self.dhcp_snooping)
         self.aging_seconds = aging_seconds
@@ -420,6 +422,16 @@ class Switch:
 
     def forward_frames(self, frame: EthernetFrame, ingress_id: str, now: float) -> dict[str, EthernetFrame]:
         ingress = self._port(ingress_id)
+        if self.span.is_destination(ingress_id) or not ingress.link_up or not ingress.admin_up or self.is_err_disabled(ingress_id):
+            return {}
+        self.span.observe(ingress_id, SpanDirection.RX, frame)
+        outgoing = self._forward_frames(frame, ingress, now)
+        for port, transmitted in outgoing.items():
+            self.span.observe(port, SpanDirection.TX, transmitted)
+        return outgoing
+
+    def _forward_frames(self, frame: EthernetFrame, ingress: NetworkInterface, now: float) -> dict[str, EthernetFrame]:
+        ingress_id = ingress.id
         config = self._port_vlans.get(ingress_id, _DEFAULT_ACCESS)
         if not self._can_forward(ingress):
             return {}
@@ -478,7 +490,7 @@ class Switch:
             group = channels.group(port.id)
             if group is not None and (group == ingress_group or channels.state(port.id, now) != MemberState.BUNDLED):
                 continue
-            if port.id == ingress_id or not self._can_forward(port):
+            if port.id == ingress_id or self.span.is_destination(port.id) or not self._can_forward(port):
                 continue
             if self._dot1x.get(port.id) is Dot1xState.UNAUTHORIZED:
                 continue

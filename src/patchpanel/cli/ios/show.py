@@ -113,8 +113,23 @@ def show_dhcp_bindings(switch: Switch, now: float | None) -> str:
     return _table(rows) + f"\nTotal bindings: {len(rows) - 1}"
 
 
+def show_monitor_session(switch: Switch, number: int | None = None) -> str:
+    lines = []
+    for key, session in sorted(switch.span.sessions.items()):
+        if number is None or number == key:
+            lines.append(f"Session {key} (local)")
+            lines.extend(f"Source: {port} ({direction})" for port, direction in sorted(session.sources.items()))
+            lines.append(f"Destination: {session.destination or 'none'}")
+    return "\n".join(lines) or "No matching SPAN sessions"
+
+
 def running_config(switch: Switch, hostname: str) -> str:
     lines = [f"hostname {hostname}", *global_config(switch.routing)]
+    for number, session in sorted(switch.span.sessions.items()):
+        for port, direction in sorted(session.sources.items()):
+            lines.append(f"monitor session {number} source interface {port} {direction}")
+        if session.destination:
+            lines.append(f"monitor session {number} destination interface {session.destination}")
     snooping = switch.dhcp_snooping
     if switch.dai.vlans:
         lines.append("ip arp inspection vlan " + ",".join(map(str, sorted(switch.dai.vlans))))
