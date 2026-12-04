@@ -1,7 +1,10 @@
+from pathlib import Path
+
 import pytest
 
 pygame = pytest.importorskip("pygame")
 
+from patchpanel.core.settings import PlayerLook, Settings
 from patchpanel.ui.player import HALF_SIZE, SPEED, Player
 from patchpanel.ui.room_map import TILE, example_map
 
@@ -36,3 +39,13 @@ def test_door_collision(locked, opened, crosses):
         assert player.position.x > (x + 1) * TILE
     else:
         assert player.position.x + HALF_SIZE <= x * TILE
+
+
+def test_spawn_uses_saved_player_look(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    look = PlayerLook(name="Robin", body_color="#aa7755", outfit_color="#224466", hat="cap", vest="reflective")
+    Settings(player_look=look).save(path)
+
+    player = Player.spawn(example_map(), look=Settings.load(path).player_look)
+    assert player is not None
+    assert player.look == look
