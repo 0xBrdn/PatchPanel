@@ -152,6 +152,9 @@ class EventBus:
         else:
             raise TypeError("Expected an Event subclass")
 
+    def unsubscribe(self, listener: Callable[..., None]) -> None:
+        self._listeners = [(kind, callback) for kind, callback in self._listeners if callback != listener]
+
     def publish(self, event: Event) -> None:
         for event_type, listener in tuple(self._listeners):
             if isinstance(event, event_type):

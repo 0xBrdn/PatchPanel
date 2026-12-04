@@ -1,0 +1,9 @@
+schema_version: 2
+cues:
+  - {event: CablePlugged, sound: rj45_click_in}
+  - {event: CableUnplugged, sound: rj45_click_out}
+  - {event: BadgeScanned, when: {granted: true}, sound: badge_beep_ok}
+  - {event: BadgeScanned, when: {granted: false}, sound: badge_beep_denied}
+  - {event: DoorAccessed, when: {granted: true}, sound: door_open}
+  - {event: AlertRaised, sound: alarm_security}
+  - {event: DetectionLevelChanged, when: {tier: lockdown}, sound: siem_alert}
