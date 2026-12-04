@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv4Network
 
-from patchpanel.cli.ios import bgp, management, nat, routing, vty
+from patchpanel.cli.ios import bgp, management, nat, routing, vpn, vty
 from patchpanel.cli.ios.diagnostics import Ipv4Diagnostics
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import complete_line, match_command, tokenize
@@ -21,6 +21,7 @@ from patchpanel.cli.ios.show import (
     show_vlan_brief,
 )
 from patchpanel.packets.remote_access import RemoteProtocol, RemoteAccessMessage
+from patchpanel.network.vpn import CryptoMap, IkePolicy
 from patchpanel.network.bgp import Bgp
 from patchpanel.network.lacp import ChannelMode
 from patchpanel.network.span import SpanDirection
@@ -45,6 +46,8 @@ _TRANSITIONS: dict[IosMode, dict[str, IosMode | None]] = {
     IosMode.CONFIG_IF: _SUBMODE_EXITS,
     IosMode.CONFIG_VLAN: _SUBMODE_EXITS,
     IosMode.CONFIG_ROUTER: _SUBMODE_EXITS,
+    IosMode.CONFIG_ISAKMP: _SUBMODE_EXITS,
+    IosMode.CONFIG_CRYPTO_MAP: _SUBMODE_EXITS,
     IosMode.CONFIG_LINE: _SUBMODE_EXITS,
     IosMode.CONFIG_VRF: _SUBMODE_EXITS,
 }
@@ -62,6 +65,8 @@ class IosSession:
     selected_subinterface: str | None = field(default=None, init=False)
     selected_channel: int | None = field(default=None, init=False)
     configuring_bgp: bool = field(default=False, init=False)
+    selected_policy: IkePolicy | None = field(default=None, init=False)
+    selected_map: CryptoMap | None = field(default=None, init=False)
     selected_vlan: int | None = field(default=None, init=False)
 
     selected_lines: range = field(default=range(0), init=False)
@@ -97,7 +102,7 @@ class IosSession:
             if self.mode is IosMode.PRIV:
                 privileged += ("show ip dhcp snooping", "show ip dhcp snooping binding", "show ip arp inspection")
                 privileged += ("show ip bgp", "show ip bgp summary")
-                privileged += ("show logging", "show ip nat translations", "show etherchannel summary", "show monitor session", "show monitor session <number>")
+                privileged += ("show crypto session", "show logging", "show ip nat translations", "show etherchannel summary", "show monitor session", "show monitor session <number>")
                 privileged += tuple(f"show port-security interface {name}" for name in ports)
             return (*transitions, *_SHOW, *(privileged if self.mode is IosMode.PRIV else ()))
         if self.mode in (IosMode.CONFIG, IosMode.CONFIG_IF):
@@ -109,6 +114,7 @@ class IosSession:
                 commands.extend(nat.GLOBAL_COMMANDS)
                 commands.extend(management.COMMANDS)
                 commands.extend(vty.GLOBAL_COMMANDS)
+                commands.extend(vpn.GLOBAL_COMMANDS)
                 commands.append("no monitor session <number>")
                 for port in ports:
                     source = f"monitor session <number> source interface {port}"
@@ -136,6 +142,10 @@ class IosSession:
             if self.selected_subinterface is not None:
                 commands.extend(routing.INTERFACE_COMMANDS)
             return tuple(commands)
+        if self.mode is IosMode.CONFIG_ISAKMP:
+            return (*transitions, *vpn.POLICY_COMMANDS)
+        if self.mode is IosMode.CONFIG_CRYPTO_MAP:
+            return (*transitions, *vpn.MAP_COMMANDS)
         if self.mode is IosMode.CONFIG_LINE:
             return (*transitions, *vty.LINE_COMMANDS)
         if self.mode is IosMode.CONFIG_ROUTER:
@@ -177,6 +187,8 @@ class IosSession:
                 return show_monitor_session(self.switch, int(tokens[3]) if len(tokens) == 4 else None)
             if tokens[:3] == ("show", "ip", "bgp"):
                 return bgp.show(self.switch.routing, summary=len(tokens) == 4)
+            if command == "show crypto session":
+                return vpn.show_sessions(self.switch.routing.vpn)
             if command == "show logging":
                 return management.show_logging(self.switch.management)
             if command == "show ip nat translations":
@@ -211,6 +223,28 @@ class IosSession:
                 return "[OK]"
             if command in _SHOW:
                 return _SHOW[command](self.switch)
+        elif self.switch is not None and self.mode in (IosMode.CONFIG_ISAKMP, IosMode.CONFIG_CRYPTO_MAP):
+            tokens = match_command(line, self.commands())
+            command = tokens[0]
+            if command not in transitions:
+                if self.selected_policy is not None:
+                    if command == "encryption":
+                        self.selected_policy.encryption = " ".join(tokens[1:])
+                    elif command == "hash":
+                        self.selected_policy.hash_algorithm = tokens[1]
+                    elif command == "group":
+                        group = int(tokens[1])
+                        if group < 1:
+                            raise ValueError("Invalid Diffie-Hellman group")
+                        self.selected_policy.group = group
+                elif self.selected_map is not None:
+                    if command == "match":
+                        self.selected_map.acl = routing.acl_number(tokens[2])
+                    elif tokens[1] == "peer":
+                        self.selected_map.peer = IPv4Address(tokens[2])
+                    else:
+                        self.selected_map.transform = tokens[2]
+                return None
         elif self.switch is not None and self.mode is IosMode.CONFIG_LINE:
             tokens = match_command(line, self.commands())
             command = tokens[0]
@@ -304,6 +338,39 @@ class IosSession:
             selected_port = self.selected_interface.id if self.selected_interface else self.selected_subinterface
             enabled = tokens[0] != "no"
             positive = tokens if enabled else tokens[1:]
+            gateway = router.vpn
+            if positive[:3] == ("crypto", "isakmp", "policy"):
+                priority = int(positive[3])
+                if not 1 <= priority <= 10000:
+                    raise ValueError("Invalid ISAKMP policy priority")
+                self.selected_policy = gateway.policies.setdefault(priority, IkePolicy())
+                self.mode = IosMode.CONFIG_ISAKMP
+                return None
+            if positive[:3] == ("crypto", "isakmp", "key"):
+                vpn.set_key(gateway, positive[5], positive[3])
+                return None
+            if positive[:3] == ("crypto", "ipsec", "transform-set"):
+                gateway.transforms[positive[3]] = (positive[4], positive[5])
+                return None
+            if positive[:2] == ("crypto", "map"):
+                if selected_port is None:
+                    sequence = int(positive[3])
+                    if not 1 <= sequence <= 65535:
+                        raise ValueError("Invalid crypto map sequence")
+                    self.selected_map = gateway.maps.setdefault((positive[2], sequence), CryptoMap())
+                    self.mode = IosMode.CONFIG_CRYPTO_MAP
+                elif enabled:
+                    gateway.interfaces[selected_port] = positive[2]
+                elif gateway.interfaces.get(selected_port) == positive[2]:
+                    del gateway.interfaces[selected_port]
+                return None
+            if positive[:3] == ("ip", "local", "pool"):
+                first, last = map(IPv4Address, positive[-2:])
+                if last < first:
+                    raise ValueError("Invalid VPN client address range")
+                gateway.pool_name = positive[3]
+                gateway.client_pool = first, last
+                return None
             if positive[:2] == ("line", "vty"):
                 self.selected_lines = self.switch.management.vty.select(int(positive[2]), int(positive[-1]))
                 self.mode = IosMode.CONFIG_LINE
@@ -421,6 +488,8 @@ class IosSession:
         self.selected_channel = None
         self.selected_subinterface = None
         self.selected_vlan = None
+        self.selected_policy = None
+        self.selected_map = None
         self.configuring_bgp = False
         return None
 

@@ -12,6 +12,7 @@ GLOBAL_COMMANDS = (
     "no access-list <number>",
 )
 INTERFACE_COMMANDS = (
+    "crypto map <name>", "no crypto map <name>",
     "ip nat inside", "ip nat outside", "no ip nat inside", "no ip nat outside",
     "ip address <address> <mask>", "no ip address", "ip vrf forwarding <name>",
     "ip access-group <number> in", "ip access-group <number> out",
@@ -129,6 +130,8 @@ def global_config(router: Router) -> list[str]:
 
 def interface_config(router: Router, port: str) -> list[str]:
     lines = []
+    if name := router.vpn.interfaces.get(port):
+        lines.append(f" crypto map {name}")
     if role := router.nat.interfaces.get(port):
         lines.append(f" ip nat {role}")
     if vrf := router.interface_vrf(port):
