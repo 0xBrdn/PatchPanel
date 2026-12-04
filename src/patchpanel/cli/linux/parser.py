@@ -116,6 +116,7 @@ class LinuxShell:
         if commands is None:
             from patchpanel.cli.linux.diagnostics import dig, nslookup, ping, traceroute
             from patchpanel.cli.linux.directory import directory_command
+            from patchpanel.cli.linux.ufw import ufw
             from patchpanel.cli.linux.iptables import iptables
             from patchpanel.cli.linux.filesystem import COMMANDS
             from patchpanel.cli.linux.network import ip, macchanger, ss
@@ -124,7 +125,7 @@ class LinuxShell:
             from patchpanel.cli.linux.tcpdump import tcpdump
             from patchpanel.cli.linux.wpa import wpa_cli
 
-            commands = {**COMMANDS, "iptables": iptables, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
+            commands = {**COMMANDS, "iptables": iptables, "ufw": ufw, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
                         "dig": dig, "nslookup": nslookup, "systemctl": systemctl, "journalctl": journalctl,
                         "tcpdump": tcpdump, "wpa_cli": wpa_cli, "netscan": netscan, "nmap": netscan,
                         "macchanger": macchanger, "ldapsearch": directory_command,
