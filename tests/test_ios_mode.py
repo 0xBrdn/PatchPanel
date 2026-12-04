@@ -12,6 +12,8 @@ def test_ios_modes_have_distinct_identifiers() -> None:
         "CONFIG": "config",
         "CONFIG_IF": "config-if",
         "CONFIG_VLAN": "config-vlan",
+        "CONFIG_ISAKMP": "config-isakmp",
+        "CONFIG_CRYPTO_MAP": "config-crypto-map",
         "CONFIG_LINE": "config-line",
         "CONFIG_VRF": "config-vrf",
         "CONFIG_ROUTER": "config-router",
