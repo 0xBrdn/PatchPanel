@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import ceil, floor
+from math import atan2, ceil, degrees, floor
 
 import pygame
 
@@ -15,6 +15,7 @@ HALF_SIZE = 8
 @dataclass
 class Player:
     position: pygame.Vector2
+    facing_degrees: float = 0.0
 
     @classmethod
     def spawn(cls, room_map: RoomMap) -> Player | None:
@@ -27,6 +28,7 @@ class Player:
     def move(self, direction: pygame.Vector2, dt: float, room_map: RoomMap) -> None:
         if not direction or dt <= 0:
             return
+        self.facing_degrees = degrees(atan2(direction.y, direction.x))
         delta = direction.normalize() * SPEED * dt
         steps = ceil(max(abs(delta.x), abs(delta.y)) / HALF_SIZE)
         for _ in range(steps):

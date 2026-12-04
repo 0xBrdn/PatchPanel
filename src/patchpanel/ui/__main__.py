@@ -23,6 +23,7 @@ from patchpanel.ui.linux_console import LinuxConsole
 from patchpanel.ui.menu import main_menu, scenarios
 from patchpanel.ui.packet_inspector import PacketInspector
 from patchpanel.ui.player import Player, movement_input
+from patchpanel.ui.render.lighting import LightingPass
 from patchpanel.ui.render.pipeline import DrawBuffer, Layer
 from patchpanel.ui.room_map import TILE, RoomMap, example_map
 from patchpanel.ui.security_panel import SecurityPanel
@@ -36,7 +37,7 @@ MAX_FRAME_MS = 250
 def run(
     update: Callable[[float], None] | None = None, *, room_map: RoomMap | None = None,
     mission: MissionStatus | None = None, monitor: MissionMonitor | None = None,
-    menu_enabled: bool = False,
+    menu_enabled: bool = False, lighting_enabled: bool = True,
 ) -> None:
     pygame.display.init()
     audio = create_backend()
@@ -57,7 +58,8 @@ def run(
             music = AdaptiveMusic(bank, layout.world.cabling.events, tier=tier)
             try:
                 with mapping.listen(layout.world.cabling.events, bank):
-                    return _play(screen, font, update, layout, status, active_monitor, menu_enabled, ambience, music)
+                    return _play(screen, font, update, layout, status, active_monitor, menu_enabled, ambience, music,
+                                 LightingPass(layout) if lighting_enabled else None)
             finally:
                 music.close()
                 ambience.close()
@@ -77,7 +79,8 @@ def run(
         pygame.display.quit()
 
 
-def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambience: Ambience, music: AdaptiveMusic) -> bool | None:
+def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambience: Ambience, music: AdaptiveMusic,
+          lighting: LightingPass | None) -> bool | None:
     if mission is None:
         mission = MissionStatus(role=monitor.role if monitor else "Blue")
     if monitor is not None and mission.role != monitor.role:
@@ -170,6 +173,8 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
             room_id = current_room(room_map, player.position, room_id)
             tile = int(player.position.x // TILE), int(player.position.y // TILE)
             ambience.update(room_id, tile, elapsed_ms / 1000)
+            if lighting is not None:
+                buffer.add(Layer.LIGHTING, "player vision", partial(lighting.draw, screen, tile, player.facing_degrees))
             buffer.add(Layer.ACTORS, "player", partial(player.draw, screen))
             interaction = nearest_interaction(room_map, player.position)
             if interaction is not None:
