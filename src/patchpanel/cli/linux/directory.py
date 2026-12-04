@@ -15,6 +15,23 @@ def directory_command(state: ShellState, command: Command, stdin: str) -> Comman
         return CommandResult(stderr="Directory session is not valid for this user\n", exit_code=1)
     domain = directory.domain
 
+    if command.name == "smbclient.py":
+        args = command.args
+        target = re.fullmatch(r"//([^/]+)/([^/]+)", args[0]) if args else None
+        if target is None or args[1:] != ("-c", "ls"):
+            return CommandResult(stderr="Usage: smbclient.py //server/share -c ls\n", exit_code=2)
+        server, share = (part.casefold() for part in target.groups())
+        peer = next((p for p in (state, *state.visible_peers) if p.hostname.casefold() == server), None)
+        acl = peer.server_permissions if peer else None
+        if peer is None or acl is None or acl.domain is not domain:
+            return CommandResult(stderr="SMB server unavailable\n", exit_code=1)
+        if not acl.permits(user, server, Permission.READ, share=share):
+            return CommandResult(stderr="Share access denied\n", exit_code=1)
+        folder = next((folder for name, folder in peer.smb_shares.items() if name.casefold() == share), None)
+        if folder is None:
+            return CommandResult(stderr="Unknown share\n", exit_code=1)
+        return CommandResult("".join(f"{name}\n" for name in sorted(folder.entries)))
+
     if command.name == "ldapsearch":
         args = command.args
         if args[:1] == ("-x",):
