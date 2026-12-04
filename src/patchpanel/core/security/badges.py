@@ -32,6 +32,9 @@ class CredentialRegistry:
     def revoke(self, badge_id: str) -> None:
         self._revoked.add(self._badges[badge_id].id)
 
+    def reinstate(self, badge_id: str) -> None:
+        self._revoked.discard(self._badges[badge_id].id)
+
     def is_revoked(self, credential: Badge) -> bool:
         registered = self.lookup(credential.id)
         return registered is not None and registered.id in self._revoked
