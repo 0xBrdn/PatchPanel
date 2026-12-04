@@ -8,6 +8,7 @@ if TYPE_CHECKING:
     from patchpanel.cli.linux.ssh import Login
 
 from patchpanel.cli.linux.state import ShellState
+from patchpanel.core.detection.tool_noise import ToolObserved, tool_profiles
 
 
 _TOKEN = re.compile(r"""\s+|&&|>>|[|;>]|(?:[^\s|;&>'"\\]+|'[^']*'|"(?:[^"\\]|\\.)*"|\\.)+""", re.DOTALL)
@@ -218,7 +219,10 @@ class LinuxShell:
         handler = self.commands.get(name)
         if handler is None:
             return CommandResult(stderr=f"{name}: command not found\n", exit_code=127)
-        return handler(state, Command(name, tuple(args)), stdin)
+        result = handler(state, Command(name, tuple(args)), stdin)
+        if state.events is not None and (profile := tool_profiles().get(name)) is not None:
+            state.events.publish(ToolObserved(state.hostname, name, profile))
+        return result
 
     def _login_step(self, answer: str | None = None) -> CommandResult:
         login = self.login

@@ -10,7 +10,7 @@ from patchpanel.ui.terminal import Terminal
 def host_state(layout: RoomMap, target_id: str) -> ShellState:
     if target_id not in layout.linux_hosts:
         device = next(device for device in layout.world.devices if device.id == target_id)
-        state = ShellState("operator", device.id)
+        state = ShellState("operator", device.id, events=layout.world.cabling.events)
         for interface in device.interfaces:
             if interface.mac_address is not None:
                 state.attach_interface(HostNic(interface), 32)
