@@ -54,8 +54,10 @@ class SoundBank:
             sounds[sound.id] = sound
         return cls(backend, path.parent.resolve(), sounds, seed=seed, settings=settings)
 
-    def play(self, sound_id: str, *, loops: int = 0) -> Path:
+    def play(self, sound_id: str, *, loops: int = 0, gain: float = 1.0) -> Path:
         sound = self.sounds[sound_id]
+        if not 0 <= gain <= 1:
+            raise ValueError("Playback gain must be between zero and one")
         choices = sound.files
         if len(choices) > 1:
             choices = tuple(name for name in choices if name != self._previous.get(sound_id))
@@ -64,6 +66,6 @@ class SoundBank:
         if path not in self._loaded:
             self.backend.load(path)
             self._loaded.add(path)
-        self.mixer.play(path, sound.category, sound.gain, loops)
+        self.mixer.play(path, sound.category, sound.gain * gain, loops)
         self._previous[sound_id] = name
         return path
