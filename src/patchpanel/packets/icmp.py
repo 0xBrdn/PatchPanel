@@ -31,3 +31,10 @@ class IcmpTimeExceeded:
     code: ClassVar[int] = 0
     destination: IPv4Address
     echo: IcmpEchoRequest
+
+
+@dataclass(frozen=True)
+class IcmpUnreachable:
+    destination: IPv4Address
+    type: ClassVar[int] = 3
+    code: ClassVar[int] = 3

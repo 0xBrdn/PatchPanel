@@ -1,8 +1,10 @@
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address
 
 from patchpanel.ad.domain import PasswordHash
 from patchpanel.core.world import NetworkInterface
+from patchpanel.network.iptables import Chain, IpTables, Verdict, rejection
 from patchpanel.network.radius import chap_proof
 from patchpanel.packets.eapol import (
     EAPOL_ETHERTYPE, PAE_GROUP_MAC, EapDirectoryChallenge, EapolStart, EapRequestIdentity, EapRequestMd5, EapResponse,
@@ -32,6 +34,8 @@ class HostNic:
     ) -> None:
         if interface.mac_address is None:
             raise ValueError("A host interface needs a MAC address")
+        self.iptables: IpTables | None = None
+        self.transit: Callable[[EthernetFrame], EthernetFrame | None] | None = None
         self.supplicant = supplicant
         self.interface = interface
         self.mac = interface.mac_address
@@ -109,6 +113,20 @@ class HostNic:
             return self._receive_eapol(frame)
         if frame.destination_mac not in (self.mac, _BROADCAST_MAC):
             return None
+        ip = frame.payload
+        if frame.ethertype == 0x0800 and isinstance(ip, L3Payload):
+            if self.transit and frame.destination_mac == self.mac and ip.destination_ip not in (self.address, _BROADCAST_IP):
+                return self.transit(frame)
+            if self.iptables:
+                verdict = self.iptables.evaluate(Chain.INPUT, ip)
+                if verdict != Verdict.ACCEPT:
+                    return rejection(frame, self.address) if verdict == Verdict.REJECT else None
+        reply = self._local_reply(frame)
+        if reply and self.iptables and self.iptables.inspect(Chain.OUTPUT, reply) != Verdict.ACCEPT:
+            return None
+        return reply
+
+    def _local_reply(self, frame: EthernetFrame) -> EthernetFrame | None:
         packet = frame.payload
         if frame.ethertype == 0x0806 and isinstance(packet, (ArpRequest, ArpReply)):
             if packet.target_ip != self.address or packet.sender_mac != frame.source_mac:

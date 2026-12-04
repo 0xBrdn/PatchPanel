@@ -10,7 +10,7 @@ from patchpanel.packets.dhcp import DhcpMessage
 from patchpanel.packets.dns import DnsQuery, DnsResponse
 from patchpanel.packets.eapol import EapolPayload
 from patchpanel.packets.http_tls import WebMessage
-from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest, IcmpTimeExceeded
+from patchpanel.packets.icmp import IcmpEchoReply, IcmpEchoRequest, IcmpTimeExceeded, IcmpUnreachable
 from patchpanel.packets.ipsec import EspSummary, IsakmpSummary
 from patchpanel.packets.kerberos import KerberosMessage
 from patchpanel.packets.lacp import LacpPdu
@@ -80,7 +80,7 @@ class L3Payload:
     source_ip: IPv4Address
     destination_ip: IPv4Address
     protocol: int
-    payload: L4Payload | IcmpEchoRequest | IcmpEchoReply | IcmpTimeExceeded | EspSummary | bytes
+    payload: L4Payload | IcmpEchoRequest | IcmpEchoReply | IcmpTimeExceeded | IcmpUnreachable | EspSummary | bytes
     ttl: int = 64
 
     def __post_init__(self) -> None:
