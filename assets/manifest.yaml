@@ -104,6 +104,34 @@ assets:
   type: audio
   license: MIT
   source: tools/gen_sfx.py
+- path: sounds/ambience/hvac.wav
+  type: audio
+  license: MIT
+  source: tools/gen_audio_loops.py
+- path: sounds/ambience/open_space_murmur.wav
+  type: audio
+  license: MIT
+  source: tools/gen_audio_loops.py
+- path: sounds/ambience/server_fans.wav
+  type: audio
+  license: MIT
+  source: tools/gen_audio_loops.py
+- path: music/music_calm_after.wav
+  type: audio
+  license: MIT
+  source: tools/gen_audio_loops.py
+- path: music/music_critical.wav
+  type: audio
+  license: MIT
+  source: tools/gen_audio_loops.py
+- path: music/music_explore.wav
+  type: audio
+  license: MIT
+  source: tools/gen_audio_loops.py
+- path: music/music_tension.wav
+  type: audio
+  license: MIT
+  source: tools/gen_audio_loops.py
 sounds:
 - id: step_carpet
   category: sfx
@@ -185,3 +213,38 @@ sounds:
   category: sfx
   files:
   - sounds/sfx/gadget_implant.wav
+- id: hvac
+  category: ambient
+  files:
+  - sounds/ambience/hvac.wav
+  gain: 0.5
+- id: open_space_murmur
+  category: ambient
+  files:
+  - sounds/ambience/open_space_murmur.wav
+  gain: 0.5
+- id: server_fans
+  category: ambient
+  files:
+  - sounds/ambience/server_fans.wav
+  gain: 0.5
+- id: music_calm_after
+  category: music
+  files:
+  - music/music_calm_after.wav
+  gain: 0.45
+- id: music_critical
+  category: music
+  files:
+  - music/music_critical.wav
+  gain: 0.45
+- id: music_explore
+  category: music
+  files:
+  - music/music_explore.wav
+  gain: 0.45
+- id: music_tension
+  category: music
+  files:
+  - music/music_tension.wav
+  gain: 0.45
