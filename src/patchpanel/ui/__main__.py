@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 import pygame
@@ -22,6 +23,7 @@ from patchpanel.ui.linux_console import LinuxConsole
 from patchpanel.ui.menu import main_menu, scenarios
 from patchpanel.ui.packet_inspector import PacketInspector
 from patchpanel.ui.player import Player, movement_input
+from patchpanel.ui.render.pipeline import DrawBuffer, Layer
 from patchpanel.ui.room_map import TILE, RoomMap, example_map
 from patchpanel.ui.security_panel import SecurityPanel
 from patchpanel.ui.theme import SURFACE, TEXT
@@ -162,25 +164,29 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
 
         if monitor is not None and monitor.advance(elapsed_ms) != Outcome.RUNNING:
             break
-        room_map.draw(screen)
+        buffer = DrawBuffer()
+        room_map.queue_draw(screen, buffer)
         if player is not None:
             room_id = current_room(room_map, player.position, room_id)
             tile = int(player.position.x // TILE), int(player.position.y // TILE)
             ambience.update(room_id, tile, elapsed_ms / 1000)
-            player.draw(screen)
+            buffer.add(Layer.ACTORS, "player", partial(player.draw, screen))
             interaction = nearest_interaction(room_map, player.position)
             if interaction is not None:
-                draw_prompt(screen, font, interaction)
-        draw_hud(screen, font, room_names.get(room_id, "—"), mission, mission_ms, monitor)
+                buffer.add(Layer.OVERLAYS, "interaction", partial(draw_prompt, screen, font, interaction))
+        buffer.add(Layer.HUD, "status", partial(draw_hud, screen, font, room_names.get(room_id, "—"),
+                                                mission, mission_ms, monitor))
         if inspector is not None:
-            inspector.draw(screen, font)
+            buffer.add(Layer.HUD, "inspector", partial(inspector.draw, screen, font))
         elif console is not None:
-            console.draw(screen, font)
+            buffer.add(Layer.HUD, "console", partial(console.draw, screen, font))
         elif modal is not None:
-            modal.draw(screen, font)
+            buffer.add(Layer.HUD, "modal", partial(modal.draw, screen, font))
         elif player is not None:
             active_hint = blue_hint if mission.role == "Blue" else hint
-            screen.blit(active_hint, active_hint.get_rect(bottomright=(screen.get_width() - 8, screen.get_height() - 8)))
+            corner = active_hint.get_rect(bottomright=(screen.get_width() - 8, screen.get_height() - 8))
+            buffer.add(Layer.HUD, "hint", partial(screen.blit, active_hint, corner))
+        buffer.render()
         pygame.display.flip()
     return show_debrief(screen, font, score_mission(monitor))
 
