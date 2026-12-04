@@ -1,0 +1,18 @@
+schema_version: 2
+netscan: &scan
+  network: 2
+  log_artifacts: 0
+  edr: 1
+nmap: *scan
+kerberoast:
+  network: 1
+  log_artifacts: 1
+  edr: 1
+lateral-login:
+  network: 1
+  log_artifacts: 1
+  edr: 0
+smbclient.py:
+  network: 1
+  log_artifacts: 1
+  edr: 0

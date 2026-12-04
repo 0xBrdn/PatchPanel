@@ -5,6 +5,7 @@ from typing import Literal
 from patchpanel.ad.domain import Domain
 from patchpanel.ad.events import EventId
 from patchpanel.core.detection.level import DetectionMeter, DetectionTier
+from patchpanel.core.detection.tool_noise import ToolObserved
 from patchpanel.core.events import AlertRaised
 from patchpanel.core.mission import MissionObjective, MissionState, evaluate_objectives
 from patchpanel.network.firewall import Firewall
@@ -40,6 +41,7 @@ class MissionMonitor:
             self._seen.update((domain, len(domain.security_events)) for domain in state.domains.values())
             self._seen.update((fw, len(fw.alerts)) for fw in state.firewalls.values())
         events.subscribe(AlertRaised, self._on_alert)
+        events.subscribe(ToolObserved, self._on_tool)
         self.advance(0)
 
     @property
@@ -49,6 +51,11 @@ class MissionMonitor:
     @property
     def detection_limit(self) -> int:
         return self.detection.limit
+
+    def _on_tool(self, event: ToolObserved) -> None:
+        if self.outcome == Outcome.RUNNING:
+            profile = event.profile
+            self.detection.add_noise(profile.network + profile.log_artifacts + profile.edr)
 
     def _on_alert(self, alert: AlertRaised) -> None:
         if self.outcome == Outcome.RUNNING:
