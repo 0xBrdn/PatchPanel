@@ -39,7 +39,7 @@ class SoundBank:
     @classmethod
     def from_manifest(cls, path: Path, backend: AudioBackend, *, seed: int = 0,
                       settings: Settings | None = None) -> Self:
-        data, assets = load_asset_catalog(path)
+        data, assets = load_asset_catalog(path, allow_missing_sprites=True)
         try:
             entries = msgspec.convert(data.get("sounds", []), tuple[Sound, ...])
         except ValueError as error:
