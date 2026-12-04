@@ -9,6 +9,7 @@ from patchpanel.addresses import normalize_mac
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
 from patchpanel.network.dai import DaiDrop, DynamicArpInspection
 from patchpanel.network.dhcp_snooping import DhcpSnooping
+from patchpanel.network.lacp import MemberState, PortChannels
 from patchpanel.network.mab import MabSession
 from patchpanel.network.port_security import PortSecurity, ViolationMode
 from patchpanel.network.radius import RadiusServer
@@ -18,6 +19,7 @@ from patchpanel.packets.eapol import (
     EapResponse, EapSuccess,
 )
 from patchpanel.packets.frame import EthernetFrame
+from patchpanel.packets.lacp import LACP_ETHERTYPE, LACP_GROUP_MAC, LacpPdu
 from patchpanel.packets.radius import AccessAccept, AccessReject, AccessRequest
 
 
@@ -89,6 +91,9 @@ class Switch:
         self._violations: dict[str, int] = {}
         self._blocked_ports: set[str] = set()
         self._authenticator_mac = "02:" + token_bytes(5).hex(":")
+        self.port_channels = PortChannels(
+            self._authenticator_mac, (port.id for port in device.interfaces), lambda name: self._can_forward(self._port(name))
+        )
         self._exchanges: dict[str, _EapExchange] = {}
         self._radius = radius
         self.system_auth_control = False
@@ -418,6 +423,14 @@ class Switch:
         config = self._port_vlans.get(ingress_id, _DEFAULT_ACCESS)
         if not self._can_forward(ingress):
             return {}
+        channels = self.port_channels
+        ingress_group = channels.group(ingress_id)
+        if frame.ethertype == LACP_ETHERTYPE and isinstance(frame.payload, LacpPdu):
+            if frame.destination_mac == LACP_GROUP_MAC and frame.vlan_id is None:
+                channels.receive(ingress_id, frame.payload, now)
+            return {}
+        if ingress_group is not None and channels.state(ingress_id, now) != MemberState.BUNDLED:
+            return {}
         if frame.vlan_id and not config.trunk:
             return {}
         vlan_id = frame.vlan_id or config.untagged_vlan
@@ -459,18 +472,23 @@ class Switch:
         if not self._learn_source(frame, ingress_id, now, vlan_id):
             return {}
         destination = self._table.get((vlan_id, frame.destination_mac))
+        destination_group = channels.group(destination.port_id) if destination else None
         outgoing = {}
         for port in self.device.interfaces:
+            group = channels.group(port.id)
+            if group is not None and (group == ingress_group or channels.state(port.id, now) != MemberState.BUNDLED):
+                continue
             if port.id == ingress_id or not self._can_forward(port):
                 continue
             if self._dot1x.get(port.id) is Dot1xState.UNAUTHORIZED:
                 continue
-            if destination is not None and port.id != destination.port_id:
+            if destination is not None and port.id != destination.port_id and (group is None or group != destination_group):
                 continue
             egress = self._effective_vlans(port.id)
             if egress.carries(vlan_id):
                 tag = None if vlan_id == egress.untagged_vlan else vlan_id
                 outgoing[port.id] = frame if tag == frame.vlan_id else replace(frame, vlan_id=tag)
+        channels.select(outgoing, frame, vlan_id)
         if dhcp is not None:
             self.dhcp_snooping.forwarded(dhcp, vlan_id, ingress_id, outgoing, now)
         return outgoing
