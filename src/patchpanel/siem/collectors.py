@@ -7,10 +7,11 @@ from patchpanel.core.events import BadgeScanned, CameraDetected, CameraHeartbeat
 from patchpanel.core.gadgets.workstation import USBInserted
 from patchpanel.network.firewall import FirewallAlert
 from patchpanel.packets.syslog import SyslogMessage
+from patchpanel.siem.edr import EndpointEvent
 from patchpanel.siem.store import EventStore, Record, Scalar
 
 
-type Telemetry = SyslogMessage | SecurityEvent | FirewallAlert | CameraDetected | CameraHeartbeatLost | BadgeScanned | ToolObserved | USBInserted
+type Telemetry = SyslogMessage | SecurityEvent | FirewallAlert | CameraDetected | CameraHeartbeatLost | BadgeScanned | ToolObserved | USBInserted | EndpointEvent
 
 
 class Collectors:
@@ -18,7 +19,7 @@ class Collectors:
         self.store = store
         self.clock = clock
         if events is not None:
-            for event_type in (CameraDetected, CameraHeartbeatLost, BadgeScanned, ToolObserved, USBInserted):
+            for event_type in (CameraDetected, CameraHeartbeatLost, BadgeScanned, ToolObserved, USBInserted, EndpointEvent):
                 events.subscribe(event_type, self.collect)
 
     def collect(self, event: Telemetry, *, host: str = "") -> Record:
@@ -51,6 +52,8 @@ class Collectors:
             case BadgeScanned():
                 source, host, kind = "badge", event.door_id, "scan"
                 attributes["credential_mismatch"] = event.credential_id is not None and event.badge_id != event.credential_id
+            case EndpointEvent():
+                source, host, kind = "edr", event.host, event.action
             case USBInserted():
                 source, host, kind = "edr", event.workstation_id, "usb_inserted"
             case ToolObserved():

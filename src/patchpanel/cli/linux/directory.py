@@ -21,7 +21,7 @@ def directory_command(state: ShellState, command: Command, stdin: str) -> Comman
         if target is None or args[1:] != ("-c", "ls"):
             return CommandResult(stderr="Usage: smbclient.py //server/share -c ls\n", exit_code=2)
         server, share = (part.casefold() for part in target.groups())
-        peer = next((p for p in (state, *state.visible_peers) if p.hostname.casefold() == server), None)
+        peer = next((p for p in (state, *state.reachable_peers()) if p.hostname.casefold() == server), None)
         acl = peer.server_permissions if peer else None
         if peer is None or acl is None or acl.domain is not domain:
             return CommandResult(stderr="SMB server unavailable\n", exit_code=1)
@@ -66,7 +66,7 @@ def directory_command(state: ShellState, command: Command, stdin: str) -> Comman
     if len(command.args) != 1:
         return CommandResult(stderr="lateral-login: expected a simulated workstation name\n", exit_code=2)
     name = command.args[0].casefold()
-    peer = next((p for p in state.visible_peers if p.hostname.casefold() == name), None)
+    peer = next((p for p in state.reachable_peers() if p.hostname.casefold() == name), None)
     permissions = peer.server_permissions if peer else None
     if peer is None or permissions is None or permissions.domain is not domain:
         return CommandResult(stderr="lateral-login: workstation unavailable\n", exit_code=1)
