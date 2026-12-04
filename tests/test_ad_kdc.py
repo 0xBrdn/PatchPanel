@@ -2,6 +2,7 @@ import pytest
 
 from patchpanel.ad.auth import AuthenticationService, AuthMethod
 from patchpanel.ad.domain import Domain, TicketEncryption
+from patchpanel.ad.events import EventId
 
 
 @pytest.mark.parametrize("encryption", list(TicketEncryption))
@@ -20,6 +21,9 @@ def test_service_tickets_are_bound_to_the_principal_and_tgt(encryption: TicketEn
     ticket = kdc.issue_service_ticket(tgt.token, "http/desk")
     assert ticket is not None
     assert ticket.encryption == encryption
+    event, = (event for event in domain.security_events if event.event_id == EventId.SERVICE_TICKET_ISSUED)
+    assert event.event_id.value == 4769
+    assert (event.domain, event.account, event.spn, event.ticket_encryption) == ("lab", "alice", "HTTP/desk", encryption.value)
     assert ticket.expires_at == tgt.expires_at
     assert kdc.validate(ticket.token) is None
     assert kdc.validate_service_ticket(ticket.token, "HTTP/other") is None
@@ -44,3 +48,4 @@ def test_only_kerberos_sessions_can_request_registered_services() -> None:
     tgt = kdc.authenticate("web", "fixture")
     assert tgt is not None
     assert kdc.issue_service_ticket(tgt.token, "HTTP/unknown") is None
+    assert not any(event.event_id == EventId.SERVICE_TICKET_ISSUED for event in domain.security_events)
