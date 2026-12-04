@@ -58,9 +58,10 @@ class Directory:
 
 
 class ShellState:
-    def __init__(self, user: str, hostname: str) -> None:
+    def __init__(self, user: str, hostname: str, *, sudo_allowed: bool = True) -> None:
         if not user or user in (".", "..") or "/" in user or "\x00" in user:
             raise ValueError("User must be a valid home directory name")
+        self.sudo_allowed = sudo_allowed
         self.user = user
         self.hostname = hostname
         self.interfaces: dict[str, tuple[HostNic, int]] = {}
@@ -146,6 +147,20 @@ class ShellState:
 
     def lookup(self, path: str) -> Directory | File:
         return self._resolve(path)[1]
+
+    def output_file(self, path: str) -> File:
+        parent_path, slash, name = path.rpartition("/")
+        parent = self.lookup(parent_path or ("/" if slash else "."))
+        if not isinstance(parent, Directory):
+            raise NotADirectoryError(path)
+        if name in ("", ".", ".."):
+            raise IsADirectoryError(path)
+        node = parent.entries.get(name)
+        if node is None:
+            node = parent.entries[name] = File()
+        if not isinstance(node, File):
+            raise IsADirectoryError(path)
+        return node
 
     def change_directory(self, path: str) -> None:
         target, node = self._resolve(path)
