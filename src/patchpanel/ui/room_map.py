@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
-from functools import partial
+from functools import cache, partial
+from pathlib import Path
 
 import pygame
 
@@ -9,11 +10,12 @@ from patchpanel.cli.linux.state import ShellState
 from patchpanel.core.security.camera import Camera
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import EthernetCable
-from patchpanel.core.events import PortRef
+from patchpanel.core.events import BadgeScanned, DoorAccessed, PortRef
 from patchpanel.core.topology import World
 from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, Room, WallJack
 from patchpanel.network.firewall import Firewall
 from patchpanel.network.switch import Switch
+from patchpanel.ui.render.atlas import SpriteAtlas
 from patchpanel.ui.render.culling import visible_cells
 from patchpanel.ui.render.device_leds import DeviceLeds, LedState
 from patchpanel.ui.render.pipeline import DrawBuffer, Layer
@@ -21,6 +23,11 @@ from patchpanel.ui.render.tilemap import TILE, WALL, TilemapRenderer
 from patchpanel.ui.render.workstation import ScreenState, draw_screen, screen_state
 from patchpanel.ui.theme import ACCENT, BACKGROUND, ERROR, SURFACE, TEXT, WARNING
 
+
+
+@cache
+def _decor_atlas() -> SpriteAtlas:
+    return SpriteAtlas(Path(__file__).resolve().parents[3] / "assets" / "manifest.yaml")
 
 
 @dataclass
@@ -44,6 +51,10 @@ class RoomMap:
     whiteboards: dict[str, tuple[int, int]] = field(default_factory=dict)
     cameras: list[Camera] = field(default_factory=list)
 
+    break_fixtures: dict[str, dict[str, tuple[int, int]]] = field(default_factory=dict)
+    _dispensing_until: dict[tuple[str, str], float] = field(default_factory=dict, init=False)
+    _reader_feedback: dict[str, tuple[bool, float]] = field(default_factory=dict, init=False)
+
     _tilemap: TilemapRenderer = field(default_factory=TilemapRenderer, init=False, repr=False, compare=False)
 
     _leds: DeviceLeds = field(init=False, repr=False, compare=False)
@@ -53,7 +64,25 @@ class RoomMap:
 
     def __post_init__(self) -> None:
         self._workstations = {d.id: d for d in self.world.devices if d.kind in ("workstation", "laptop")}
+        self.world.cabling.events.subscribe(BadgeScanned, self._access_feedback)
+        self.world.cabling.events.subscribe(DoorAccessed, self._access_feedback)
         self._leds = DeviceLeds(self.world.devices, self.world.cabling.events)
+
+    def _access_feedback(self, event: BadgeScanned | DoorAccessed) -> None:
+        self._reader_feedback[event.door_id] = event.granted, self.world.clock.sim_time + 2.0
+
+    def reader_result(self, door_id: str) -> bool | None:
+        granted, until = self._reader_feedback.get(door_id, (False, 0.0))
+        return granted if self.world.clock.sim_time < until else None
+
+    def door_open(self, door: Door) -> bool:
+        return (door.id in self.open_doors and not door.locked) or self.reader_result(door.id) is True
+
+    def dispense(self, room: str, fixture: str) -> None:
+        self._dispensing_until[room, fixture] = self.world.clock.sim_time + 2.0
+
+    def dispensing(self, room: str, fixture: str) -> bool:
+        return self.world.clock.sim_time < self._dispensing_until.get((room, fixture), 0.0)
 
     def workstation_screen(self, host: str) -> ScreenState | None:
         device = self._workstations.get(host)
@@ -84,7 +113,7 @@ class RoomMap:
     def walkable(self, tile: tuple[int, int]) -> bool:
         for door in self.world.doors:
             if self.doors[door.id] == tile:
-                return door.id in self.open_doors and not door.locked
+                return self.door_open(door)
         return any(bounds.inflate(-2, -2).collidepoint(tile) for bounds in self.rooms.values())
 
     def draw(self, screen: pygame.Surface) -> None:
@@ -97,6 +126,12 @@ class RoomMap:
         self._leds.sample(now, self._packet_count)
         area = visible_cells(screen.get_clip(), TILE)
         buffer.add(Layer.FLOOR, "rooms", partial(self._draw_floor, screen))
+        buffer.add(Layer.DECALS, "patch cables", partial(self._draw_cables, screen))
+        for room, fixtures in self.break_fixtures.items():
+            for kind, (x, y) in fixtures.items():
+                if area.collidepoint(x, y):
+                    image = _decor_atlas().get(f"office_{kind}")
+                    buffer.add(Layer.OBJECTS, f"{room} {kind}", partial(screen.blit, image, (x * TILE, y * TILE)), y=y)
         for room, (x, y) in self.whiteboards.items():
             rect = pygame.Rect(x * TILE, y * TILE, TILE * 2, TILE)
             if screen.get_clip().colliderect(rect):
@@ -120,6 +155,30 @@ class RoomMap:
                 continue
             buffer.add(Layer.OBJECTS, jack.id, partial(self._draw_jack, screen, x, y), y=y)
 
+    def _draw_cables(self, screen: pygame.Surface) -> None:
+        cabling = self.world.cabling
+        cables = cabling.connected_cables()
+        if not cables:
+            return
+        positions = dict(self.jacks)
+        for owner in (*self.world.devices, *self.world.panels):
+            if owner.rack_id in self.racks:
+                positions[owner.id] = self.racks[owner.rack_id]
+        positions.update(self.host_tiles)
+        for cable in cables:
+            ends = cabling.ports_for(cable)
+            if len(ends) != 2 or any(port.owner_id not in positions for port in ends):
+                continue
+            start, end = [(x * TILE + TILE // 2, y * TILE + TILE // 2)
+                          for x, y in (positions[port.owner_id] for port in ends)]
+            if start == end:
+                x, y = start
+                points = [start, (x + TILE // 2, y + 3), (x + TILE // 2, y + 12), (x, y + 8)]
+            else:
+                points = [start, ((start[0] + end[0]) // 2, (start[1] + end[1]) // 2 + 5), end]
+            pygame.draw.lines(screen, BACKGROUND, False, points, 4)
+            pygame.draw.lines(screen, ACCENT, False, points, 2)
+
     @staticmethod
     def _draw_whiteboard(screen: pygame.Surface, rect: pygame.Rect) -> None:
         pygame.draw.rect(screen, TEXT, rect.inflate(-4, -4))
@@ -140,11 +199,18 @@ class RoomMap:
         rect = pygame.Rect(x * TILE, y * TILE, TILE, TILE)
         screen.fill(SURFACE, rect)
         cx, cy = rect.center
-        if door.locked:
+        if door.locked and not self.door_open(door):
             pygame.draw.rect(screen, WARNING, (cx - 5, cy - 9, 10, 12), 2, 4)
             pygame.draw.rect(screen, WARNING, (cx - 8, cy - 2, 16, 11), border_radius=2)
-        elif door.id not in self.open_doors:
+        elif not self.door_open(door):
             pygame.draw.lines(screen, ACCENT, False, [(cx - 8, cy), (cx - 2, cy + 6), (cx + 9, cy - 6)], 3)
+
+        if door.locked or door.controller is not None:
+            reader = _decor_atlas().get("facility_badge_reader", (12, 12))
+            screen.blit(reader, (rect.right - 12, rect.top))
+            result = self.reader_result(door.id)
+            color = WARNING if result is None else ACCENT if result else ERROR
+            screen.fill(color, (rect.right - 8, rect.top + 3, 4, 3))
 
     def _draw_rack(self, screen: pygame.Surface, x: int, y: int, rack_id: str, now: float) -> None:
         frame = pygame.Rect(x * TILE + 3, y * TILE + 1, TILE - 6, TILE - 2)
@@ -203,6 +269,7 @@ def example_map() -> RoomMap:
     return RoomMap(
         world,
         domains=[directory],
+        break_fixtures={"office": {"coffee_machine": (5, 5), "vending_machine": (14, 14)}},
         whiteboards={"office": (10, 4)},
         rooms={"office": pygame.Rect(2, 4, 16, 12), "closet": pygame.Rect(17, 4, 11, 12)},
         doors={"closet-door": (17, 10)},

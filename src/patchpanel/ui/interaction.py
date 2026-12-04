@@ -20,11 +20,25 @@ def nearest_interaction(layout: RoomMap, position: pygame.Vector2) -> Interactio
     candidates = []
     for door in layout.world.doors:
         if rooms.intersection((door.room_a_id, door.room_b_id)) and door.id not in layout.open_doors:
-            candidates.append((door.id, "[F] Open Door", layout.doors[door.id], None))
+            label = "[F] Scan Badge" if door.controller is not None else "[F] Open Door"
+            result = layout.reader_result(door.id)
+            if result is not None:
+                label = "Access granted" if result else "[F] Retry Badge"
+            candidates.append((door.id, label, layout.doors[door.id], None))
     for room, (x, y) in layout.whiteboards.items():
         if room in rooms:
             for column in (x, x + 1):
                 candidates.append((room, "[E] View Network Whiteboard", (column, y), "whiteboard"))
+    for room, fixtures in layout.break_fixtures.items():
+        if room not in rooms:
+            continue
+        for kind, location in fixtures.items():
+            coffee = kind == "coffee_machine"
+            if layout.dispensing(room, kind):
+                label = "Coffee ready" if coffee else "Snack dispensed"
+            else:
+                label = "[E] Pour Coffee" if coffee else "[E] Get Snack"
+            candidates.append((room, label, location, kind))
     for jack in layout.world.wall_jacks:
         if jack.room_id in rooms:
             candidates.append((jack.id, "[C] Plug Cable", layout.jacks[jack.id], None))

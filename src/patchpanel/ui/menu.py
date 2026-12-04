@@ -26,6 +26,7 @@ class MapLayout(msgspec.Struct, forbid_unknown_fields=True):
     racks: dict[str, tuple[int, int]]
     jacks: dict[str, tuple[int, int]]
     doors: dict[str, tuple[int, int]] = msgspec.field(default_factory=dict)
+    break_fixtures: dict[str, dict[Literal["coffee_machine", "vending_machine"], tuple[int, int]]] = msgspec.field(default_factory=dict)
     host_tiles: dict[str, tuple[int, int]] = msgspec.field(default_factory=dict)
 
 
@@ -44,7 +45,7 @@ class Scenario:
             world = load_world(self.path.parent / settings["topology"])
             tiles = msgspec.convert(settings["layout"], MapLayout)
             layout = RoomMap(world, {name: pygame.Rect(bounds) for name, bounds in tiles.rooms.items()},
-                             tiles.doors, tiles.racks, tiles.jacks, host_tiles=tiles.host_tiles)
+                             tiles.doors, tiles.racks, tiles.jacks, host_tiles=tiles.host_tiles, break_fixtures=tiles.break_fixtures)
             layout.ios_devices.update((d.id, Switch(d)) for d in world.devices if d.kind in ("switch", "router"))
         else:
             layout = example_map()

@@ -138,10 +138,22 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                 inspector = SecurityPanel(room_map)
             elif event.key == pygame.K_p:
                 inspector = PacketInspector(room_map)
+            elif event.key == pygame.K_f:
+                target = nearest_interaction(room_map, player.position)
+                if target is not None and target.target_id in room_map.doors:
+                    door = next(d for d in room_map.world.doors if d.id == target.target_id)
+                    actor = next((a for a in room_map.world.actors if a.id == "player"), None)
+                    granted = door.attempt_access(room_map.world.cabling.events, actor.badge_level if actor else None,
+                                                  badge_ids=actor.badge_ids if actor else (),
+                                                  from_room=current_room(room_map, player.position, room_id))
+                    if granted and not door.locked:
+                        room_map.open_doors.add(door.id)
             elif event.key == pygame.K_e:
                 target = nearest_interaction(room_map, player.position)
                 if target is not None and target.console == "whiteboard":
                     inspector = whiteboard
+                elif target is not None and target.console in ("coffee_machine", "vending_machine"):
+                    room_map.dispense(target.target_id, target.console)
                 elif target is not None and target.console is not None:
                     console_type = LinuxConsole if target.console == "linux" else IosConsole
                     console = console_type(room_map, target.target_id)
