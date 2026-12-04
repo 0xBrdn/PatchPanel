@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pygame
 
+from patchpanel.audio.ambience import Ambience
 from patchpanel.audio.backends import create_backend
 from patchpanel.audio.manifest import SoundBank
 from patchpanel.audio.mapping import SoundMapping
@@ -47,8 +48,12 @@ def run(
         mapping = SoundMapping.load(Path(__file__).resolve().parents[1] / "audio" / "event_sounds.yaml")
 
         def play(layout: RoomMap, status: MissionStatus | None, active_monitor: MissionMonitor | None) -> bool | None:
-            with mapping.listen(layout.world.cabling.events, bank):
-                return _play(screen, font, update, layout, status, active_monitor, menu_enabled)
+            ambience = Ambience(bank, layout.ambience_zones())
+            try:
+                with mapping.listen(layout.world.cabling.events, bank):
+                    return _play(screen, font, update, layout, status, active_monitor, menu_enabled, ambience)
+            finally:
+                ambience.close()
 
         if not menu_enabled:
             play(room_map if room_map is not None else example_map(), mission, monitor)
@@ -65,7 +70,7 @@ def run(
         pygame.display.quit()
 
 
-def _play(screen, font, update, room_map, mission, monitor, menu_enabled) -> bool | None:
+def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambience: Ambience) -> bool | None:
     if mission is None:
         mission = MissionStatus(role=monitor.role if monitor else "Blue")
     if monitor is not None and mission.role != monitor.role:
@@ -154,6 +159,8 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled) -> boo
         room_map.draw(screen)
         if player is not None:
             room_id = current_room(room_map, player.position, room_id)
+            tile = int(player.position.x // TILE), int(player.position.y // TILE)
+            ambience.update(room_id, tile, elapsed_ms / 1000)
             player.draw(screen)
             interaction = nearest_interaction(room_map, player.position)
             if interaction is not None:

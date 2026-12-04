@@ -17,6 +17,10 @@ def stereo_gain(
 ) -> StereoGain:
     """Apply the noise model's transmission and pan with equal power along the map's x-axis."""
     gain = received_level(grid, source, listener, 1.0, closed_doors=closed_doors)
+    return pan_gain(source, listener, gain)
+
+
+def pan_gain(source: Position, listener: Position, gain: float) -> StereoGain:
     if gain == 0:
         return StereoGain(0.0, 0.0)
     dx = source[0] - listener[0]

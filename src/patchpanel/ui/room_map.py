@@ -34,6 +34,20 @@ class RoomMap:
     domains: list[Domain] = field(default_factory=list)
     firewalls: dict[str, Firewall] = field(default_factory=dict)
 
+    def ambience_zones(self) -> dict[str, dict[str, tuple[tuple[int, int], ...]]]:
+        zones = {}
+        for room in self.world.rooms:
+            beds = {}
+            devices = [d for d in self.world.devices if d.room_id == room.id]
+            for cue, kinds in (("server_fans", {"server"}), ("hvac", {"hvac", "crac"})):
+                positions = [self.host_tiles.get(d.id) or self.racks.get(d.rack_id) for d in devices if d.kind in kinds]
+                if sources := tuple(p for p in positions if p is not None):
+                    beds[cue] = sources
+            if any(d.kind in {"workstation", "laptop"} for d in devices) or "office" in room.name.casefold():
+                beds["open_space_murmur"] = ()
+            zones[room.id] = beds
+        return zones
+
     def walkable(self, tile: tuple[int, int]) -> bool:
         for door in self.world.doors:
             if self.doors[door.id] == tile:
