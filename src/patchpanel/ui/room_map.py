@@ -13,6 +13,7 @@ from patchpanel.core.topology import World
 from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, Room, WallJack
 from patchpanel.network.firewall import Firewall
 from patchpanel.network.switch import Switch
+from patchpanel.ui.render.culling import visible_cells
 from patchpanel.ui.render.pipeline import DrawBuffer, Layer
 from patchpanel.ui.render.tilemap import TILE, WALL, TilemapRenderer
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
@@ -67,16 +68,25 @@ class RoomMap:
         buffer.render()
 
     def queue_draw(self, screen: pygame.Surface, buffer: DrawBuffer) -> None:
+        area = visible_cells(screen.get_clip(), TILE)
         buffer.add(Layer.FLOOR, "rooms", partial(self._draw_floor, screen))
         for door in self.world.doors:
+            if not area.collidepoint(self.doors[door.id]):
+                continue
             buffer.add(Layer.OBJECTS, door.id, partial(self._draw_door, screen, door), y=self.doors[door.id][1])
         for rack in self.world.racks:
             x, y = self.racks[rack.id]
+            if not area.collidepoint(x, y):
+                continue
             buffer.add(Layer.OBJECTS, rack.id, partial(self._draw_rack, screen, x, y), y=y)
         for host, (x, y) in self.host_tiles.items():
+            if not area.collidepoint(x, y):
+                continue
             buffer.add(Layer.OBJECTS, host, partial(self._draw_host, screen, x, y), y=y)
         for jack in self.world.wall_jacks:
             x, y = self.jacks[jack.id]
+            if not area.collidepoint(x, y):
+                continue
             buffer.add(Layer.OBJECTS, jack.id, partial(self._draw_jack, screen, x, y), y=y)
 
     def _draw_floor(self, screen: pygame.Surface) -> None:
