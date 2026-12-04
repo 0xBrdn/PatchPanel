@@ -2,7 +2,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from math import isfinite
-from secrets import token_urlsafe
+from secrets import token_bytes, token_urlsafe
 from time import monotonic
 
 from patchpanel.ad.domain import Domain, PasswordHash, TicketEncryption, User
@@ -48,6 +48,7 @@ class AuthenticationService:
         self._clock = clock
         self._tickets: dict[str, tuple[AuthTicket, User]] = {}
         self._service_tickets: dict[str, tuple[ServiceTicket, str]] = {}
+        self._ntlm_challenges: dict[bytes, tuple[str, float]] = {}
 
     def issue_service_ticket(self, tgt_token: str, spn: str, *, lifetime: float | None = None) -> ServiceTicket | None:
         duration = self.ticket_lifetime if lifetime is None else lifetime
@@ -85,9 +86,38 @@ class AuthenticationService:
         self, username: str, password: str, method: AuthMethod = AuthMethod.KERBEROS
     ) -> AuthTicket | None:
         method = AuthMethod(method)
+        if method == AuthMethod.NTLM:
+            nonce = self.begin_ntlm(username)
+            return self.finish_ntlm(nonce, password)
         user = self._verify(username, method, lambda stored: stored.matches(password))
         if user is None:
             return None
+        return self._issue_ticket(user, method)
+
+    def begin_ntlm(self, username: str) -> bytes:
+        now = self._clock()
+        self._ntlm_challenges = {nonce: entry for nonce, entry in self._ntlm_challenges.items() if entry[1] > now}
+        nonce = token_bytes(32)
+        self._ntlm_challenges[nonce] = username, now + 60
+        return nonce
+
+    def finish_ntlm(self, nonce: bytes, password: str) -> AuthTicket | None:
+        entry = self._ntlm_challenges.pop(nonce, None)
+        if entry is None:
+            return None
+        username, expires_at = entry
+        if self._clock() >= expires_at:
+            self.domain.record_logon(username, AuthMethod.NTLM, failure="Challenge expired")
+            return None
+
+        def verify(stored: PasswordHash) -> bool:
+            response = PasswordHash.challenge_response(password, stored.salt, nonce)
+            return stored.matches_response(nonce, response)
+
+        user = self._verify(username, AuthMethod.NTLM, verify)
+        return self._issue_ticket(user, AuthMethod.NTLM) if user is not None else None
+
+    def _issue_ticket(self, user: User, method: AuthMethod) -> AuthTicket:
         now = self._clock()
         self._tickets = {token: entry for token, entry in self._tickets.items() if entry[0].expires_at > now}
         ticket = AuthTicket(self.domain.name, user.name, method, now + self.ticket_lifetime, token_urlsafe(32))
