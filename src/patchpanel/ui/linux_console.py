@@ -22,15 +22,17 @@ class LinuxConsole:
     def __init__(self, layout: RoomMap, target_id: str):
         self.shell = LinuxShell(host_state(layout, target_id))
         self.closed = False
-        self.terminal = Terminal(self.execute, self.prompt)
+        self.terminal = Terminal(self.execute, self.prompt, hidden_input=lambda: self.shell.login is not None and not self.shell.login.confirm)
 
     def prompt(self) -> str:
+        if self.shell.login is not None:
+            return ""
         state = self.shell.state
         path = "~" if state.cwd == state.env.get("HOME") else state.cwd
         return f"{state.user}@{state.hostname}:{path}$ "
 
     def execute(self, line: str) -> str:
-        if line.strip() == "exit":
+        if line.strip() == "exit" and not self.shell.parents and self.shell.login is None:
             self.closed = True
             return ""
         result = self.shell.execute(line)

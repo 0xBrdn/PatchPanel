@@ -3,10 +3,12 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
+from secrets import token_hex
 from ipaddress import IPv4Address, IPv4Network
 from typing import Literal
 
 from patchpanel.ad.auth import AuthenticationService, AuthTicket
+from patchpanel.ad.domain import PasswordHash
 from patchpanel.ad.permissions import ResourcePermissions
 from patchpanel.core.events import PortRef
 from patchpanel.network.iptables import Chain, IpTables, Verdict, rejection
@@ -61,9 +63,12 @@ class Directory:
 
 
 class ShellState:
-    def __init__(self, user: str, hostname: str, *, sudo_allowed: bool = True) -> None:
+    def __init__(self, user: str, hostname: str, *, sudo_allowed: bool = True, password: str | None = None) -> None:
         if not user or user in (".", "..") or "/" in user or "\x00" in user:
             raise ValueError("User must be a valid home directory name")
+        self.login_user = user
+        self.ssh_password = PasswordHash.from_password(password) if password is not None else None
+        self.ssh_host_key = "ssh-sim " + token_hex(32)
         self.sudo_allowed = sudo_allowed
         self.user = user
         self.hostname = hostname
@@ -83,6 +88,9 @@ class ShellState:
         self.dns_servers: tuple[IPv4Address, ...] = ()
         self.listeners: list[ListeningSocket] = []
         self.services = {"systemd-journald.service": Service("Journal Service", active=True)}
+        self.services["sshd.service"] = Service("Secure Shell server", listeners=(
+            ListeningSocket("tcp", IPv4Address(0), 22, "sshd", 22),
+        ))
         self.journal: list[JournalEntry] = []
         self.root = Directory({
             "etc": Directory({"hostname": File(hostname + "\n"), "wpa_supplicant.conf": File(mode=0o600)}),
@@ -92,6 +100,7 @@ class ShellState:
             "var": Directory({"log": Directory()}),
         })
         home = "/root" if user == "root" else f"/home/{user}"
+        self.login_home = home
         self._cwd = home
         self.env = {"HOME": home, "USER": user, "HOSTNAME": hostname, "PWD": home, "PATH": "/usr/bin:/bin"}
 
@@ -181,6 +190,8 @@ class ShellState:
     def _resolve(self, path: str) -> tuple[str, Directory | File]:
         if not path:
             raise FileNotFoundError(path)
+        if path == "~" or path.startswith("~/"):
+            path = self.env.get("HOME", self.login_home) + path[1:]
         absolute = path if path.startswith("/") else f"{self.cwd}/{path}"
         names: list[str] = []
         nodes: list[Directory | File] = [self.root]
