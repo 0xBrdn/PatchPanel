@@ -13,10 +13,9 @@ from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, 
 from patchpanel.network.firewall import Firewall
 from patchpanel.network.switch import Switch
 from patchpanel.ui.render.pipeline import DrawBuffer, Layer
+from patchpanel.ui.render.tilemap import TILE, WALL, TilemapRenderer
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
 
-TILE = 32
-WALL = (78, 89, 101)
 
 
 @dataclass
@@ -36,6 +35,8 @@ class RoomMap:
 
     domains: list[Domain] = field(default_factory=list)
     firewalls: dict[str, Firewall] = field(default_factory=dict)
+
+    _tilemap: TilemapRenderer = field(default_factory=TilemapRenderer, init=False, repr=False, compare=False)
 
     def ambience_zones(self) -> dict[str, dict[str, tuple[tuple[int, int], ...]]]:
         zones = {}
@@ -76,14 +77,9 @@ class RoomMap:
             buffer.add(Layer.OBJECTS, jack.id, partial(self._draw_jack, screen, x, y), y=y)
 
     def _draw_floor(self, screen: pygame.Surface) -> None:
-        screen.fill(BACKGROUND)
-        for room in self.world.rooms:
-            bounds = self.rooms[room.id]
-            for y in range(bounds.top, bounds.bottom):
-                for x in range(bounds.left, bounds.right):
-                    edge = x in (bounds.left, bounds.right - 1) or y in (bounds.top, bounds.bottom - 1)
-                    rect = pygame.Rect(x * TILE, y * TILE, TILE - 1, TILE - 1)
-                    screen.fill(WALL if edge else SURFACE, rect)
+        self._tilemap.update((self.rooms[room.id] for room in self.world.rooms),
+                             (self.doors[door.id] for door in self.world.doors))
+        self._tilemap.draw(screen)
 
     def _draw_door(self, screen: pygame.Surface, door: Door) -> None:
         x, y = self.doors[door.id]
