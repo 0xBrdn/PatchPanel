@@ -93,7 +93,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
     inspector = None
     mission_ms = 0
     actions = "[I] Inventory    [P] Packets"
-    navigation = "    [Esc] Menu" if menu_enabled else ""
+    navigation = ("    [F3] Cones" if lighting else "") + ("    [Esc] Menu" if menu_enabled else "")
     hint = font.render(actions + navigation, True, TEXT, SURFACE)
     blue_hint = font.render(actions + "    [B] Security" + navigation, True, TEXT, SURFACE)
     clock = pygame.time.Clock()
@@ -128,6 +128,8 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                     modal = None
                 else:
                     modal.handle(event.key)
+            elif event.key == pygame.K_F3 and lighting is not None:
+                lighting.debug_cones = not lighting.debug_cones
             elif event.key == pygame.K_ESCAPE and menu_enabled:
                 return True
             elif event.key == pygame.K_b and mission.role == "Blue":
@@ -174,7 +176,9 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
             tile = int(player.position.x // TILE), int(player.position.y // TILE)
             ambience.update(room_id, tile, elapsed_ms / 1000)
             if lighting is not None:
-                buffer.add(Layer.LIGHTING, "player vision", partial(lighting.draw, screen, tile, player.facing_degrees))
+                alarm = mission.active_alerts > 0 or (monitor is not None and monitor.detection.tier == DetectionTier.LOCKDOWN)
+                buffer.add(Layer.LIGHTING, "player vision",
+                           partial(lighting.draw, screen, tile, player.facing_degrees, alarm=alarm))
             buffer.add(Layer.ACTORS, "player", partial(player.draw, screen))
             interaction = nearest_interaction(room_map, player.position)
             if interaction is not None:

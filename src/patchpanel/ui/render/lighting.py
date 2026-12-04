@@ -1,7 +1,10 @@
+from math import atan2, ceil, degrees
 from typing import TYPE_CHECKING
 
 import pygame
 
+from patchpanel.core.npc import NPC
+from patchpanel.core.security.camera import CameraState
 from patchpanel.core.spatial.grid import Position, Surface, Tile, TileGrid
 from patchpanel.core.spatial.vision import VisionCone
 from patchpanel.ui.render.tilemap import TILE
@@ -13,6 +16,8 @@ if TYPE_CHECKING:
 class LightingPass:
     def __init__(self, layout: "RoomMap") -> None:
         self.layout = layout
+        self.debug_cones = False
+        self._headings: dict[str, tuple[Position, float]] = {}
         self.bounds = pygame.Rect(0, 0, 1, 1).unionall(list(layout.rooms.values()))
         self._mask = pygame.Surface(self.bounds.size)
         openings = set(layout.doors.values())
@@ -27,7 +32,7 @@ class LightingPass:
     def _local(self, tile: Position) -> Position:
         return tile[0] - self.bounds.left, tile[1] - self.bounds.top
 
-    def draw(self, screen: pygame.Surface, origin: Position, facing: float) -> None:
+    def draw(self, screen: pygame.Surface, origin: Position, facing: float, *, alarm: bool = False) -> None:
         cone = VisionCone(self._local(origin), facing, 100, 9)
         closed = {self._local(self.layout.doors[d.id]) for d in self.layout.world.doors
                   if d.locked or d.id not in self.layout.open_doors}
@@ -43,5 +48,68 @@ class LightingPass:
                                                                  opaque_furniture=furniture)
                     brightness = round(255 * (0.25 + 0.75 * light) * (1 if visible else 0.45))
                     self._mask.set_at(tile, (brightness,) * 3)
-        mask = pygame.transform.scale(self._mask, (self.bounds.width * TILE, self.bounds.height * TILE))
+        penumbra = pygame.transform.scale(self._mask, (self.bounds.width * 4, self.bounds.height * 4))
+        mask = pygame.transform.smoothscale(penumbra, (self.bounds.width * TILE, self.bounds.height * TILE))
         screen.blit(mask, (self.bounds.left * TILE, self.bounds.top * TILE), special_flags=pygame.BLEND_RGB_MULT)
+
+        self._draw_glows(screen, alarm)
+        self._draw_cones(screen, closed, furniture)
+
+    def _draw_glows(self, screen: pygame.Surface, alarm: bool) -> None:
+        layout = self.layout
+        old_clip = screen.get_clip()
+        pulse = alarm and int(layout.world.clock.sim_time * 2) % 2 == 0
+        try:
+            for device in layout.world.devices:
+                tile = layout.host_tiles.get(device.id) or layout.racks.get(device.rack_id)
+                if tile is None:
+                    continue
+                x, y = tile
+                room = layout.rooms[device.room_id]
+                clip = pygame.Rect(room.x * TILE, room.y * TILE, room.width * TILE, room.height * TILE)
+                screen.set_clip(old_clip.clip(clip))
+                active = any(port.admin_up and port.link_up for port in device.interfaces)
+                if pulse:
+                    color, radius = (70, 5, 3), TILE * 2
+                elif device.kind in ("workstation", "laptop"):
+                    color, radius = (4, 23, 36), TILE
+                elif active:
+                    color, radius = (3, 35, 12), TILE // 2
+                else:
+                    continue
+                glow = pygame.Surface((radius * 2 + 1, radius * 2 + 1))
+                for r in range(radius, 0, -1):
+                    intensity = (1 - (r - 1) / radius) ** 2
+                    pygame.draw.circle(glow, tuple(round(v * intensity) for v in color), (radius, radius), r)
+                screen.blit(glow, (x * TILE + TILE // 2 - radius, y * TILE + TILE // 2 - radius),
+                            special_flags=pygame.BLEND_RGB_ADD)
+        finally:
+            screen.set_clip(old_clip)
+
+    def _draw_cones(self, screen: pygame.Surface, closed: set[Position], furniture: set[Position]) -> None:
+        cones = []
+        for actor in self.layout.world.actors:
+            if not isinstance(actor, NPC) or actor.in_transit:
+                continue
+            position = actor.position
+            previous, heading = self._headings.get(actor.id, (position, 0.0))
+            if previous != position:
+                heading = degrees(atan2(position[1] - previous[1], position[0] - previous[0]))
+            self._headings[actor.id] = position, heading
+            if self.debug_cones:
+                cones.append((VisionCone(position, heading, 90, 6), (64, 40, 4)))
+        if not self.debug_cones:
+            return
+        for camera in self.layout.cameras:
+            if camera.state == CameraState.ONLINE:
+                cones.append((camera.cone_at(self.layout.world.clock.tick), (4, 35, 64)))
+        for cone, color in cones:
+            x, y = cone.origin
+            radius = ceil(cone.range_tiles)
+            local_cone = VisionCone(self._local(cone.origin), cone.facing_degrees, cone.fov_degrees, cone.range_tiles)
+            area = self.bounds.clip(pygame.Rect(x - radius, y - radius, 2 * radius + 1, 2 * radius + 1))
+            for ty in range(area.top, area.bottom):
+                for tx in range(area.left, area.right):
+                    if local_cone.can_see(self.grid, self._local((tx, ty)), closed_doors=closed,
+                                          opaque_furniture=furniture):
+                        screen.fill(color, (tx * TILE, ty * TILE, TILE, TILE), special_flags=pygame.BLEND_RGB_ADD)
