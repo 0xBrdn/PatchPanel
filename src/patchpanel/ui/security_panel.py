@@ -63,7 +63,8 @@ class SecurityPanel:
                             f"{event.event_id.name.replace('_', ' ').title()}")
                 rows.append("    " + "   ".join(filter(None, (event.domain, event.account, event.method,
                                                                event.reason, event.group, event.spn,
-                                                               event.ticket_encryption))))
+                                                               event.ticket_encryption,
+                                                               "Preauthentication optional" if event.preauth_required is False else None))))
             return rows
 
         rows = []

@@ -48,6 +48,7 @@ class User:
     password_hash: PasswordHash = field(repr=False)
     failed_logins: int = 0
     locked: bool = False
+    preauth_required: bool = True
 
 
 @dataclass
@@ -98,6 +99,12 @@ class Domain:
             domain=self.name, account=account, method=method, reason=failure,
         ))
 
+    def record_tgt(self, user: User) -> None:
+        self._security_events.append(SecurityEvent(
+            event_id=EventId.TGT_ISSUED, domain=self.name, account=user.name,
+            method="Kerberos", preauth_required=user.preauth_required,
+        ))
+
     def record_service_ticket(self, account: str, principal: ServicePrincipal) -> None:
         self._security_events.append(SecurityEvent(
             event_id=EventId.SERVICE_TICKET_ISSUED, domain=self.name, account=account,
@@ -128,10 +135,12 @@ class Domain:
             raise ValueError(f"Account already exists: {name}")
         return key
 
-    def add_user(self, name: str, password: str, ou: OrganizationalUnit | None = None) -> User:
+    def add_user(
+        self, name: str, password: str, ou: OrganizationalUnit | None = None, *, preauth_required: bool = True,
+    ) -> User:
         key = self._account_key(name, ou)
         self.password_policy.validate(password)
-        user = User(name, ou, PasswordHash.from_password(password))
+        user = User(name, ou, PasswordHash.from_password(password), preauth_required=preauth_required)
         self.users[key] = user
         return user
 
