@@ -5,7 +5,7 @@ from math import atan2, ceil, degrees, floor
 
 import pygame
 
-from patchpanel.core.settings import PlayerLook
+from patchpanel.core.settings import Keybinds, PlayerLook
 from patchpanel.ui.room_map import TILE, RoomMap
 from patchpanel.ui.theme import ACCENT, BACKGROUND, TEXT
 
@@ -50,10 +50,15 @@ class Player:
         pygame.draw.circle(screen, TEXT, (x, y - 3), 4)
 
 
-def movement_input() -> pygame.Vector2:
+def movement_input(bindings: Keybinds | None = None) -> pygame.Vector2:
     keys = pygame.key.get_pressed()
-    right = keys[pygame.K_d] or keys[pygame.K_RIGHT]
-    left = keys[pygame.K_a] or keys[pygame.K_LEFT]
-    down = keys[pygame.K_s] or keys[pygame.K_DOWN]
-    up = keys[pygame.K_w] or keys[pygame.K_UP]
+    bindings = bindings or Keybinds()
+
+    def pressed(names: tuple[str, ...]) -> bool:
+        return any(keys[pygame.key.key_code(name)] for name in names)
+
+    right = pressed(bindings.move_right)
+    left = pressed(bindings.move_left)
+    down = pressed(bindings.move_down)
+    up = pressed(bindings.move_up)
     return pygame.Vector2(right - left, down - up)

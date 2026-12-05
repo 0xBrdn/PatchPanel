@@ -21,6 +21,8 @@ from patchpanel.network.switch import Switch
 from patchpanel.ui.room_map import RoomMap, example_map
 from patchpanel.ui.scenario_incident import IncidentSettings, load_incident
 from patchpanel.ui.scenario_nac import NacSettings, configure_nac
+from patchpanel.core.settings import Settings
+from patchpanel.ui.preferences import Preferences
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
 
 
@@ -102,7 +104,7 @@ def scenarios(root: Path) -> list[Scenario]:
     return choices
 
 
-def main_menu(screen, font, choices: list[Scenario]):
+def main_menu(screen, font, choices: list[Scenario], settings: Settings | None = None):
     roles = ("Blue", "Red")
     role = scenario = focus = 0
     error = ""
@@ -113,7 +115,7 @@ def main_menu(screen, font, choices: list[Scenario]):
         x, y = 100, 100
         screen.blit(title_font.render("PatchPanel", True, TEXT), (x, y))
         options = (f"Role      ‹  {roles[role]} Team  ›", f"Scenario      {choices[scenario].name}",
-                   "Start", "Quit")
+                   "Start", "Settings and character", "Quit")
         for i, label in enumerate(options):
             row = pygame.Rect(x, y + 80 + i * 58, screen.get_width() - 2 * x, 48)
             if i == focus:
@@ -121,12 +123,12 @@ def main_menu(screen, font, choices: list[Scenario]):
                 screen.fill(ACCENT, (row.x, row.y, 3, row.height))
             screen.blit(font.render(label, True, TEXT), (row.x + 14, row.y + 13))
         hint = "Up/Down: navigate    Left/Right: change    Enter: select    Esc: quit"
-        screen.blit(font.render(hint, True, TEXT), (x, y + 335))
+        screen.blit(font.render(hint, True, TEXT), (x, y + 380))
         if briefing and not error:
             for i, line in enumerate(briefing.splitlines()):
-                screen.blit(font.render(line, True, TEXT), (x, y + 375 + i * font.get_linesize()))
+                screen.blit(font.render(line, True, TEXT), (x, y + 415 + i * font.get_linesize()))
         if error:
-            screen.blit(font.render(error, True, WARNING), (x, y + 375))
+            screen.blit(font.render(error, True, WARNING), (x, y + 415))
         pygame.display.flip()
         event = pygame.event.wait()
         if event.type == pygame.QUIT:
@@ -152,8 +154,19 @@ def main_menu(screen, font, choices: list[Scenario]):
                     except (OSError, ValueError) as exc:
                         error = str(exc)
             elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-                if focus == 3:
+                if focus == 4:
                     return None
+                if focus == 3:
+                    editor = Preferences(settings if settings is not None else Settings.load())
+                    while True:
+                        editor.draw(screen, font)
+                        pygame.display.flip()
+                        event = pygame.event.wait()
+                        if event.type == pygame.QUIT:
+                            return None
+                        if editor.handle(event):
+                            break
+                    continue
                 try:
                     layout, monitor = choices[scenario].start(roles[role])
                 except (OSError, KeyError, ValueError) as exc:

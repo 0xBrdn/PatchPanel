@@ -11,6 +11,7 @@ from patchpanel.core.security.camera import Camera
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import EthernetCable
 from patchpanel.core.floors import FloorPosition
+from patchpanel.core.settings import Accessibility
 from patchpanel.core.events import BadgeScanned, DoorAccessed, PortRef
 from patchpanel.core.topology import World
 from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, Room, WallJack
@@ -55,6 +56,8 @@ class RoomMap:
     break_fixtures: dict[str, dict[str, tuple[int, int]]] = field(default_factory=dict)
     _dispensing_until: dict[tuple[str, str], float] = field(default_factory=dict, init=False)
     _reader_feedback: dict[str, tuple[bool, float]] = field(default_factory=dict, init=False)
+
+    accessibility: Accessibility = field(default_factory=Accessibility)
 
     _tilemap: TilemapRenderer = field(default_factory=TilemapRenderer, init=False, repr=False, compare=False)
 
@@ -131,7 +134,7 @@ class RoomMap:
         for room, fixtures in self.break_fixtures.items():
             for kind, (x, y) in fixtures.items():
                 if area.collidepoint(x, y):
-                    image = sprite_atlas().get(f"office_{kind}")
+                    image = sprite_atlas().get(f"office_{kind}" + ("_color_blind_safe" if self.accessibility.color_blind_palette else ""))
                     buffer.add(Layer.OBJECTS, f"{room} {kind}", partial(screen.blit, image, (x * TILE, y * TILE)), y=y)
         for room, (x, y) in self.whiteboards.items():
             rect = pygame.Rect(x * TILE, y * TILE, TILE * 2, TILE)
@@ -207,7 +210,7 @@ class RoomMap:
             pygame.draw.lines(screen, ACCENT, False, [(cx - 8, cy), (cx - 2, cy + 6), (cx + 9, cy - 6)], 3)
 
         if door.locked or door.controller is not None:
-            reader = sprite_atlas().get("facility_badge_reader", (12, 12))
+            reader = sprite_atlas().get("facility_badge_reader_color_blind_safe" if self.accessibility.color_blind_palette else "facility_badge_reader", (12, 12))
             screen.blit(reader, (rect.right - 12, rect.top))
             result = self.reader_result(door.id)
             color = WARNING if result is None else ACCENT if result else ERROR
@@ -223,7 +226,7 @@ class RoomMap:
         ports = self._leds.rack_ports.get(rack_id, [])
         self._draw_port_leds(screen, frame.left + 4, frame.top + 6, ports, now)
         state = max((self._leds.state(port, now) for port in ports), default=LedState.OFF)
-        color = ERROR if self._leds.alert_lit(now) else (WALL, ACCENT, WARNING)[state]
+        color = ERROR if self._leds.alert_lit(0 if self.accessibility.reduced_flashing else now) else (WALL, ACCENT, WARNING)[state]
         screen.fill(color, (frame.right - 6, frame.bottom - 5, 3, 2))
 
     def _draw_port_leds(self, screen: pygame.Surface, x: int, y: int, ports: list[PortRef], now: float) -> None:

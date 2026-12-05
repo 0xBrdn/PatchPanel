@@ -107,9 +107,9 @@ class ActorAnimations:
 
 
 def queue_actor(buffer: DrawBuffer, screen: pygame.Surface, atlas: SpriteAtlas, actor_id: str,
-                center: tuple[int, int], frame: tuple[str, str]) -> None:
+                center: tuple[int, int], frame: tuple[str, str], image: pygame.Surface | None = None) -> None:
     sprite_id, bubble = frame
-    image = atlas.get(sprite_id)
+    image = image if image is not None else atlas.get(sprite_id)
     rect = image.get_rect(center=center)
     buffer.add(Layer.ACTORS, actor_id, partial(screen.blit, image, rect))
     if bubble:
