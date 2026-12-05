@@ -19,6 +19,14 @@ color = Color(1.0, 0.98, 0.92, 1.0)
 temperature = 6500
 light_energy = 1.5
 
+[node name="PlayerLight" type="OmniLight3D" parent="."]
+bloom_enabled = true
+color = Color(0.2, 0.8, 1.0, 1.0)
+light_energy = 3.0
+light_indirect_energy = 0.5
+shadow_enabled = false
+range = 12.0
+
 [node name="DirectionalLight" type="DirectionalLight3D" parent="."]
 shadow_enabled = true
 shadow_normal_bias = 0.2
