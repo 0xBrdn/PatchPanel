@@ -1,0 +1,16 @@
+schema_version: 2
+role: Blue
+duration_ms: 120000
+briefing: |
+  Mirror both directions of the guest port Gi0/2 on SW-B to the monitoring
+  workstation on Gi0/1. Enable dynamic ARP inspection on VLAN 1 and keep the
+  guest port untrusted.
+topology: maps/meeting-room-b.yaml
+layout:
+  rooms: {meeting-b: [2, 4, 25, 12]}
+  racks: {cabinet: [5, 8]}
+  jacks: {B-12: [18, 4]}
+  host_tiles: {room-pc: [11, 9], appliance: [18, 7], branch-srv: [6, 12]}
+objectives:
+  - {id: Mirror guest traffic, type: span_mirror, switch: SW-B, port: Gi0/2, destination: Gi0/1}
+  - {id: Inspect guest ARP, type: arp_inspection, switch: SW-B, port: Gi0/2, vlan: 1}
