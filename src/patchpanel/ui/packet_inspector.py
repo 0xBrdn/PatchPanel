@@ -5,7 +5,8 @@ import pygame
 
 from patchpanel.packets.decode import message_summary
 from patchpanel.packets.display import compile_filter, frame_summary
-from patchpanel.packets.frame import EthernetFrame
+from patchpanel.packets.filter import protocol_layers
+from patchpanel.packets.frame import EthernetFrame, L3Payload, L4Payload
 from patchpanel.ui.linux_console import host_state
 from patchpanel.ui.room_map import RoomMap
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
@@ -40,6 +41,18 @@ def frame_details(frame: EthernetFrame) -> list[str]:
     return lines
 
 
+type StreamKey = tuple[int | None, int, tuple[tuple[str, int], ...]]
+
+
+def stream_key(frame: EthernetFrame) -> StreamKey | None:
+    ip = frame.payload
+    if not isinstance(ip, L3Payload) or not isinstance(ip.payload, L4Payload):
+        return None
+    ports = ip.payload
+    ends = ((str(ip.source_ip), ports.source_port), (str(ip.destination_ip), ports.destination_port))
+    return frame.vlan_id, ip.protocol, tuple(sorted(ends))
+
+
 class PacketInspector:
     def __init__(self, layout: RoomMap):
         self.sources = []
@@ -51,6 +64,7 @@ class PacketInspector:
             for number, session in sorted(switch.span.sessions.items()):
                 if session.destination:
                     self.sources.append((f"{name}/{session.destination} (SPAN {number})", session.capture))
+        self.stream: StreamKey | None = None
         self.source = 0
         self.expression = ""
         self.matches = compile_filter("")
@@ -61,7 +75,10 @@ class PacketInspector:
     def rows(self):
         if not self.sources:
             return []
-        return [entry for entry in self.sources[self.source][1].snapshot() if self.matches(entry)]
+        entries = self.sources[self.source][1].snapshot()
+        if self.stream is not None:
+            return [entry for entry in entries if stream_key(entry.frame) == self.stream]
+        return [entry for entry in entries if self.matches(entry)]
 
     def index(self, rows):
         return next((i for i, row in enumerate(rows) if row is self.selected), len(rows) - 1)
@@ -70,7 +87,16 @@ class PacketInspector:
         if event.type != pygame.KEYDOWN:
             return
         if event.key == pygame.K_TAB and self.sources:
+            self.stream = None
             self.source = (self.source + 1) % len(self.sources)
+        elif event.key == pygame.K_F2:
+            rows = self.rows()
+            if self.stream is not None:
+                self.stream = None
+            elif rows and not self.error:
+                self.stream = stream_key(rows[self.index(rows)].frame)
+            self.offset = 0
+            return
         elif event.key in (pygame.K_UP, pygame.K_DOWN):
             rows = self.rows()
             if rows:
@@ -85,10 +111,11 @@ class PacketInspector:
             pass
         elif event.key == pygame.K_BACKSPACE:
             self.expression = self.expression[:-1]
-        elif event.unicode and event.unicode.isprintable():
+        elif getattr(event, "unicode", "").isprintable():
             self.expression += event.unicode
         else:
             return
+        self.stream = None
         try:
             self.matches = compile_filter(self.expression)
             self.error = ""
@@ -107,12 +134,13 @@ class PacketInspector:
 
         source = self.sources[self.source][0] if self.sources else "No capture interfaces"
         write(0, f"Mini-Wireshark    {source}     [Tab] Interface    [Esc] Close", ACCENT)
-        write(1, "Filter: " + self.expression[-70:] + "|")
-        write(2, self.error or "Filter by protocol, host, port, VLAN, contains or nat pre/post. Use Up/Down to select a packet.", WARNING if self.error else TEXT)
+        write(1, "Following stream   [F2] Return to filter" if self.stream else "Filter: " + self.expression[-70:] + "|")
+        write(2, self.error or "Filter by protocol, host, port, VLAN, contains or nat pre/post. [F2] Follow selected stream.", WARNING if self.error else TEXT)
         write(3, "No.", ACCENT)
         write(3, "Source MAC", ACCENT, 68)
         write(3, "Destination MAC", ACCENT, 255)
-        write(3, "Summary", ACCENT, 442)
+        write(3, "Protocol", ACCENT, 442)
+        write(3, "Summary", ACCENT, 560)
         rows = [] if self.error else self.rows()
         if not rows:
             write(4, "No matching packets" if self.expression else "Waiting for packets")
@@ -127,7 +155,10 @@ class PacketInspector:
             write(y, str(i + 1))
             write(y, frame.source_mac, x=68)
             write(y, frame.destination_mac, x=255)
-            write(y, frame_summary(rows[i]), x=442)
+            summary = frame_summary(rows[i])
+            marked = "[cleartext credential:" in summary or "[NetNTLMv2 challenge-response]" in summary
+            write(y, protocol_layers(frame)[-1].upper(), WARNING if marked else TEXT, x=442)
+            write(y, summary, WARNING if marked else TEXT, x=560)
         write(11, "Frame details    [PgUp/PgDn] Scroll    [End] Follow latest", ACCENT)
         details = frame_details(rows[index].frame)
         count = max(1, (view.get_height() - 8) // line - 12)

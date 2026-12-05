@@ -11,29 +11,29 @@ from patchpanel.packets.frame import EthernetFrame, L3Payload, L4Payload
 from patchpanel.packets.radius import RadiusPacket
 
 
-def _protocols(frame: EthernetFrame) -> set[str]:
-    names = {"ethernet"}
+def protocol_layers(frame: EthernetFrame) -> list[str]:
+    names = ["ethernet"]
     if frame.ethertype == 0x0806:
-        names.add("arp")
+        names.append("arp")
     elif frame.ethertype == EAPOL_ETHERTYPE:
-        names.add("eapol")
+        names.append("eapol")
     elif frame.ethertype == 0x0800:
-        names.add("ipv4")
+        names.append("ipv4")
         packet = frame.payload
         if isinstance(packet, L3Payload):
             transport = {1: "icmp", 6: "tcp", 17: "udp"}.get(packet.protocol)
             if transport:
-                names.add(transport)
+                names.append(transport)
             if isinstance(packet.payload, L4Payload):
                 if isinstance(packet.payload.data, (DnsQuery, DnsResponse)):
-                    names.add("dns")
+                    names.append("dns")
                 elif isinstance(packet.payload.data, DhcpMessage):
-                    names.add("dhcp")
+                    names.append("dhcp")
                 elif isinstance(packet.payload.data, RadiusPacket):
-                    names.add("radius")
+                    names.append("radius")
     protocol, _ = message_kind(packet_message(frame))
     if protocol:
-        names.add(protocol)
+        names.append(protocol)
     return names
 
 
@@ -85,7 +85,7 @@ class PacketFilter:
             if self.contains not in visible:
                 return False
         return (
-            (self.protocol is None or self.protocol in _protocols(frame))
+            (self.protocol is None or self.protocol in protocol_layers(frame))
             and (self.source_ip is None or self.source_ip == source_ip)
             and (self.destination_ip is None or self.destination_ip == destination_ip)
             and (self.source_mac is None or self.source_mac == frame.source_mac)
