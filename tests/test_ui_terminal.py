@@ -47,3 +47,23 @@ def test_scrolling_changes_visible_output_and_preserves_input(terminal):
     terminal.draw(screen, screen.get_rect())
     assert pygame.image.tobytes(screen, "RGB") == bottom
     assert terminal.line == "x"
+
+
+def test_find_and_paste_preserve_the_command_draft(terminal, monkeypatch):
+    from patchpanel.ui import terminal as widget
+
+    def shortcut(key):
+        terminal.handle(pygame.event.Event(pygame.KEYDOWN, key=key, mod=pygame.KMOD_CTRL))
+
+    terminal.write("\x1b[31mWarning\x1b[0m")
+    press(terminal, pygame.K_a, "ab")
+    press(terminal, pygame.K_LEFT)
+    shortcut(pygame.K_f)
+    press(terminal, pygame.K_w, "warning")
+    assert terminal.search == "warning"
+    terminal.draw(pygame.Surface((200, 80)), pygame.Rect(0, 0, 200, 80))
+    press(terminal, pygame.K_ESCAPE)
+    monkeypatch.setattr(widget, "clipboard_text", lambda: "first\nsecond")
+    shortcut(pygame.K_v)
+    assert terminal.line == "afirst secondb"
+    assert terminal.history == []
