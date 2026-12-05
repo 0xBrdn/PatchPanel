@@ -57,10 +57,10 @@ class DeviceLeds:
                     self._active_until[port] = now + 0.1
                 self._counts[port] = count
 
-    def state(self, port: PortRef, now: float) -> LedState:
+    def state(self, port: PortRef, now: float, *, show_activity: bool = True) -> LedState:
         if not self._links[port]:
             return LedState.OFF
-        if now < self._active_until.get(port, 0.0):
+        if show_activity and now < self._active_until.get(port, 0.0):
             return LedState.ACTIVITY
         return LedState.LINK
 

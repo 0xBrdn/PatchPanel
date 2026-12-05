@@ -8,7 +8,7 @@ from patchpanel.core.detection.suspicion import SuspicionTier
 from patchpanel.core.npc import NPC
 from patchpanel.core.mission_monitor import MissionMonitor, Outcome
 from patchpanel.ui.room_map import TILE, RoomMap
-from patchpanel.ui.theme import ACCENT, BACKGROUND, ERROR, SURFACE, TEXT, WARNING
+from patchpanel.ui.theme import BACKGROUND, SURFACE, TEXT, status_colors
 
 
 @dataclass
@@ -34,6 +34,7 @@ def draw_hud(screen: pygame.Surface, font: pygame.font.Font, room_name: str,
              status: MissionStatus, elapsed_ms: int, monitor: MissionMonitor | None = None,
              *, frame_ms: float | None = None, layout: RoomMap | None = None,
              room_id: str | None = None, player_tile: tuple[int, int] | None = None) -> None:
+    accent, warning, alarm = status_colors(bool(layout and layout.accessibility.color_blind_palette))
     minutes, seconds = divmod(elapsed_ms // 1000, 60)
     timer = f"Mission: {minutes:02}:{seconds:02}"
     if monitor is not None:
@@ -41,14 +42,14 @@ def draw_hud(screen: pygame.Surface, font: pygame.font.Font, room_name: str,
         timer = f"Left: {minutes:02}:{seconds:02}" if monitor.outcome == Outcome.RUNNING else monitor.outcome.value
     fields = (
         (f"Room: {room_name}", TEXT),
-        (f"Role: {status.role}", ACCENT if status.role == "Blue" else ERROR),
+        (f"Role: {status.role}", accent if status.role == "Blue" else alarm),
         (timer, TEXT),
-        (f"Alerts: {status.active_alerts}", WARNING if status.active_alerts else TEXT),
+        (f"Alerts: {status.active_alerts}", warning if status.active_alerts else TEXT),
     )
     if frame_ms is not None:
         fields += ((f"Frame: {frame_ms:.1f} ms", TEXT),)
     if monitor is not None and monitor.role == "Red":
-        fields += ((f"Noise: {monitor.noise}/{monitor.detection_limit}", WARNING),)
+        fields += ((f"Noise: {monitor.noise}/{monitor.detection_limit}", warning),)
     width = screen.get_width()
     height = font.get_height() + 16
     screen.fill(SURFACE, (0, 0, width, height))
@@ -60,8 +61,8 @@ def draw_hud(screen: pygame.Surface, font: pygame.font.Font, room_name: str,
 
     if monitor is not None:
         meter = monitor.detection
-        color = {DetectionTier.NORMAL: ACCENT, DetectionTier.ELEVATED: WARNING,
-                 DetectionTier.LOCKDOWN: ERROR}[meter.tier]
+        color = {DetectionTier.NORMAL: accent, DetectionTier.ELEVATED: warning,
+                 DetectionTier.LOCKDOWN: alarm}[meter.tier]
         labels = [f"Detection {meter.level}% · {meter.tier.value.title()}",
                   f"Objectives {sum(monitor.results.values())}/{len(monitor.results)}"]
         labels.extend(f"{'[x]' if done else '[ ]'} {name}" for name, done in monitor.results.items())
@@ -83,6 +84,7 @@ def draw_hud(screen: pygame.Surface, font: pygame.font.Font, room_name: str,
 
 def draw_minimap(screen: pygame.Surface, font: pygame.font.Font, layout: RoomMap, room: str,
                  player: tuple[int, int], top: int) -> None:
+    accent, warning, alarm = status_colors(layout.accessibility.color_blind_palette)
     campus = layout.world.campus
     assert campus is not None
     location = campus.position_in_room(room, *player)
@@ -111,7 +113,7 @@ def draw_minimap(screen: pygame.Surface, font: pygame.font.Font, layout: RoomMap
             tier = actor.suspicion.tier
             if tier != SuspicionTier.CALM:
                 x, y = actor.position
-                color = ERROR if tier == SuspicionTier.ALERTED else WARNING
+                color = alarm if tier == SuspicionTier.ALERTED else warning
                 radius = 2 if tier == SuspicionTier.CURIOUS else 3
                 pygame.draw.circle(screen, color, point(x + 0.5, y + 0.5), radius)
-    pygame.draw.circle(screen, ACCENT, point(player[0] + 0.5, player[1] + 0.5), 3)
+    pygame.draw.circle(screen, accent, point(player[0] + 0.5, player[1] + 0.5), 3)

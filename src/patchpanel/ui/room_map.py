@@ -27,7 +27,7 @@ from patchpanel.ui.render.device_leds import DeviceLeds, LedState
 from patchpanel.ui.render.pipeline import DrawBuffer, Layer
 from patchpanel.ui.render.tilemap import TILE, WALL, TilemapRenderer
 from patchpanel.ui.render.workstation import ScreenState, draw_screen, screen_state
-from patchpanel.ui.theme import ACCENT, BACKGROUND, ERROR, SURFACE, TEXT, WARNING
+from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING, status_colors
 
 
 
@@ -206,7 +206,7 @@ class RoomMap:
     def _draw_floor(self, screen: pygame.Surface) -> None:
         self._tilemap.update((self.rooms[room.id] for room in self.world.rooms),
                              (self.doors[door.id] for door in self.world.doors))
-        self._tilemap.draw(screen)
+        self._tilemap.draw(screen, safe_atlas=sprite_atlas() if self.accessibility.color_blind_palette else None)
 
     def _draw_door(self, screen: pygame.Surface, door: Door) -> None:
         x, y = self.doors[door.id]
@@ -223,7 +223,8 @@ class RoomMap:
             reader = sprite_atlas().get("facility_badge_reader_color_blind_safe" if self.accessibility.color_blind_palette else "facility_badge_reader", (12, 12))
             screen.blit(reader, (rect.right - 12, rect.top))
             result = self.reader_result(door.id)
-            color = WARNING if result is None else ACCENT if result else ERROR
+            accent, warning, alarm = status_colors(self.accessibility.color_blind_palette)
+            color = warning if result is None else accent if result else alarm
             screen.fill(color, (rect.right - 8, rect.top + 3, 4, 3))
 
     def _draw_rack(self, screen: pygame.Surface, x: int, y: int, rack_id: str, now: float) -> None:
@@ -235,14 +236,16 @@ class RoomMap:
 
         ports = self._leds.rack_ports.get(rack_id, [])
         self._draw_port_leds(screen, frame.left + 4, frame.top + 6, ports, now)
-        state = max((self._leds.state(port, now) for port in ports), default=LedState.OFF)
-        color = ERROR if self._leds.alert_lit(0 if self.accessibility.reduced_flashing else now) else (WALL, ACCENT, WARNING)[state]
+        state = max((self._leds.state(port, now, show_activity=not self.accessibility.reduced_flashing) for port in ports), default=LedState.OFF)
+        accent, warning, alarm = status_colors(self.accessibility.color_blind_palette)
+        color = alarm if self._leds.alert_lit(0 if self.accessibility.reduced_flashing else now) else (WALL, accent, warning)[state]
         screen.fill(color, (frame.right - 6, frame.bottom - 5, 3, 2))
 
     def _draw_port_leds(self, screen: pygame.Surface, x: int, y: int, ports: list[PortRef], now: float) -> None:
+        accent, warning, _ = status_colors(self.accessibility.color_blind_palette)
         for index, port in enumerate(ports[:48]):
             row, column = divmod(index, 8)
-            color = (WALL, ACCENT, WARNING)[self._leds.state(port, now)]
+            color = (WALL, ACCENT, WARNING)[self._leds.state(port, now, show_activity=not self.accessibility.reduced_flashing)]
             screen.fill(color, (x + column * 2, y + row * 2, 1, 1))
 
     def _draw_host(self, screen: pygame.Surface, x: int, y: int, host: str, now: float) -> None:
