@@ -35,6 +35,14 @@ light_indirect_energy = 0.4
 shadow_enabled = false
 range = 16.0
 
+[node name="WorkstationLight" type="OmniLight3D" parent="."]
+bloom_enabled = true
+color = Color(0.4, 0.8, 0.6, 1.0)
+light_energy = 2.0
+light_indirect_energy = 0.3
+shadow_enabled = false
+range = 14.0
+
 [node name="DirectionalLight" type="DirectionalLight3D" parent="."]
 shadow_enabled = true
 shadow_normal_bias = 0.2
