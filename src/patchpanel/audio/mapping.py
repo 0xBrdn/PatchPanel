@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import fields
 from pathlib import Path
@@ -46,12 +46,15 @@ class SoundMapping:
             raise SchemaError(f"{path}: {error}") from error
 
     @contextmanager
-    def listen(self, bus: EventBus, bank: SoundBank) -> Iterator[None]:
+    def listen(self, bus: EventBus, bank: SoundBank, *,
+               caption: Callable[[str], None] | None = None) -> Iterator[None]:
         def on_event(event: Event) -> None:
             for cue in self._cues.get(type(event), ()):
                 if cue.sound in bank.sounds and all(getattr(event, key) == value for key, value in cue.when.items()):
                     gain = min(1.0, event.level / _LOUDEST_STEP) if isinstance(event, FootstepEmitted) else 1.0
                     bank.play(cue.sound, gain=gain)
+                    if caption is not None:
+                        caption(cue.sound)
                     break
 
         bus.subscribe(on_event)

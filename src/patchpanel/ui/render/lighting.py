@@ -83,7 +83,7 @@ class LightingPass:
     def _draw_glows(self, screen: pygame.Surface, alarm: bool) -> None:
         layout = self.layout
         old_clip = screen.get_clip()
-        pulse = alarm and int(layout.world.clock.sim_time * 2) % 2 == 0
+        pulse = alarm and (layout.accessibility.reduced_flashing or int(layout.world.clock.sim_time * 2) % 2 == 0)
         try:
             for device in layout.world.devices:
                 tile = layout.host_tiles.get(device.id) or layout.racks.get(device.rack_id)
