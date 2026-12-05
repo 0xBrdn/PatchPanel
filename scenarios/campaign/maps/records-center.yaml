@@ -1,0 +1,28 @@
+schema_version: 2
+rooms: [{id: records, name: Northwind Records Center}]
+racks: [{id: records-rack, room_id: records}]
+devices:
+  - id: ASW
+    kind: switch
+    room_id: records
+    rack_id: records-rack
+    interfaces:
+      - {id: Gi0/1, speed_mbps: 1000}
+      - {id: Gi0/2, speed_mbps: 1000}
+      - {id: Gi0/3, speed_mbps: 1000}
+  - id: files-east
+    kind: server
+    room_id: records
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:06:00:10"}]
+  - id: files-west
+    kind: server
+    room_id: records
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:06:00:20"}]
+  - id: backup-station
+    kind: workstation
+    room_id: records
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:06:00:30"}]
+cables:
+  - {id: east-link, ports: [{owner_id: files-east, port_id: eth0}, {owner_id: ASW, port_id: Gi0/1}]}
+  - {id: west-link, ports: [{owner_id: files-west, port_id: eth0}, {owner_id: ASW, port_id: Gi0/2}]}
+  - {id: backup-link, ports: [{owner_id: backup-station, port_id: eth0}, {owner_id: ASW, port_id: Gi0/3}]}

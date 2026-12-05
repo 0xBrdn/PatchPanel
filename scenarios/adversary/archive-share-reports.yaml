@@ -1,0 +1,5 @@
+schema_version: 2
+observations:
+  - {tick: 60, host: files-east, kind: share_impact_reported, subject: "Reports share: two invoices reported unreadable"}
+  - {tick: 600, host: files-east, kind: share_impact_reported, subject: "Reports share: eight invoices reported unreadable"}
+  - {tick: 1200, host: files-west, kind: additional_host_reported, subject: "Planning share: second file server affected"}
