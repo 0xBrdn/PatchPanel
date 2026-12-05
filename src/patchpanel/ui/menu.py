@@ -10,6 +10,9 @@ from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.session import IosSession
 from patchpanel.cli.linux.state import JournalEntry, Service
 from patchpanel.ui.linux_console import host_state
+from patchpanel.core.gadgets import Gadget
+from patchpanel.core.gadgets.cloner import RFIDCloner
+from patchpanel.core.gadgets.jammer import Jammer
 from patchpanel.core.loader import load_yaml
 from patchpanel.core.mission import MissionState, load_objectives
 from patchpanel.core.mission_monitor import MissionMonitor
@@ -37,7 +40,12 @@ class Scenario:
 
     def start(self, role: Literal["Blue", "Red"]) -> tuple[RoomMap, MissionMonitor | None]:
         if self.path is None:
-            return example_map(), None
+            layout = example_map()
+            player = next(actor for actor in layout.world.actors if actor.id == "player")
+            player.inventory.extend((Gadget("badusb"), Gadget("lan_tap", uses=1),
+                                     Jammer(id="jammer", radius_tiles=3, duration_ticks=120),
+                                     RFIDCloner(id="rfid_cloner", radius_tiles=2, dwell_ticks=120)))
+            return layout, None
         settings = load_yaml(self.path)
         if "role" in settings and role != settings["role"]:
             raise ValueError(f"Select the {settings['role']} Team for this scenario")
