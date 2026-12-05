@@ -1,0 +1,179 @@
+import argparse
+import sys
+from dataclasses import fields
+from ipaddress import IPv4Interface
+from pathlib import Path
+from typing import Annotated, Literal
+
+import msgspec
+
+from patchpanel.audio.mapping import Cue, SoundMapping
+from patchpanel.cli.linux.state import JournalEntry, Service
+from patchpanel.core.actor import Actor, Badge, RogueImplant
+from patchpanel.core.cabling import EthernetCable
+from patchpanel.core.events import PortRef
+from patchpanel.core.floors import FloorPosition
+from patchpanel.core.gadgets import Gadget
+from patchpanel.core.gadgets.cloner import RFIDCloner
+from patchpanel.core.gadgets.jammer import Jammer
+from patchpanel.core.loader import SchemaError, load_yaml
+from patchpanel.core.mission import MissionObjective
+from patchpanel.core.security.camera import Camera
+from patchpanel.core.topology import World, configure_npc_population, load_world
+from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, Room, WallJack
+from patchpanel.network.host import SupplicantConfig
+from patchpanel.siem.replay import TelemetryReplay
+from patchpanel.siem.rules import RuleEngine
+
+
+class MapLayout(msgspec.Struct, forbid_unknown_fields=True):
+    rooms: dict[str, tuple[int, int, int, int]]
+    racks: dict[str, tuple[int, int]]
+    jacks: dict[str, tuple[int, int]]
+    doors: dict[str, tuple[int, int]] = msgspec.field(default_factory=dict)
+    break_fixtures: dict[str, dict[Literal["coffee_machine", "vending_machine"], tuple[int, int]]] = msgspec.field(default_factory=dict)
+    host_tiles: dict[str, tuple[int, int]] = msgspec.field(default_factory=dict)
+
+
+class IncidentSettings(msgspec.Struct, forbid_unknown_fields=True):
+    domain: str
+    privileged_group: str
+    account: str
+    source: PortRef
+    observer: PortRef
+
+
+class NacSettings(msgspec.Struct, forbid_unknown_fields=True):
+    domain: str
+    users: dict[str, str]
+    secret: str
+    switches: list[str]
+    user_vlans: dict[str, int]
+    supplicants: dict[str, dict[str, SupplicantConfig]]
+    mac_whitelist: list[str] = msgspec.field(default_factory=list)
+
+
+def office_world() -> World:
+    return World(
+        rooms=[Room("office", "Office"), Room("closet", "Network closet")],
+        doors=[Door("closet-door", "office", "closet", locked=True)],
+        racks=[Rack("rack", "closet"), Rack("office-rack", "office")],
+        wall_jacks=[WallJack("jack", "office"), WallJack("desk-jack", "office")],
+        actors=[Actor("player", "office", (10, 10), [EthernetCable("patch-lead"), Badge("staff", 1), RogueImplant("implant")])],
+        devices=[
+            PhysicalDevice("switch", "switch", "closet", "rack", [NetworkInterface("Gi0/1", 1000)]),
+            PhysicalDevice("router", "router", "office", "office-rack", [NetworkInterface("Gi0/0", 1000)]),
+            PhysicalDevice("desk-pc", "workstation", "office", interfaces=[
+                NetworkInterface("eth0", 1000, "02:00:00:00:00:10"),
+            ]),
+        ],
+    )
+
+
+class CameraSpec(msgspec.Struct, forbid_unknown_fields=True):
+    id: str
+    position: FloorPosition
+    facing_degrees: float
+    fov_degrees: float
+    range_tiles: float
+    sweep_arc_degrees: float = 0
+    sweep_period_ticks: int = 120
+    wireless: bool = False
+
+
+class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True):
+    duration_ms: Annotated[int, msgspec.Meta(gt=0)]
+    objectives: tuple[MissionObjective, ...]
+    role: Literal["Red", "Blue"] | None = None
+    briefing: str = ""
+    detection_limit: Annotated[int, msgspec.Meta(gt=0)] = 100
+    topology: str | None = None
+    layout: MapLayout | None = None
+    npcs: list[dict[str, object]] = msgspec.field(default_factory=list)
+    npc_population_cap: int = 30
+    cameras: tuple[CameraSpec, ...] = ()
+    gadgets: dict[str, list[dict[str, object]]] = msgspec.field(default_factory=dict)
+    siem_rules: str | None = None
+    adversary_playbooks: tuple[str, ...] = ()
+    audio_overrides: tuple[Cue, ...] = ()
+    nac: NacSettings | None = None
+    incident: IncidentSettings | None = None
+    initial_ios: dict[str, list[str]] = msgspec.field(default_factory=dict)
+    host_addresses: dict[str, dict[str, str]] = msgspec.field(default_factory=dict)
+    journal: dict[str, list[JournalEntry]] = msgspec.field(default_factory=dict)
+    services: dict[str, dict[str, Service]] = msgspec.field(default_factory=dict)
+
+
+def load_scenario(path: Path) -> tuple[ScenarioSpec, World, list[Camera], RuleEngine | None]:
+    try:
+        data = load_yaml(path)
+        spec = msgspec.convert(data, ScenarioSpec)
+        if not spec.objectives or len({o.id for o in spec.objectives}) != len(spec.objectives):
+            raise ValueError("Expected nonempty objectives with unique IDs")
+        if (spec.topology is None) != (spec.layout is None):
+            raise ValueError("Topology and layout must be supplied together")
+        world = load_world(path.parent / spec.topology) if spec.topology else office_world()
+        if spec.layout:
+            for name, fixtures in (("rooms", world.rooms), ("doors", world.doors), ("racks", world.racks),
+                                   ("jacks", world.wall_jacks)):
+                if set(getattr(spec.layout, name)) != {item.id for item in fixtures}:
+                    raise ValueError(f"Layout {name} must match the topology")
+        devices = {device.id: device for device in world.devices}
+        hosts = set(spec.journal) | set(spec.services) | set(spec.host_addresses)
+        if unknown := hosts - devices.keys():
+            raise ValueError(f"Unknown scenario hosts: {sorted(unknown)}")
+        for host, addresses in spec.host_addresses.items():
+            interfaces = {port.id for port in devices[host].interfaces if port.mac_address is not None}
+            for port, cidr in addresses.items():
+                if port not in interfaces:
+                    raise ValueError(f"Unknown addressable interface: {host}/{port}")
+                IPv4Interface(cidr)
+        if "npcs" in data or "npc_population_cap" in data:
+            configure_npc_population(world, data, path)
+        actors = {a.id: a for a in world.actors}
+        for owner, items in spec.gadgets.items():
+            if owner not in actors:
+                raise ValueError(f"Unknown gadget owner: {owner}")
+            for item in items:
+                tag = item.get("type")
+                kinds = {"gadget": Gadget, "implant": RogueImplant, "jammer": Jammer, "rfid_cloner": RFIDCloner}
+                if not isinstance(tag, str) or tag not in kinds:
+                    raise ValueError(f"Unknown gadget type for {owner}: {tag}")
+                kind = kinds[tag]
+                if extra := item.keys() - {"type", *(field.name for field in fields(kind))}:
+                    raise ValueError(f"Unknown {tag} fields: {sorted(extra)}")
+                actors[owner].inventory.append(msgspec.convert(item, kind))
+        cameras = []
+        floors = {(b.id, f.number) for b in world.campus.buildings for f in b.floors}
+        for camera in spec.cameras:
+            if (camera.position.building_id, camera.position.floor_number) not in floors:
+                raise ValueError(f"Unknown camera floor: {camera.id}")
+            cameras.append(Camera(**msgspec.structs.asdict(camera)))
+        if len({c.id for c in cameras}) != len(cameras):
+            raise ValueError("Duplicate camera ID")
+        rules = RuleEngine.from_yaml(path.parent / spec.siem_rules) if spec.siem_rules else None
+        SoundMapping(spec.audio_overrides)
+        for reference in spec.adversary_playbooks:
+            TelemetryReplay.from_yaml(path.parent / reference).start(world.clock, world.cabling.events)
+        return spec, world, cameras, rules
+    except (ValueError, KeyError, TypeError, OSError) as error:
+        raise SchemaError(f"{path}: {error}") from error
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Validate PatchPanel scenario files")
+    parser.add_argument("scenarios", type=Path, nargs="+")
+    failed = False
+    for path in parser.parse_args(argv).scenarios:
+        try:
+            load_scenario(path)
+        except SchemaError as error:
+            print(error, file=sys.stderr)
+            failed = True
+        else:
+            print(f"{path}: valid")
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
