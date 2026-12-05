@@ -8,18 +8,16 @@ import pygame
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.session import IosSession
 from patchpanel.ui.linux_console import host_state
-from patchpanel.core.gadgets import Gadget
-from patchpanel.core.gadgets.cloner import RFIDCloner
-from patchpanel.core.gadgets.jammer import Jammer
+from patchpanel.core.sandbox import CampaignProgress, Sandbox
 from patchpanel.core.loader import load_yaml
 from patchpanel.core.mission import MissionState
-from patchpanel.core.mission_monitor import MissionMonitor, Outcome
+from patchpanel.core.mission_monitor import MissionMonitor
 from patchpanel.core.scenario import load_scenario
 from patchpanel.network.switch import Switch
 from patchpanel.ui.room_map import RoomMap, example_map
 from patchpanel.ui.scenario_incident import load_directory_replay, load_incident
 from patchpanel.ui.scenario_nac import configure_nac
-from patchpanel.core.settings import Settings
+from patchpanel.core.settings import Settings, settings_path
 from patchpanel.ui.preferences import Preferences
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
 
@@ -31,11 +29,11 @@ class Scenario:
 
     def start(self, role: Literal["Blue", "Red"]) -> tuple[RoomMap, MissionMonitor | None]:
         if self.path is None:
-            layout = example_map()
-            player = next(actor for actor in layout.world.actors if actor.id == "player")
-            player.inventory.extend((Gadget("badusb"), Gadget("lan_tap", uses=1),
-                                     Jammer(id="jammer", radius_tiles=3, duration_ticks=120),
-                                     RFIDCloner(id="rfid_cloner", radius_tiles=2, dwell_ticks=120)))
+            template = Path(__file__).resolve().parents[3] / "scenarios/sandbox/office.yaml"
+            sandbox = Sandbox.open(template, settings_path().with_name("sandbox.json"))
+            layout = example_map(sandbox.world)
+            layout.sandbox = sandbox
+            layout.open_doors = sandbox.open_doors
             return layout, None
         settings, world, cameras, rules = load_scenario(self.path)
         if settings.role and role != settings.role:
@@ -97,10 +95,9 @@ def scenarios(root: Path) -> list[Scenario]:
 
 
 def main_menu(screen, font, choices: list[Scenario], settings: Settings | None = None,
-              campaign: dict[Path, MissionMonitor] | None = None):
-    campaign = {} if campaign is None else campaign
+              campaign: CampaignProgress | None = None):
     chapters = {c.path for c in choices if c.path and c.path.parent.name == "campaign"}
-    completed = {path for path, monitor in campaign.items() if monitor.outcome == Outcome.WON}
+    completed = {path for path in chapters if campaign and path.name in campaign.completed}
     roles = ("Blue", "Red")
     role = scenario = focus = 0
     error = ""
@@ -184,6 +181,6 @@ def main_menu(screen, font, choices: list[Scenario], settings: Settings | None =
                 except (OSError, KeyError, ValueError) as exc:
                     error = f"Cannot start scenario: {exc}"
                 else:
-                    if choice.path in chapters and choice.path not in completed and monitor is not None:
-                        campaign[choice.path] = monitor
+                    if choice.path in chapters:
+                        layout.chapter = choice.path
                     return roles[role], layout, monitor
