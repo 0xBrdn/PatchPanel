@@ -1,0 +1,30 @@
+schema_version: 2
+role: Red
+briefing: |
+  Use your exercise pass to enter the suite. Open inventory and connect the review
+  terminal to the replay station with the review lead. The station replays Northwind's
+  recorded incident and presents its final simulated Domain Admin session.
+  Review the terminal journal. Finish with detection at or below 10 percent.
+duration_ms: 300000
+topology: maps/exercise-suite.yaml
+layout:
+  rooms: {reception: [2, 4, 12, 12], suite: [13, 4, 14, 12]}
+  doors: {suite-door: [13, 10]}
+  host_tiles: {review-terminal: [17, 8], replay-station: [22, 8]}
+  racks: {}
+  jacks: {}
+directory_replay:
+  terminal: {owner_id: review-terminal, port_id: eth0}
+  peer: {owner_id: replay-station, port_id: eth0}
+  domain: northwind.exercise
+  observations:
+    - "Reception: two people entered on one badge scan."
+    - "Endpoint: an unregistered USB device and a new jack connection were recorded."
+    - "Network: a name-resolution responder alert followed the connection."
+    - "Identity: an unusual service-ticket request burst was flagged for Kerberoasting."
+    - "Authentication: the incident review identified suspected pass-the-hash activity."
+    - "Directory: the final session belonged to a Domain Admin."
+objectives:
+  - {id: Connect the review terminal, type: link_state, device: review-terminal, port: eth0, up: true}
+  - {id: Reach the recorded Domain Admin session, type: domain_admin_reached, domain: northwind.exercise, host: review-terminal}
+  - {id: Stay below the detection ceiling, type: stealth_cap, max_detection: 10}

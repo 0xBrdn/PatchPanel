@@ -1,0 +1,20 @@
+schema_version: 2
+rooms:
+  - {id: reception, name: Northwind Exercise Reception}
+  - {id: suite, name: Directory Exercise Suite}
+doors:
+  - {id: suite-door, room_a_id: reception, room_b_id: suite, locked: true}
+actors:
+  - id: player
+    room_id: reception
+    position: [8, 9]
+    inventory: [{type: badge, id: exercise-pass, level: 1}, {type: cable, id: review-lead}]
+devices:
+  - id: review-terminal
+    kind: workstation
+    room_id: suite
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:07:00:01"}]
+  - id: replay-station
+    kind: server
+    room_id: suite
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:07:00:02"}]
