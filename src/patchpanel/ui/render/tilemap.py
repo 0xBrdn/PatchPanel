@@ -3,6 +3,7 @@ from collections.abc import Iterable
 
 import pygame
 
+from patchpanel.ui.render.atlas import SpriteAtlas
 from patchpanel.ui.render.culling import visible_cells
 from patchpanel.ui.theme import BACKGROUND, SURFACE
 
@@ -16,6 +17,7 @@ type ChunkTiles = dict[TilePosition, int]
 
 class TilemapRenderer:
     def __init__(self) -> None:
+        self._safe_atlas: SpriteAtlas | None = None
         self._layout: tuple[tuple[tuple[int, int, int, int], ...], frozenset[TilePosition]] | None = None
         self._tiles: dict[TilePosition, ChunkTiles] = {}
         self._chunks: dict[TilePosition, pygame.Surface] = {}
@@ -47,13 +49,16 @@ class TilemapRenderer:
         self._tiles = tiles
         self._layout = bounds, openings
 
-    @staticmethod
-    def _render_chunk(tiles: ChunkTiles) -> pygame.Surface:
+    def _render_chunk(self, tiles: ChunkTiles) -> pygame.Surface:
         side = TILE * _CHUNK
         surface = pygame.Surface((side, side))
         surface.fill(BACKGROUND)
         for (x, y), mask in tiles.items():
             rect = pygame.Rect(x * TILE, y * TILE, TILE, TILE)
+            if self._safe_atlas is not None:
+                tile = "floor" if mask < 0 else f"wall_{mask}"
+                surface.blit(self._safe_atlas.get(f"office_color_blind_safe_{tile}", (TILE, TILE)), rect)
+                continue
             surface.fill(SURFACE, (rect.x, rect.y, TILE - 1, TILE - 1))
             if mask >= 0:
                 core = rect.inflate(-TILE // 2, -TILE // 2)
@@ -63,7 +68,10 @@ class TilemapRenderer:
                         surface.fill(WALL, core.move(dx * (TILE // 4), dy * (TILE // 4)))
         return surface
 
-    def draw(self, screen: pygame.Surface) -> None:
+    def draw(self, screen: pygame.Surface, *, safe_atlas: SpriteAtlas | None = None) -> None:
+        if self._safe_atlas is not safe_atlas:
+            self._chunks.clear()
+            self._safe_atlas = safe_atlas
         screen.fill(BACKGROUND)
         side = TILE * _CHUNK
         area = visible_cells(screen.get_clip(), side)

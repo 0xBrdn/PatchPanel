@@ -95,7 +95,8 @@ class LightingPass:
                 screen.set_clip(old_clip.clip(clip))
                 active = any(port.admin_up and port.link_up for port in device.interfaces)
                 if pulse:
-                    color, radius = (70, 5, 3), TILE * 2
+                    color = (51, 30, 42) if layout.accessibility.color_blind_palette else (70, 5, 3)
+                    radius = TILE * 2
                 elif device.kind in ("workstation", "laptop"):
                     glow = GLOW.get(layout.workstation_screen(device.id))
                     if glow is None:
