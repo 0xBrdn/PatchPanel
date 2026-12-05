@@ -30,3 +30,20 @@ def test_filter_and_selection_follow_live_capture():
     assert inspector.error
     inspector.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_BACKSPACE))
     assert not inspector.error
+
+
+def test_follow_stream_includes_reverse_direction_and_restores_filter():
+    from ipaddress import IPv4Address
+    from patchpanel.packets.frame import L3Payload, TcpSegment
+
+    layout = example_map()
+    inspector = PacketInspector(layout)
+    capture = layout.linux_hosts["desk-pc"].captures["eth0"]
+    for a, b, src, dst in [(1, 2, 80, 5000), (2, 1, 5000, 80), (2, 1, 5001, 80)]:
+        ip = L3Payload(IPv4Address(a), IPv4Address(b), 6, TcpSegment(src, dst))
+        capture.record(PortRef("desk-pc", "eth0"), EthernetFrame("02:00:00:00:00:01", "02:00:00:00:00:02", 0x0800, ip))
+    inspector.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_s, unicode="src port 80"))
+    inspector.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F2))
+    assert len(inspector.rows()) == 2
+    inspector.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F2))
+    assert len(inspector.rows()) == 1
