@@ -6,10 +6,11 @@ from patchpanel.ad.domain import Domain
 from patchpanel.ad.events import EventId
 from patchpanel.core.detection.level import DetectionMeter, DetectionTier
 from patchpanel.core.detection.tool_noise import ToolObserved
-from patchpanel.core.events import AlertRaised
-from patchpanel.core.mission import MissionObjective, MissionState, evaluate_objectives
+from patchpanel.core.events import AlertRaised, CameraDetected
+from patchpanel.core.mission import CredentialObtained, DomainAdminReached, NoCameraSightings, StealthCap, MissionObjective, MissionState, evaluate_objectives
 from patchpanel.network.firewall import Firewall
-from patchpanel.siem.triage import IncidentTriage
+from patchpanel.siem.edr import EndpointEvent
+from patchpanel.siem.triage import IncidentResolved, IncidentTriage
 
 
 class Outcome(StrEnum):
@@ -45,7 +46,25 @@ class MissionMonitor:
             self._seen.update((fw, len(fw.alerts)) for fw in state.firewalls.values())
         events.subscribe(AlertRaised, self._on_alert)
         events.subscribe(ToolObserved, self._on_tool)
+        self._start_tick = state.world.clock.tick
+        self._achieved: set[str] = set()
+        events.subscribe(CameraDetected, self._camera)
+        events.subscribe(IncidentResolved, self._resolved)
+        events.subscribe(EndpointEvent, self._endpoint)
         self.advance(0)
+
+    def _camera(self, event: CameraDetected) -> None:
+        self.state.camera_sightings.add((event.actor_id, event.camera_id))
+
+    def _resolved(self, event: IncidentResolved) -> None:
+        self.state.closed_incidents.add(event.entity)
+
+    def _endpoint(self, event: EndpointEvent) -> None:
+        if event.action == "host_isolated":
+            clock = self.state.world.clock
+            elapsed = round((clock.tick - self._start_tick) * clock.tick_seconds * 1000)
+            self.state.containment_ms.setdefault(event.host, elapsed)
+
 
     @property
     def noise(self) -> int:
@@ -82,12 +101,21 @@ class MissionMonitor:
                 new_noise += max(0, count - self._seen.get(firewall, 0))
                 self._seen[firewall] = count
             self.detection.add_noise(new_noise)
+        self.state.detection_level = self.detection.level
         self.results = evaluate_objectives(self.objectives, self.state)
+        for objective in self.objectives:
+            if isinstance(objective, (CredentialObtained, DomainAdminReached)):
+                if self.results[objective.id]:
+                    self._achieved.add(objective.id)
+                self.results[objective.id] = objective.id in self._achieved
+        guards_only = all(isinstance(obj, (StealthCap, NoCameraSightings)) for obj in self.objectives)
         if self.role == "Red" and self.detection.tier == DetectionTier.LOCKDOWN:
             self.outcome = Outcome.DETECTED
+        elif guards_only and self.remaining_ms == 0 and all(self.results.values()):
+            self.outcome = Outcome.WON
         elif self.remaining_ms == 0:
             self.outcome = Outcome.TIMED_OUT
-        elif all(self.results.values()):
+        elif not guards_only and all(self.results.values()):
             self.outcome = Outcome.WON
         if self.role == "Blue":
             self.alert_fatigue = self.triage.false_positives

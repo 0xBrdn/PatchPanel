@@ -12,6 +12,12 @@ class IncidentSeverityChanged(Event):
     severity: Severity
 
 
+@dataclass(frozen=True)
+class IncidentResolved(Event):
+    entity: str
+    started_at: float
+
+
 class IncidentTriage:
     def __init__(self, events: EventBus) -> None:
         self._events = events
@@ -28,6 +34,10 @@ class IncidentTriage:
         if previous != incident.severity:
             self._severities[key] = incident.severity
             self._events.publish(IncidentSeverityChanged(*key, previous, incident.severity))
+
+    def close(self, incident: Incident) -> None:
+        self.observe(incident)
+        self._events.publish(IncidentResolved(incident.entity, incident.timeline[0].trigger.timestamp))
 
     def classify(self, incident: Incident, *, false_positive: bool) -> None:
         self.observe(incident)

@@ -112,6 +112,12 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
     bindings = settings.keybinds
     room_map.accessibility = settings.accessibility
     player = Player.spawn(room_map, look=look)
+    player_actor = next((a for a in room_map.world.actors if a.id == "player"), None)
+    if player is not None and player_actor is None:
+        spawn_room = current_room(room_map, player.position, None)
+        if spawn_room is not None:
+            player_actor = Actor("player", spawn_room, (int(player.position.x // TILE), int(player.position.y // TILE)))
+            room_map.world.actors.append(player_actor)
     room_names = {room.id: room.name for room in room_map.world.rooms}
     room_id = None
     traveler: Actor | None = None
@@ -257,11 +263,15 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                     travel_index = 0
             elif player is not None and modal is None and console is None and inspector is None:
                 player.move(direction, 1 / TICKS_PER_SECOND, room_map)
-                if wheel is not None:
-                    wheel.actor.position = int(player.position.x // TILE), int(player.position.y // TILE)
-                    wheel.actor.room_id = current_room(room_map, player.position, room_id) or wheel.actor.room_id
+            if player_actor is not None and player is not None and not player_actor.in_transit:
+                player_actor.position = int(player.position.x // TILE), int(player.position.y // TILE)
+                player_actor.room_id = current_room(room_map, player.position, room_id) or player_actor.room_id
             if update is not None:
                 update(1 / TICKS_PER_SECOND)
+            for camera in room_map.cameras:
+                camera.scan(room_map.world,
+                            closed_doors={room_map.doors[d.id] for d in room_map.world.doors if not room_map.door_open(d)},
+                            opaque_furniture=set(room_map.racks.values()))
             tick_credit -= 1000
 
         siem.update()
