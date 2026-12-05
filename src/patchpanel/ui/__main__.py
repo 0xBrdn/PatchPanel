@@ -16,8 +16,9 @@ from patchpanel.core.actor import Actor
 from patchpanel.core.mission_monitor import MissionMonitor, Outcome
 from patchpanel.core.mission_score import score_mission
 from patchpanel.ui.debrief import show_debrief
+from patchpanel.ui.floor_travel import travel_options
 from patchpanel.ui.hud import MissionStatus, current_room, draw_hud
-from patchpanel.ui.interaction import draw_prompt, nearest_interaction
+from patchpanel.ui.interaction import Interaction, draw_prompt, nearest_interaction
 from patchpanel.ui.inventory import InventoryModal
 from patchpanel.ui.ios_console import IosConsole
 from patchpanel.ui.linux_console import LinuxConsole
@@ -94,6 +95,9 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
     player = Player.spawn(room_map, look=look)
     room_names = {room.id: room.name for room in room_map.world.rooms}
     room_id = None
+    traveler: Actor | None = None
+    travel_index = 0
+    travel_notice = ""
     modal = None
     console = None
     inspector = None
@@ -144,6 +148,26 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                 inspector = SecurityPanel(room_map)
             elif event.key == pygame.K_p:
                 inspector = PacketInspector(room_map)
+            elif traveler is not None:
+                continue
+            elif event.key in (pygame.K_TAB, pygame.K_t):
+                tile = int(player.position.x // TILE), int(player.position.y // TILE)
+                room_id = current_room(room_map, player.position, room_id)
+                options = travel_options(room_map.world, room_id, tile)
+                if options and room_id is not None:
+                    if event.key == pygame.K_TAB:
+                        travel_index = (travel_index + 1) % len(options)
+                        travel_notice = ""
+                    else:
+                        actor = next((a for a in room_map.world.actors if a.id == "player"), None)
+                        if actor is None:
+                            actor = Actor("player", room_id, tile)
+                            room_map.world.actors.append(actor)
+                        actor.room_id, actor.position = room_id, tile
+                        option = options[travel_index % len(options)]
+                        travel_notice = "" if option.use(room_map.world, actor) else "Unavailable"
+                        if actor.in_transit:
+                            traveler = actor
             elif event.key == pygame.K_f:
                 target = nearest_interaction(room_map, player.position)
                 if target is not None and target.target_id in room_map.doors:
@@ -186,7 +210,13 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
         tick_credit += min(elapsed_ms, MAX_FRAME_MS) * TICKS_PER_SECOND
         while tick_credit >= 1000:
             room_map.world.clock.advance()
-            if player is not None and modal is None and console is None and inspector is None:
+            if traveler is not None and player is not None:
+                if not traveler.in_transit:
+                    room_id = traveler.room_id
+                    player.position.update((pygame.Vector2(traveler.position) + (0.5, 0.5)) * TILE)
+                    traveler = None
+                    travel_index = 0
+            elif player is not None and modal is None and console is None and inspector is None:
                 player.move(direction, 1 / TICKS_PER_SECOND, room_map)
             if update is not None:
                 update(1 / TICKS_PER_SECOND)
@@ -218,10 +248,26 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                                      action, facing=player.facing_degrees)
             queue_actor(buffer, screen, atlas, "player", (round(player.position.x), round(player.position.y)), frame)
             interaction = nearest_interaction(room_map, player.position)
+            options = travel_options(room_map.world, room_id, tile)
+            if traveler is not None:
+                prompt = "In transit"
+            elif options:
+                prompt = options[travel_index % len(options)].label
+                if len(options) > 1:
+                    prompt += "   [Tab] Next"
+                if travel_notice:
+                    prompt += f"   {travel_notice}"
+            else:
+                travel_index = 0
+                travel_notice = ""
+                prompt = ""
+            if prompt:
+                interaction = Interaction("landing", prompt, (round(player.position.x), round(player.position.y)))
             if interaction is not None:
                 buffer.add(Layer.OVERLAYS, "interaction", partial(draw_prompt, screen, font, interaction))
         buffer.add(Layer.HUD, "status", partial(draw_hud, screen, font, room_names.get(room_id, "—"),
-                                                mission, mission_ms, monitor, frame_ms=elapsed_ms))
+                                                mission, mission_ms, monitor, frame_ms=elapsed_ms, layout=room_map,
+                                                room_id=room_id, player_tile=tile if player else None))
         if inspector is not None:
             buffer.add(Layer.HUD, "inspector", partial(inspector.draw, screen, font))
         elif console is not None:
