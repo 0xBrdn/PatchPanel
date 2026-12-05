@@ -1,7 +1,7 @@
 from functools import partial
 from time import monotonic
 
-import msgspec
+from patchpanel.core.scenario import NacSettings
 
 from patchpanel.ad.auth import AuthenticationService
 from patchpanel.ad.domain import Domain
@@ -12,16 +12,6 @@ from patchpanel.network.switch import Switch
 from patchpanel.packets.frame import EthernetFrame
 from patchpanel.ui.linux_console import host_state
 from patchpanel.ui.room_map import RoomMap
-
-
-class NacSettings(msgspec.Struct, forbid_unknown_fields=True):
-    domain: str
-    users: dict[str, str]
-    secret: str
-    switches: list[str]
-    user_vlans: dict[str, int]
-    supplicants: dict[str, dict[str, SupplicantConfig]]
-    mac_whitelist: list[str] = msgspec.field(default_factory=list)
 
 
 def configure_nac(layout: RoomMap, settings: NacSettings) -> None:

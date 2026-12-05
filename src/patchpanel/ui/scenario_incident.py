@@ -1,21 +1,13 @@
 from secrets import token_urlsafe
 from time import monotonic
 
-import msgspec
+from patchpanel.core.scenario import IncidentSettings
 
 from patchpanel.ad.domain import Domain
 from patchpanel.core.events import PortRef
 from patchpanel.packets.arp import ArpRequest
 from patchpanel.packets.frame import EthernetFrame
 from patchpanel.ui.room_map import RoomMap
-
-
-class IncidentSettings(msgspec.Struct, forbid_unknown_fields=True):
-    domain: str
-    privileged_group: str
-    account: str
-    source: PortRef
-    observer: PortRef
 
 
 def load_incident(layout: RoomMap, settings: IncidentSettings) -> None:

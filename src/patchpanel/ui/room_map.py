@@ -8,7 +8,9 @@ import pygame
 from patchpanel.ad.domain import Domain
 from patchpanel.cli.linux.state import ShellState
 from patchpanel.core.security.camera import Camera
-from patchpanel.core.actor import Actor, Badge, RogueImplant
+from patchpanel.core.scenario import office_world
+from patchpanel.audio.mapping import Cue
+from patchpanel.siem.rules import RuleEngine
 from patchpanel.core.cabling import EthernetCable
 from patchpanel.core.floors import FloorPosition
 from patchpanel.core.settings import Accessibility
@@ -56,6 +58,9 @@ class RoomMap:
     break_fixtures: dict[str, dict[str, tuple[int, int]]] = field(default_factory=dict)
     _dispensing_until: dict[tuple[str, str], float] = field(default_factory=dict, init=False)
     _reader_feedback: dict[str, tuple[bool, float]] = field(default_factory=dict, init=False)
+
+    siem_rules: RuleEngine | None = None
+    audio_overrides: tuple[Cue, ...] = ()
 
     accessibility: Accessibility = field(default_factory=Accessibility)
 
@@ -252,21 +257,8 @@ class RoomMap:
         screen.fill(BACKGROUND, plate.inflate(-6, -8))
 
 
-def example_map() -> RoomMap:
-    world = World(
-        rooms=[Room("office", "Office"), Room("closet", "Network closet")],
-        doors=[Door("closet-door", "office", "closet", locked=True)],
-        racks=[Rack("rack", "closet"), Rack("office-rack", "office")],
-        wall_jacks=[WallJack("jack", "office"), WallJack("desk-jack", "office")],
-        actors=[Actor("player", "office", (10, 10), [EthernetCable("patch-lead"), Badge("staff", 1), RogueImplant("implant")])],
-        devices=[
-            PhysicalDevice("switch", "switch", "closet", "rack", [NetworkInterface("Gi0/1", 1000)]),
-            PhysicalDevice("router", "router", "office", "office-rack", [NetworkInterface("Gi0/0", 1000)]),
-            PhysicalDevice("desk-pc", "workstation", "office", interfaces=[
-                NetworkInterface("eth0", 1000, "02:00:00:00:00:10"),
-            ]),
-        ],
-    )
+def example_map(world: World | None = None) -> RoomMap:
+    world = world or office_world()
     directory = Domain("office.example")
     office = directory.add_ou("Office")
     directory.add_group("Operators", office)

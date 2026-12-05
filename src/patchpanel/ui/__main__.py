@@ -74,7 +74,7 @@ def run(
                 captions[:] = [(cue.replace("_", " "), layout.world.clock.sim_time + 2)]
 
             try:
-                with mapping.listen(layout.world.cabling.events, bank,
+                with mapping.with_overrides(layout.audio_overrides).listen(layout.world.cabling.events, bank,
                                     caption=caption if settings.accessibility.visual_captions else None):
                     return _play(screen, font, update, layout, status, active_monitor, menu_enabled, ambience, music,
                                  LightingPass(layout) if lighting_enabled else None, settings, animations, siem, captions)
