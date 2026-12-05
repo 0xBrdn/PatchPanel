@@ -1,0 +1,5 @@
+schema_version: 2
+rules:
+  - {id: share-impact, query: "source == 'edr' and kind == 'share_impact_reported'", threshold: 1, window_seconds: 30}
+  - {id: second-server, query: "source == 'edr' and kind == 'additional_host_reported'", threshold: 1, window_seconds: 30}
+  - {id: backup-account-elevated, query: "source == 'ad' and kind == 'privileged_group_member_added'", threshold: 1, window_seconds: 30}

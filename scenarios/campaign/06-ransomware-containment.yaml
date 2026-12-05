@@ -1,0 +1,32 @@
+schema_version: 2
+role: Blue
+briefing: |
+  Northwind Records reports unreadable invoices. Watch the SIEM alert queue for affected shares.
+  Isolate each affected server through EDR within three minutes of mission start.
+  Lock the elevated backup account and shut the backup workstation's ASW port.
+  Before the five-minute deadline, bind an inbound ACL to that port denying SMB to files-east.
+duration_ms: 300000
+topology: maps/records-center.yaml
+layout:
+  rooms: {records: [2, 4, 25, 12]}
+  racks: {records-rack: [6, 8]}
+  jacks: {}
+  host_tiles: {files-east: [12, 8], files-west: [17, 8], backup-station: [21, 12]}
+host_addresses:
+  files-east: {eth0: 192.0.2.10/24}
+  files-west: {eth0: 192.0.2.20/24}
+  backup-station: {eth0: 192.0.2.30/24}
+incident:
+  domain: northwind.example
+  privileged_group: Backup Operators
+  account: backup-sync
+  source: {owner_id: backup-station, port_id: eth0}
+  observer: {owner_id: files-east, port_id: eth0}
+siem_rules: ../rules/share-containment.yaml
+adversary_playbooks: [../adversary/archive-share-reports.yaml]
+objectives:
+  - {id: Contain the Reports server within three minutes, type: containment_time, host: files-east, max_ms: 180000}
+  - {id: Contain the Planning server within three minutes, type: containment_time, host: files-west, max_ms: 180000}
+  - {id: Disable the compromised backup account, type: account_locked, domain: northwind.example, account: backup-sync}
+  - {id: Disconnect the backup workstation, type: link_state, device: ASW, port: Gi0/3, up: false}
+  - {id: Block backup workstation SMB access to Reports, type: tcp_acl, switch: ASW, port: Gi0/3, direction: in, source: 192.0.2.30, destination: 192.0.2.10, destination_port: 445, action: deny}
