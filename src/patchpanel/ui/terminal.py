@@ -1,9 +1,25 @@
+import re
 from collections import deque
 from collections.abc import Callable
 
 import pygame
 
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT
+
+
+SGR = re.compile(r"\x1b\[([0-9;]*)m")
+COLORS = ("#303030", "#cc5555", "#55bb77", "#ddbb55", "#6688cc", "#bb77bb", "#55bbbb", "#dddddd",
+          "#888888", "#ff7777", "#88ee99", "#ffee88", "#99bbff", "#ee99ee", "#88eeee", "#ffffff")
+
+
+def clipboard_text() -> str:
+    try:
+        if not pygame.scrap.get_init():
+            pygame.scrap.init()
+        data = pygame.scrap.get(pygame.SCRAP_TEXT) or b""
+    except pygame.error:
+        return ""
+    return data.rstrip(b"\0").decode("utf-8", errors="replace")
 
 
 class Terminal:
@@ -13,6 +29,7 @@ class Terminal:
         hidden_input: Callable[[], bool] = lambda: False,
         help_text: Callable[[str], str] | None = None,
     ):
+        self.search: str | None = None
         self.hidden_input = hidden_input
         self.execute = execute
         self.prompt = prompt
@@ -48,6 +65,29 @@ class Terminal:
         before, after = self.line[:self.cursor], self.line[self.cursor:]
         typed = getattr(event, "unicode", "")
         hidden = self.hidden_input()
+        shortcut = getattr(event, "mod", 0) & (pygame.KMOD_CTRL | pygame.KMOD_META)
+        if shortcut and key == pygame.K_f and not hidden:
+            self.search = "" if self.search is None else None
+            self._scroll = 0
+            return True
+        if shortcut and key == pygame.K_v:
+            typed = " ".join(clipboard_text().splitlines()).expandtabs(4)
+            typed = "".join(char for char in typed if char.isprintable())
+            if self.search is not None:
+                self.search += typed
+            else:
+                self.line = before + typed + after
+                self.cursor += len(typed)
+            return True
+        if self.search is not None and key not in (pygame.K_PAGEUP, pygame.K_PAGEDOWN):
+            if key in (pygame.K_RETURN, pygame.K_ESCAPE):
+                self.search = None
+            elif key == pygame.K_BACKSPACE:
+                self.search = self.search[:-1]
+            elif typed.isprintable():
+                self.search += typed
+            self._scroll = 0
+            return True
         if key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             self.write(self.prompt() + ("" if hidden else self.line) + "\n")
             if not hidden and self.line.strip():
@@ -100,17 +140,48 @@ class Terminal:
         columns = max(1, (view.get_width() - 8) // cell)
         height = font.get_linesize()
         self._page = max(0, (view.get_height() - 8) // height - 1)
-        rows = [line[i:i + columns] for line in self.output for i in range(0, max(1, len(line)), columns)]
+        rows = []
+        color = TEXT
+        for line in self.output:
+            visible_line = SGR.sub("", line)
+            include = not self.search or self.search.casefold() in visible_line.casefold()
+            chunks = SGR.split(line)
+            row = []
+            used = 0
+            for i, chunk in enumerate(chunks):
+                if i % 2:
+                    for code in chunk.split(";"):
+                        if code in ("", "0", "39"):
+                            color = TEXT
+                        elif code in map(str, range(30, 38)):
+                            color = pygame.Color(COLORS[int(code) - 30])
+                        elif code in map(str, range(90, 98)):
+                            color = pygame.Color(COLORS[int(code) - 82])
+                elif include:
+                    while chunk:
+                        if used == columns:
+                            rows.append(row)
+                            row, used = [], 0
+                        part = chunk[:columns - used]
+                        row.append((part, color))
+                        used += len(part)
+                        chunk = chunk[len(part):]
+            if include:
+                rows.append(row)
         self._scroll = min(self._scroll, max(0, len(rows) - self._page))
         end = len(rows) - self._scroll
         for index, row in enumerate(rows[max(0, end - self._page):end]):
-            view.blit(font.render(row, True, TEXT), (4, 4 + index * height))
+            x = 4
+            for part, ink in row:
+                view.blit(font.render(part, True, ink), (x, 4 + index * height))
+                x += len(part) * cell
 
-        prompt = self.prompt()
-        hidden = self.hidden_input()
-        caret = len(prompt) + (0 if hidden else self.cursor)
+        prompt = self.prompt() if self.search is None else "Find: "
+        value = self.search if self.search is not None else ("" if self.hidden_input() else self.line)
+        cursor = min(self.cursor, len(value)) if self.search is None else len(value)
+        caret = len(prompt) + cursor
         start = max(0, caret - columns + 1)
-        visible = (prompt + ("" if hidden else self.line))[start:start + columns]
+        visible = (prompt + value)[start:start + columns]
         y = 4 + self._page * height
         view.blit(font.render(visible, True, TEXT), (4, y))
         x = 4 + (caret - start) * cell
@@ -120,7 +191,7 @@ class Terminal:
         box = screen.get_rect().inflate(-80, -100)
         pygame.draw.rect(screen, SURFACE, box)
         pygame.draw.rect(screen, ACCENT, box, 1)
-        title = font.render(f"{heading}     [Esc] Close", True, TEXT)
+        title = font.render(f"{heading}     [Ctrl+F] Find   [Ctrl+V] Paste   [Tab] Complete   [Esc] Close", True, TEXT)
         screen.blit(title, (box.x + 12, box.y + 8))
         body = box.inflate(-16, -16)
         header = title.get_height() + 6

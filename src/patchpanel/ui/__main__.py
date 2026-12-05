@@ -132,7 +132,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                     inspector.handle(event)
                 continue
             if console is not None:
-                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and console.terminal.search is None:
                     console = None
                 else:
                     console.terminal.handle(event)

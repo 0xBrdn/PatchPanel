@@ -1,3 +1,5 @@
+from os.path import commonprefix
+
 import pygame
 
 from patchpanel.cli.linux.parser import LinuxShell
@@ -23,7 +25,16 @@ class LinuxConsole:
         self.target_id = target_id
         self.shell = LinuxShell(host_state(layout, target_id))
         self.closed = False
-        self.terminal = Terminal(self.execute, self.prompt, hidden_input=lambda: self.shell.login is not None and not self.shell.login.confirm)
+        self.terminal = Terminal(self.execute, self.prompt, complete=self.complete, hidden_input=lambda: self.shell.login is not None and not self.shell.login.confirm)
+
+    def complete(self, line: str) -> str:
+        if self.shell.login is not None:
+            return line
+        prefix, separator, word = line.rpartition(" ")
+        if separator and prefix.strip() not in ("sudo",) and not prefix.rstrip().endswith("|"):
+            return line
+        matches = [name for name in (*self.shell.commands, "exit") if name.startswith(word)]
+        return prefix + separator + commonprefix(matches) if matches else line
 
     def prompt(self) -> str:
         if self.shell.login is not None:
