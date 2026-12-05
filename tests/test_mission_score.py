@@ -29,3 +29,21 @@ def test_score_from_final_objectives(role, met, posture):
     assert score.percent == round(100 * met / 3)
     assert score.posture == posture
     assert score.objectives == tuple((goal.id, i < met) for i, goal in enumerate(goals))
+
+
+def test_debrief_scores_detection_and_orders_incidents() -> None:
+    from patchpanel.core.events import AlertRaised
+
+    domain = Domain("lab")
+    world = World([])
+    monitor = MissionMonitor([DirectoryEvent("login", "lab", EventId.LOGON, "ann")],
+                             MissionState(world, domains={"lab": domain}), duration_ms=10, role="Red")
+    for trigger in ("Badge denied", "Door forced"):
+        world.clock.advance()
+        world.cabling.events.publish(AlertRaised("guard", trigger, "hall", (1, 2), world.clock.tick))
+    monitor.advance(10)
+    score = score_mission(monitor)
+    assert score.stealth_percent == 98
+    assert score.fatigue_rating == "None"
+    assert score.timeline == ((world.clock.tick_seconds, "hall · guard · Badge denied"),
+                              (world.clock.sim_time, "hall · guard · Door forced"))
