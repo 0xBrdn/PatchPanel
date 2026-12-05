@@ -11,6 +11,8 @@ from patchpanel.ad.events import EventId
 from patchpanel.cli.linux.state import ShellState
 from patchpanel.network.acl import AclAction
 from patchpanel.packets.frame import L3Payload, TcpSegment
+from patchpanel.core.actor import Badge
+from patchpanel.core.gadgets.cloner import RFIDCloner
 from patchpanel.core.loader import SchemaError, load_yaml
 from patchpanel.core.topology import World
 from patchpanel.network.firewall import Firewall
@@ -24,6 +26,11 @@ class MissionState:
     firewalls: Mapping[str, Firewall] = field(default_factory=dict)
     domains: Mapping[str, Domain] = field(default_factory=dict)
     hosts: Mapping[str, ShellState] = field(default_factory=dict)
+
+    detection_level: int = 0
+    camera_sightings: set[tuple[str, str]] = field(default_factory=set)
+    closed_incidents: set[str] = field(default_factory=set)
+    containment_ms: dict[str, int] = field(default_factory=dict)
 
 
 type VlanId = Annotated[int, msgspec.Meta(ge=1, le=4094)]
@@ -184,7 +191,61 @@ class DirectoryEvent(Objective, tag="ad_event"):
         )
 
 
-type MissionObjective = LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState | MabEnabled | AccountLocked
+class StealthCap(Objective, tag="stealth_cap"):
+    max_detection: Annotated[int, msgspec.Meta(ge=0, le=100)]
+
+    def matches(self, state: MissionState) -> bool:
+        return state.detection_level <= self.max_detection
+
+
+class NoCameraSightings(Objective, tag="no_camera_sightings"):
+    actor: str = "player"
+    camera: str | None = None
+
+    def matches(self, state: MissionState) -> bool:
+        return not any(actor == self.actor and (self.camera is None or camera == self.camera)
+                       for actor, camera in state.camera_sightings)
+
+
+class IncidentClosed(Objective, tag="incident_closed"):
+    entity: str
+
+    def matches(self, state: MissionState) -> bool:
+        return self.entity in state.closed_incidents
+
+
+class CredentialObtained(Objective, tag="credential_obtained"):
+    credential: str
+    actor: str = "player"
+
+    def matches(self, state: MissionState) -> bool:
+        return any((isinstance(item, Badge) and item.id == self.credential)
+                   or (isinstance(item, RFIDCloner) and item.credential_id == self.credential)
+                   for actor in state.world.actors if actor.id == self.actor for item in actor.inventory)
+
+
+class DomainAdminReached(Objective, tag="domain_admin_reached"):
+    domain: str
+    host: str
+
+    def matches(self, state: MissionState) -> bool:
+        host = state.hosts.get(self.host)
+        if host is None or host.directory is None or not host.has_directory_session:
+            return False
+        domain = host.directory.domain
+        return domain.name.casefold() == self.domain.casefold() and "domain admins" in domain.groups_for(host.user)
+
+
+class ContainmentTime(Objective, tag="containment_time"):
+    host: str
+    max_ms: Annotated[int, msgspec.Meta(ge=0)]
+
+    def matches(self, state: MissionState) -> bool:
+        elapsed = state.containment_ms.get(self.host)
+        return elapsed is not None and elapsed <= self.max_ms
+
+
+type MissionObjective = LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState | MabEnabled | AccountLocked | StealthCap | NoCameraSightings | IncidentClosed | CredentialObtained | DomainAdminReached | ContainmentTime
 
 
 def load_objectives(path: Path) -> tuple[MissionObjective, ...]:

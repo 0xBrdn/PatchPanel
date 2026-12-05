@@ -119,6 +119,9 @@ class SiemConsole:
             self.detail_offset = 0
         elif key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN):
             self.detail_offset = max(0, self.detail_offset + (5 if key == pygame.K_PAGEDOWN else -5))
+        elif self.tab == 2 and self.incidents and key == pygame.K_x:
+            self.triage.close(self.incidents[self.index])
+            self.message = "Incident closed"
         elif self.tab == 2 and self.incidents and key in (pygame.K_f, pygame.K_c):
             self.triage.classify(self.incidents[self.index], false_positive=key == pygame.K_f)
             self.message = "Marked false positive" if key == pygame.K_f else "Incident confirmed"
@@ -139,6 +142,9 @@ class SiemConsole:
             elif record.source == "ad" and domain:
                 self.responses.disable_account("player", domain, account)
                 self.message = f"Disabled account {account}"
+            elif record.source == "edr" and record.host in self.layout.linux_hosts:
+                self.layout.linux_hosts[record.host].edr.isolate_host()
+                self.message = f"Isolated host {record.host}"
             else:
                 self.message = "No response available for this event"
 
@@ -162,7 +168,7 @@ class SiemConsole:
             details = [f"{k}: {v}" for k, v in record.fields.items()]
             if self.tab == 2:
                 incident = self.incidents[self.index]
-                details = ["[F] False positive   [C] Confirm", ", ".join(sorted(incident.tags)),
+                details = ["[F] False positive   [C] Confirm   [X] Close incident", ", ".join(sorted(incident.tags)),
                            *(f"{a.trigger.timestamp:.1f}s   {a.rule_id}   {a.trigger.host}" for a in incident.timeline),
                            *details]
             start = capacity + 4
