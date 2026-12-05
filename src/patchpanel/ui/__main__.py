@@ -31,6 +31,8 @@ from patchpanel.ui.render.actor_animation import ActorAnimations, queue_actor
 from patchpanel.ui.render.lighting import LightingPass
 from patchpanel.ui.render.pipeline import DrawBuffer, Layer
 from patchpanel.ui.room_map import TILE, RoomMap, example_map, sprite_atlas
+from patchpanel.siem.triage import IncidentTriage
+from patchpanel.ui.siem_console import SiemConsole
 from patchpanel.ui.security_panel import SecurityPanel
 from patchpanel.ui.whiteboard import Whiteboard
 from patchpanel.ui.theme import SURFACE, TEXT
@@ -64,11 +66,13 @@ def run(
             tier = active_monitor.detection.tier if active_monitor else DetectionTier.NORMAL
             music = AdaptiveMusic(bank, layout.world.cabling.events, tier=tier)
             animations = ActorAnimations(layout.world.clock, layout.world.cabling.events)
+            siem = SiemConsole(layout, active_monitor.triage if active_monitor else IncidentTriage(layout.world.cabling.events))
             try:
                 with mapping.listen(layout.world.cabling.events, bank):
                     return _play(screen, font, update, layout, status, active_monitor, menu_enabled, ambience, music,
-                                 LightingPass(layout) if lighting_enabled else None, settings.player_look, animations)
+                                 LightingPass(layout) if lighting_enabled else None, settings.player_look, animations, siem)
             finally:
+                siem.close()
                 animations.close()
                 music.close()
                 ambience.close()
@@ -89,7 +93,7 @@ def run(
 
 
 def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambience: Ambience, music: AdaptiveMusic,
-          lighting: LightingPass | None, look: PlayerLook, animations: ActorAnimations) -> bool | None:
+          lighting: LightingPass | None, look: PlayerLook, animations: ActorAnimations, siem: SiemConsole) -> bool | None:
     if mission is None:
         mission = MissionStatus(role=monitor.role if monitor else "Blue")
     if monitor is not None and mission.role != monitor.role:
@@ -109,7 +113,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
     actions = "[I] Inventory    [G] Gadgets    [P] Packets    [V] CCTV"
     navigation = ("    [F3] Cones" if lighting else "") + ("    [Esc] Menu" if menu_enabled else "")
     hint = font.render(actions + navigation, True, TEXT, SURFACE)
-    blue_hint = font.render(actions + "    [B] Security" + navigation, True, TEXT, SURFACE)
+    blue_hint = font.render(actions + "    [B] Security   [F4] SIEM" + navigation, True, TEXT, SURFACE)
     clock = pygame.time.Clock()
     tick_credit = 0
 
@@ -154,6 +158,8 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                 lighting.debug_cones = not lighting.debug_cones
             elif event.key == pygame.K_ESCAPE and menu_enabled:
                 return True
+            elif event.key == pygame.K_F4 and mission.role == "Blue":
+                inspector = siem
             elif event.key == pygame.K_b and mission.role == "Blue":
                 inspector = SecurityPanel(room_map)
             elif event.key == pygame.K_v:
@@ -245,6 +251,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                 update(1 / TICKS_PER_SECOND)
             tick_credit -= 1000
 
+        siem.update()
         if monitor is not None and monitor.advance(elapsed_ms) != Outcome.RUNNING:
             break
         buffer = DrawBuffer()
