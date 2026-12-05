@@ -15,6 +15,7 @@ from patchpanel.core.npc import NPC
 from patchpanel.core.actor import Actor
 from patchpanel.core.mission_monitor import MissionMonitor, Outcome
 from patchpanel.core.mission_score import score_mission
+from patchpanel.ui.cctv import CctvWall
 from patchpanel.ui.debrief import show_debrief
 from patchpanel.ui.floor_travel import travel_options
 from patchpanel.ui.hud import MissionStatus, current_room, draw_hud
@@ -103,7 +104,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
     inspector = None
     whiteboard = Whiteboard(room_map.world) if room_map.whiteboards else None
     mission_ms = 0
-    actions = "[I] Inventory    [P] Packets"
+    actions = "[I] Inventory    [P] Packets    [V] CCTV"
     navigation = ("    [F3] Cones" if lighting else "") + ("    [Esc] Menu" if menu_enabled else "")
     hint = font.render(actions + navigation, True, TEXT, SURFACE)
     blue_hint = font.render(actions + "    [B] Security" + navigation, True, TEXT, SURFACE)
@@ -146,6 +147,8 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                 return True
             elif event.key == pygame.K_b and mission.role == "Blue":
                 inspector = SecurityPanel(room_map)
+            elif event.key == pygame.K_v:
+                inspector = CctvWall(room_map, mission.role)
             elif event.key == pygame.K_p:
                 inspector = PacketInspector(room_map)
             elif traveler is not None:

@@ -10,6 +10,7 @@ from patchpanel.cli.linux.state import ShellState
 from patchpanel.core.security.camera import Camera
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import EthernetCable
+from patchpanel.core.floors import FloorPosition
 from patchpanel.core.events import BadgeScanned, DoorAccessed, PortRef
 from patchpanel.core.topology import World
 from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, Room, WallJack
@@ -269,6 +270,10 @@ def example_map() -> RoomMap:
     return RoomMap(
         world,
         domains=[directory],
+        cameras=[
+            Camera("office-camera", FloorPosition("main", 0, 4, 6), 15, 80, 10, 30),
+            Camera("closet-camera", FloorPosition("main", 0, 25, 6), 135, 70, 7),
+        ],
         break_fixtures={"office": {"coffee_machine": (5, 5), "vending_machine": (14, 14)}},
         whiteboards={"office": (10, 4)},
         rooms={"office": pygame.Rect(2, 4, 16, 12), "closet": pygame.Rect(17, 4, 11, 12)},
