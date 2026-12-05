@@ -1,0 +1,32 @@
+schema_version: 2
+rooms:
+  - {id: receiving, name: Northwind Vendor Receiving}
+  - {id: data-center, name: Northwind Data Center}
+doors:
+  - {id: service-door, room_a_id: receiving, room_b_id: data-center}
+actors:
+  - {id: player, room_id: receiving, position: [8, 8]}
+racks:
+  - {id: vendor-rack, room_id: receiving}
+  - {id: core-rack, room_id: data-center}
+devices:
+  - id: VENDOR
+    kind: router
+    room_id: receiving
+    rack_id: vendor-rack
+    interfaces: &gateway_ports
+      - {id: WAN, speed_mbps: 1000}
+      - {id: LAN, speed_mbps: 1000}
+  - {id: CORE, kind: router, room_id: data-center, rack_id: core-rack, interfaces: *gateway_ports}
+  - id: vendor-laptop
+    kind: laptop
+    room_id: receiving
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:05:00:10"}]
+  - id: delivery-server
+    kind: server
+    room_id: data-center
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:05:00:20"}]
+cables:
+  - {id: vendor-lead, ports: [{owner_id: vendor-laptop, port_id: eth0}, {owner_id: VENDOR, port_id: LAN}]}
+  - {id: site-link, ports: [{owner_id: VENDOR, port_id: WAN}, {owner_id: CORE, port_id: WAN}]}
+  - {id: server-lead, ports: [{owner_id: delivery-server, port_id: eth0}, {owner_id: CORE, port_id: LAN}]}
