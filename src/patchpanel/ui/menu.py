@@ -17,7 +17,7 @@ from patchpanel.core.mission_monitor import MissionMonitor, Outcome
 from patchpanel.core.scenario import load_scenario
 from patchpanel.network.switch import Switch
 from patchpanel.ui.room_map import RoomMap, example_map
-from patchpanel.ui.scenario_incident import load_incident
+from patchpanel.ui.scenario_incident import load_directory_replay, load_incident
 from patchpanel.ui.scenario_nac import configure_nac
 from patchpanel.core.settings import Settings
 from patchpanel.ui.preferences import Preferences
@@ -68,6 +68,8 @@ class Scenario:
                 state.interfaces[port] = nic, address.network.prefixlen
         if settings.incident:
             load_incident(layout, settings.incident)
+        if settings.directory_replay:
+            load_directory_replay(layout, settings.directory_replay)
         journals = settings.journal
         for name, entries in journals.items():
             if not any(device.id == name for device in layout.world.devices):
