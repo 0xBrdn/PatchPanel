@@ -1,4 +1,4 @@
-# PatchPanel
+# PatchPanel 2.0.0
 
 PatchPanel is a 2D network infrastructure simulator. Walk up to a rack, patch a cable, configure a switch, and inspect the resulting traffic. The IOS consoles, Linux shells, directory accounts, and packet captures operate on the scenario's in-memory devices.
 
@@ -29,10 +29,17 @@ The **Office sandbox** is untimed. Each campaign chapter and skirmish starts a f
 | 2. VLANs, Trunks and Perimeter ACLs | Carry the required VLANs between switches, restrict perimeter traffic, and harden the server. |
 | 3. 802.1X, RADIUS and Mini-AD | Authenticate a staff workstation and verify the directory's rejection of an unregistered visitor. |
 | 4. Live Breach and Incident Response | Correlate a capture with a switch port and a directory event. Contain the incident while keeping the archive connected. |
+| 5. Supply Chain & Pivot VPN | Compare vendor and delivery logs, then restrict management traffic while preserving deliveries. |
+| 6. Ransomware Containment | Use SIEM reports to isolate affected file servers before the containment deadline. |
+| 7. Red Team Full Physical-to-Domain Takeover | Enter the exercise suite and connect a review terminal to replay a recorded directory incident under a detection ceiling. |
 
-The four timed Blue Team skirmishes cover **Rogue Jack in Meeting Room B**, **DHCP Spoof and ARP Poisoning**, **Broken 802.1X Supplicant**, and **AD Privilege Escalation**. Chapter 4 also requires Blue. The debrief lists each objective and scores the percentage met at mission end. Its security posture rating reflects the defender's perspective, so completing Red objectives lowers that rating.
+The eight skirmishes are shorter exercises. Blue investigates a rogue jack, DHCP and ARP conflicts, a broken supplicant, directory privilege escalation, or configures SPAN and Dynamic ARP Inspection. Red navigates a camera blind spot, follows a staff badge crossing, or reviews a simulated service-ticket burst.
+
+The debrief shows completed objectives, security posture, stealth, alert fatigue and an incident timeline. Winning a campaign chapter marks it complete in the menu. Leaving the office sandbox saves its physical world, inventory, open doors and difficulty in the user configuration directory.
 
 ## Controls
+
+These are the default bindings. Open **Settings and character** to rebind gameplay actions, adjust text size, enable reduced flashing, select the color-blind palette or show sound captions. Press **F2** to save.
 
 | Where | Keys | Action |
 | --- | --- | --- |
@@ -44,7 +51,18 @@ The four timed Blue Team skirmishes cover **Rogue Jack in Meeting Room B**, **DH
 | Cabling | I anywhere, C near a wall jack | Open inventory. Up/Down selects an item, Left/Right selects a room port, and Enter connects or disconnects the selected cable. I or Esc closes. |
 | Packet inspector | P, Tab, Up/Down | Open captures, cycle interfaces, and select a frame. Type a filter, use Backspace to edit, Page Up/Down to scroll details, and End to follow new arrivals. |
 | Blue Team security | B, Tab or Left/Right | Switch between directory, AD events, and firewall alerts. Up/Down selects or scrolls. L locks the selected directory user. |
+| Doors and floor travel | F, Tab, T | Use a door reader. At a landing, cycle destinations with Tab and travel with T. |
+| Gadgets and cameras | G, V, F3 | Open the gadget wheel, open CCTV, or toggle vision cones. |
+| Blue Team SIEM | F4, Tab, / | Switch between alerts, timeline and incidents. Press / to enter a query, R to respond to a selected event, or X to close a selected incident. |
+| Sandbox | F6, F7, F8 | Toggle staff, change difficulty, or start a recorded incident. |
+| Terminal search and paste | Ctrl+F, Ctrl+V | Find text in terminal output or paste clipboard text. On macOS, Command also works. |
 | Navigation | Esc | Close the current overlay. On the map, return to the menu. Enter or Esc leaves the debrief. |
+
+## Map editor
+
+Choose **Map editor** from the main menu. Select **Room** and click two opposite corners on the grid. Place two workstations inside the room, select **Cable**, then click both endpoints. **NPC route** uses two clicks to set a patrol. Switch floors with **Floor up** and **Floor down**. Use **Undo** or **Redo** to revise an edit.
+
+Choose **Play-test** to walk the current floor with the arrow keys. Esc returns to the editable map. **Save YAML** validates the map and writes `editor-map.yaml` in the user configuration directory. The editor loads that file when reopened.
 
 ## CLI reference
 
@@ -60,6 +78,7 @@ The prompt shows the current mode. From `>`, enter `enable` for privileged EXEC,
 | Configure trunks and links | Under an interface use `switchport mode trunk`, `switchport trunk allowed vlan 10,20`, `shutdown`, or `no shutdown`. |
 | Route and filter | Global config supports `ip route NETWORK MASK GATEWAY`, `ip vrf NAME`, `router ospf PROCESS`, and numbered `access-list` rules. Under an interface use `ip address ADDRESS MASK` or `ip access-group NUMBER in` or `out`. |
 | Control admission | Use `dot1x system-auth-control` globally and `authentication port-control auto` under the interface. Interface commands include `mab` and `switchport port-security`. Inspect with `show dot1x all` or `show port-security interface Gi0/1` in privileged EXEC. |
+| Check monitoring and inspection | In privileged EXEC use `show monitor session`, `show ip dhcp snooping binding`, and `show ip arp inspection`. |
 | Record configuration | `show running-config` and `copy running-config startup-config` work in privileged EXEC. Device configuration survives closing and reopening its console during the mission. |
 
 ### Linux hosts
@@ -81,6 +100,16 @@ The packet inspector and `tcpdump` share a filter parser. Try `arp`, `host 192.0
 
 ![Packet inspector showing the archive server's ARP capture, Ethernet header bytes, and decoded sender and target addresses](docs/screenshots/packet-inspector.png)
 
+### Host-side tools
+
+Run these commands from the repository root with the virtual environment active.
+
+| Tool | Example |
+| --- | --- |
+| Validate scenario YAML and its referenced files | `patchpanel-validate scenarios/campaign/01-small-office-lan-and-cabling.yaml` |
+| Measure simulation ticks, rendered frames and audio dispatch against their budgets | `python tools/bench.py --samples 120` |
+| Check seeded patrols, detection and SIEM replay outcomes | `python -m pytest -q tests/test_deterministic_replay.py` |
+
 ## Architecture
 
 | Location | Responsibility |
@@ -90,6 +119,9 @@ The packet inspector and `tcpdump` share a filter parser. Try `arp`, `host 192.0
 | [packets](src/patchpanel/packets/) | Defines structured frames and protocol payloads, bounded interface captures, display filters, and packet summaries. |
 | [ad](src/patchpanel/ad/) | Stores domain accounts and groups, authenticates users, evaluates permissions and policies, and records security events. |
 | [cli](src/patchpanel/cli/) | Parses IOS and Linux commands and applies them to the selected device or host state. |
+| [siem](src/patchpanel/siem/) | Collects telemetry on the simulation clock, evaluates detection rules, correlates incidents, and tracks triage and response. |
+| [audio](src/patchpanel/audio/) | Maps events to sound effects, mixes ambience and music, and selects a mixer or silent backend. |
+| [core/editor](src/patchpanel/core/editor/) | Stores map elements and edit history. Validates YAML exports independently of the Pygame editor. |
 | [ui](src/patchpanel/ui/) | Runs the Pygame loop, builds scenarios from YAML, handles input, and renders the map, consoles, inspectors, and debrief. |
 | [campaign](scenarios/campaign/) and [skirmish](scenarios/skirmish/) | Define briefings, time limits, topology paths, layout coordinates, initial settings, and objectives. Each scenario's topology path is relative to its YAML file. |
 | [tests](tests/) | Covers individual models, command handlers, UI interactions, and playable scenario outcomes. |
@@ -107,4 +139,4 @@ Run the V1 regression suite with `python -m pytest -q -m v1`.
 
 For headless UI tests on Linux or macOS, use `SDL_VIDEODRIVER=dummy python -m pytest -q`. Install both extras from the setup command to include the Pygame tests.
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). Original artwork and sound sources are listed in the [asset credits](assets/CREDITS.md).

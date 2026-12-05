@@ -1,4 +1,6 @@
-# Asset credits
+# PatchPanel 2.0.0 asset credits
+
+Copyright © 2026 BRODIN Maxime. The [asset manifest](manifest.yaml) records the source and license for each shipped asset, including palettes, tile rules, sprite sheets, sound effects and music. The README screenshots show the running game using these assets.
 
 PatchPanel's audio is procedurally authored in the repository and distributed under the [MIT license](../LICENSE).
 
