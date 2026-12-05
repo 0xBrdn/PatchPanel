@@ -18,6 +18,7 @@ from patchpanel.ui.room_map import RoomMap, example_map
 from patchpanel.ui.scenario_incident import load_directory_replay, load_incident
 from patchpanel.ui.scenario_nac import configure_nac
 from patchpanel.core.settings import Settings, settings_path
+from patchpanel.ui.editor import run_editor
 from patchpanel.ui.preferences import Preferences
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
 
@@ -111,7 +112,7 @@ def main_menu(screen, font, choices: list[Scenario], settings: Settings | None =
         screen.blit(font.render(progress, True, ACCENT), (x, y + 54))
         mark = "   (complete)" if choices[scenario].path in completed else ""
         options = (f"Role      ‹  {roles[role]} Team  ›", f"Scenario      {choices[scenario].name}{mark}",
-                   "Start", "Office sandbox", "Map editor preview", "Settings and character", "Quit")
+                   "Start", "Office sandbox", "Map editor", "Settings and character", "Quit")
         for i, label in enumerate(options):
             row = pygame.Rect(x, y + 80 + i * 44, screen.get_width() - 2 * x, 40)
             if i == focus:
@@ -153,16 +154,11 @@ def main_menu(screen, font, choices: list[Scenario], settings: Settings | None =
                 if focus == 6:
                     return None
                 if focus == 4:
-                    preview = example_map()
-                    preview.draw(screen)
-                    screen.blit(font.render("Map editor preview   [Esc] Back", True, TEXT, SURFACE), (12, 12))
-                    pygame.display.flip()
-                    while True:
-                        event = pygame.event.wait()
-                        if event.type == pygame.QUIT:
+                    try:
+                        if not run_editor(screen, font, settings_path().with_name("editor-map.yaml")):
                             return None
-                        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                            break
+                    except (OSError, ValueError) as exc:
+                        error = f"Cannot open map: {exc}"
                     continue
                 if focus == 5:
                     editor = Preferences(settings if settings is not None else Settings.load())
