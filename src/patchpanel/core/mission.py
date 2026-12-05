@@ -245,7 +245,17 @@ class ContainmentTime(Objective, tag="containment_time"):
         return elapsed is not None and elapsed <= self.max_ms
 
 
-type MissionObjective = LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState | MabEnabled | AccountLocked | StealthCap | NoCameraSightings | IncidentClosed | CredentialObtained | DomainAdminReached | ContainmentTime
+class ReachLocation(Objective, tag="reach_location"):
+    room: str
+    tile: tuple[int, int] | None = None
+    actor: str = "player"
+
+    def matches(self, state: MissionState) -> bool:
+        return any(a.id == self.actor and not a.in_transit and a.room_id == self.room
+                   and (self.tile is None or a.position == self.tile) for a in state.world.actors)
+
+
+type MissionObjective = ReachLocation | LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState | MabEnabled | AccountLocked | StealthCap | NoCameraSightings | IncidentClosed | CredentialObtained | DomainAdminReached | ContainmentTime
 
 
 def load_objectives(path: Path) -> tuple[MissionObjective, ...]:
