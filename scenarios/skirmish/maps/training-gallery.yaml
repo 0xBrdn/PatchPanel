@@ -1,0 +1,30 @@
+schema_version: 2
+rooms:
+  - {id: gallery, name: Training Gallery}
+  - {id: studio, name: Staff Studio}
+doors:
+  - {id: studio-door, room_a_id: gallery, room_b_id: studio, locked: true}
+actors:
+  - {id: player, room_id: gallery, position: [8, 8]}
+campus:
+  buildings:
+    - id: gallery-building
+      floors:
+        - number: 0
+          room_ids: [gallery, studio]
+          grid:
+            rows:
+              - &row [&t {surface: tile}, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t, *t]
+              - *row
+              - *row
+              - *row
+              - *row
+              - *row
+              - *row
+              - *row
+              - *row
+              - *row
+              - *row
+              - *row
+              - *row
+              - *row
