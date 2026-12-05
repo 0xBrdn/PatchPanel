@@ -7,3 +7,57 @@
 [node name="IsometricCamera" type="Camera3D" parent="."]
 current = true
 script = ExtResource("1_camera")
+
+[node name="DirectionalLight" type="DirectionalLight3D" parent="."]
+shadow_enabled = true
+shadow_normal_bias = 0.2
+shadow_bias = 0.05
+shadow_mode = 1
+shadow_depth = 1024
+shadow_buffer_size = 2048
+color = Color(1.0, 0.98, 0.92, 1.0)
+temperature = 6500
+light_energy = 1.5
+
+[node name="DirectionalLight" type="DirectionalLight3D" parent="."]
+shadow_enabled = true
+shadow_normal_bias = 0.2
+shadow_bias = 0.05
+shadow_mode = 1
+shadow_depth = 1024
+shadow_buffer_size = 2048
+color = Color(1.0, 0.98, 0.92, 1.0)
+temperature = 6500
+light_energy = 1.5
+
+[node name="PlayerLight" type="OmniLight3D" parent="."]
+bloom_enabled = true
+color = Color(0.2, 0.8, 1.0, 1.0)
+light_energy = 3.0
+light_indirect_energy = 0.5
+shadow_enabled = false
+range = 12.0
+
+[node name="RackLight" type="OmniLight3D" parent="."]
+bloom_enabled = true
+color = Color(1.0, 0.6, 0.2, 1.0)
+light_energy = 2.5
+light_indirect_energy = 0.4
+shadow_enabled = false
+range = 16.0
+
+[node name="WorkstationLight" type="OmniLight3D" parent="."]
+bloom_enabled = true
+color = Color(0.4, 0.8, 0.6, 1.0)
+light_energy = 2.0
+light_indirect_energy = 0.3
+shadow_enabled = false
+range = 14.0
+
+[node name="WallJackLight" type="OmniLight3D" parent="."]
+bloom_enabled = true
+color = Color(0.8, 0.4, 1.0, 1.0)
+light_energy = 1.8
+light_indirect_energy = 0.25
+shadow_enabled = false
+range = 10.0
