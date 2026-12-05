@@ -18,6 +18,8 @@ from patchpanel.core.gadgets.cloner import RFIDCloner
 from patchpanel.core.gadgets.jammer import Jammer
 from patchpanel.core.loader import SchemaError, load_yaml
 from patchpanel.core.mission import MissionObjective
+from patchpanel.core.npc import NPC
+from patchpanel.core.security.badges import CredentialRegistry, DoorController
 from patchpanel.core.security.camera import Camera
 from patchpanel.core.topology import World, configure_npc_population, load_world
 from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, Room, WallJack
@@ -88,6 +90,33 @@ class DirectoryReplay(msgspec.Struct, forbid_unknown_fields=True):
     observations: tuple[str, ...]
 
 
+class StaffCrossing(msgspec.Struct, forbid_unknown_fields=True):
+    npc: str
+    door: str
+    arrival: tuple[int, int]
+    interval_ticks: Annotated[int, msgspec.Meta(gt=0)]
+
+    def start(self, world: World) -> None:
+        npc = next((a for a in world.actors if a.id == self.npc and isinstance(a, NPC)), None)
+        door = next((d for d in world.doors if d.id == self.door), None)
+        if npc is None or door is None or npc.room_id not in (door.room_a_id, door.room_b_id):
+            raise ValueError("Staff crossing requires an NPC at a connected room")
+        origin, entrance = npc.room_id, npc.position
+        registry = CredentialRegistry()
+        for actor in world.actors:
+            for item in actor.inventory:
+                if isinstance(item, Badge):
+                    registry.register(item)
+        DoorController(door, registry, world.clock)
+
+        def cross() -> None:
+            destination = self.arrival if npc.room_id == origin else entrance
+            npc.move_through(door, destination, world.cabling.events)
+            world.clock.schedule(self.interval_ticks, cross)
+
+        world.clock.schedule(self.interval_ticks, cross)
+
+
 class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True):
     duration_ms: Annotated[int, msgspec.Meta(gt=0)]
     objectives: tuple[MissionObjective, ...]
@@ -99,6 +128,7 @@ class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True):
     npcs: list[dict[str, object]] = msgspec.field(default_factory=list)
     npc_population_cap: int = 30
     cameras: tuple[CameraSpec, ...] = ()
+    staff_crossing: StaffCrossing | None = None
     gadgets: dict[str, list[dict[str, object]]] = msgspec.field(default_factory=dict)
     siem_rules: str | None = None
     adversary_playbooks: tuple[str, ...] = ()
@@ -144,6 +174,8 @@ def load_scenario(path: Path) -> tuple[ScenarioSpec, World, list[Camera], RuleEn
                 IPv4Interface(cidr)
         if "npcs" in data or "npc_population_cap" in data:
             configure_npc_population(world, data, path)
+        if spec.staff_crossing:
+            spec.staff_crossing.start(world)
         actors = {a.id: a for a in world.actors}
         for owner, items in spec.gadgets.items():
             if owner not in actors:
