@@ -1,0 +1,24 @@
+schema_version: 2
+role: Red
+duration_ms: 90000
+briefing: |
+  Reach the coffee machine at gallery tile (13, 8) before time expires.
+  Keep your player out of the training camera's view. Use V to inspect the sweep.
+topology: maps/training-gallery.yaml
+layout:
+  rooms: {gallery: [1, 3, 15, 10], studio: [15, 3, 8, 10]}
+  doors: {studio-door: [15, 8]}
+  racks: {}
+  jacks: {}
+  break_fixtures: {gallery: {coffee_machine: [13, 8]}}
+cameras:
+  - id: gallery-camera
+    position: {building_id: gallery-building, floor_number: 0, room_id: gallery, x: 10, y: 4}
+    facing_degrees: 90
+    fov_degrees: 32
+    range_tiles: 6
+    sweep_arc_degrees: 32
+    sweep_period_ticks: 240
+objectives:
+  - {id: Reach the coffee machine, type: reach_location, room: gallery, tile: [13, 8]}
+  - {id: Stay out of the gallery feed, type: no_camera_sightings, camera: gallery-camera}
