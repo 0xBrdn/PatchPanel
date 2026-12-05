@@ -61,6 +61,35 @@ class SwitchPortObjective(Objective):
         return None
 
 
+class SpanMirror(SwitchPortObjective, tag="span_mirror"):
+    destination: str
+
+    def matches(self, state: MissionState) -> bool:
+        switch = self.target(state)
+        return switch is not None and any(
+            session.destination == self.destination and session.sources.get(self.port) == "both"
+            for session in switch.span.sessions.values()
+        )
+
+
+class ArpInspection(SwitchPortObjective, tag="arp_inspection"):
+    vlan: VlanId
+
+    def matches(self, state: MissionState) -> bool:
+        switch = self.target(state)
+        return (switch is not None and switch.access_vlan(self.port) == self.vlan
+                and self.vlan in switch.dai.vlans and self.port not in switch.dai.trusted_ports)
+
+
+class JournalRecord(Objective, tag="journal_record"):
+    host: str
+    unit: str
+
+    def matches(self, state: MissionState) -> bool:
+        host = state.hosts.get(self.host)
+        return host is not None and any(entry.unit == self.unit for entry in host.journal)
+
+
 class AccessVlan(SwitchPortObjective, tag="access_vlan"):
     vlan: VlanId
 
@@ -255,7 +284,7 @@ class ReachLocation(Objective, tag="reach_location"):
                    and (self.tile is None or a.position == self.tile) for a in state.world.actors)
 
 
-type MissionObjective = ReachLocation | LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState | MabEnabled | AccountLocked | StealthCap | NoCameraSightings | IncidentClosed | CredentialObtained | DomainAdminReached | ContainmentTime
+type MissionObjective = SpanMirror | ArpInspection | JournalRecord | ReachLocation | LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState | MabEnabled | AccountLocked | StealthCap | NoCameraSightings | IncidentClosed | CredentialObtained | DomainAdminReached | ContainmentTime
 
 
 def load_objectives(path: Path) -> tuple[MissionObjective, ...]:
