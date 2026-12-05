@@ -2,17 +2,22 @@ from pathlib import Path
 
 import yaml
 
+MAX_YAML_BYTES = 1024 * 1024
+
 
 class SchemaError(ValueError):
     """A scenario or map file has an invalid structure."""
 
 
 def load_yaml(path: Path) -> dict[str, object]:
-    with path.open(encoding="utf-8") as stream:
-        try:
-            data = yaml.safe_load(stream)
-        except yaml.YAMLError as error:
-            raise SchemaError(f"{path}: {error}") from error
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_YAML_BYTES + 1)
+    if len(raw) > MAX_YAML_BYTES:
+        raise SchemaError(f"{path}: YAML exceeds {MAX_YAML_BYTES} bytes")
+    try:
+        data = yaml.safe_load(raw.decode("utf-8"))
+    except (yaml.YAMLError, ValueError, RecursionError) as error:
+        raise SchemaError(f"{path}: {error}") from error
 
     if not isinstance(data, dict) or not all(isinstance(key, str) for key in data):
         raise SchemaError(f"{path}: expected a top-level mapping with string keys")
