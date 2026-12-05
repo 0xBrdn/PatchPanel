@@ -81,6 +81,13 @@ class CameraSpec(msgspec.Struct, forbid_unknown_fields=True):
     wireless: bool = False
 
 
+class DirectoryReplay(msgspec.Struct, forbid_unknown_fields=True):
+    terminal: PortRef
+    peer: PortRef
+    domain: str
+    observations: tuple[str, ...]
+
+
 class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True):
     duration_ms: Annotated[int, msgspec.Meta(gt=0)]
     objectives: tuple[MissionObjective, ...]
@@ -98,6 +105,7 @@ class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True):
     audio_overrides: tuple[Cue, ...] = ()
     nac: NacSettings | None = None
     incident: IncidentSettings | None = None
+    directory_replay: DirectoryReplay | None = None
     initial_ios: dict[str, list[str]] = msgspec.field(default_factory=dict)
     host_addresses: dict[str, dict[str, str]] = msgspec.field(default_factory=dict)
     journal: dict[str, list[JournalEntry]] = msgspec.field(default_factory=dict)
@@ -119,6 +127,12 @@ def load_scenario(path: Path) -> tuple[ScenarioSpec, World, list[Camera], RuleEn
                 if set(getattr(spec.layout, name)) != {item.id for item in fixtures}:
                     raise ValueError(f"Layout {name} must match the topology")
         devices = {device.id: device for device in world.devices}
+        if replay := spec.directory_replay:
+            ports = {PortRef(d.id, p.id) for d in world.devices for p in d.interfaces}
+            if replay.terminal == replay.peer or not {replay.terminal, replay.peer} <= ports:
+                raise ValueError("Directory replay requires two distinct device ports")
+            if not replay.observations or not replay.domain.strip():
+                raise ValueError("Directory replay requires a domain and recorded observations")
         hosts = set(spec.journal) | set(spec.services) | set(spec.host_addresses)
         if unknown := hosts - devices.keys():
             raise ValueError(f"Unknown scenario hosts: {sorted(unknown)}")

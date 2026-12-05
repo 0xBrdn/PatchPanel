@@ -4,6 +4,11 @@ from time import monotonic
 from patchpanel.core.scenario import IncidentSettings
 
 from patchpanel.ad.domain import Domain
+from patchpanel.ad.auth import AuthenticationService
+from patchpanel.cli.linux.state import JournalEntry
+from patchpanel.core.events import LinkStateChanged
+from patchpanel.core.scenario import DirectoryReplay
+from patchpanel.ui.linux_console import host_state
 from patchpanel.core.events import PortRef
 from patchpanel.packets.arp import ArpRequest
 from patchpanel.packets.frame import EthernetFrame
@@ -40,3 +45,30 @@ def load_incident(layout: RoomMap, settings: IncidentSettings) -> None:
     if wiring.transmit(egress, outgoing) != settings.observer:
         raise ValueError("Incident observer link is down")
     observer.captures[settings.observer.port_id].record(settings.observer, outgoing)
+
+def load_directory_replay(layout: RoomMap, replay: DirectoryReplay) -> None:
+    world = layout.world
+    host = host_state(layout, replay.terminal.owner_id)
+    domain = Domain(replay.domain)
+    secret = token_urlsafe()
+    domain.add_user(host.user, secret)
+    domain.add_group("Domain Admins", privileged=True)
+    domain.add_member("Domain Admins", host.user)
+    layout.domains.append(domain)
+    host.directory = AuthenticationService(domain, clock=lambda: world.clock.sim_time)
+
+    def play() -> None:
+        path = world.cabling.trace_path(replay.terminal)
+        device = next(d for d in world.devices if d.id == replay.terminal.owner_id)
+        if path[-1] != replay.peer or not any(p.id == replay.terminal.port_id and p.link_up for p in device.interfaces):
+            return
+        world.cabling.events.unsubscribe(on_link)
+        host.journal.extend(JournalEntry("directory-replay.service", text) for text in replay.observations)
+        host.directory_ticket = host.directory.authenticate(host.user, secret)
+
+    def on_link(event: LinkStateChanged) -> None:
+        if event.port == replay.terminal and event.link_up:
+            play()
+
+    world.cabling.events.subscribe(LinkStateChanged, on_link)
+    play()
