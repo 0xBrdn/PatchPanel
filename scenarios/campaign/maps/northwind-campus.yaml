@@ -1,0 +1,146 @@
+schema_version: 2
+rooms:
+  - {id: lobby, name: Northwind Campus Lobby}
+  - {id: parking, name: Visitor Parking}
+  - {id: loading-dock, name: Loading Dock}
+  - {id: office-1, name: Customer Operations}
+  - {id: office-2, name: Engineering}
+  - {id: office-3, name: Administration}
+  - {id: data-center, name: Basement Data Center}
+doors:
+  - {id: main-entrance, room_a_id: parking, room_b_id: lobby}
+  - &dock_gate {id: dock-gate, room_a_id: parking, room_b_id: loading-dock, locked: true}
+  - {id: receiving-door, room_a_id: loading-dock, room_b_id: lobby, locked: true}
+actors:
+  - {id: player, room_id: lobby, position: [8, 4], inventory: [{type: cable, id: patch-lead}]}
+campus:
+  buildings:
+    - id: northwind
+      outdoor_zones:
+        - {room_id: parking, kind: parking}
+        - {room_id: loading-dock, kind: loading_dock}
+        - {room_id: lobby, kind: lobby}
+      fences:
+        - {room_a_id: parking, room_b_id: loading-dock, gate: *dock_gate}
+      floors:
+        - number: -1
+          room_ids: [data-center]
+          grid:
+            rows:
+              - &raised_floor_row [&raised_floor {surface: raised_floor}, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor, *raised_floor]
+              - *raised_floor_row
+              - *raised_floor_row
+              - *raised_floor_row
+              - *raised_floor_row
+              - *raised_floor_row
+              - *raised_floor_row
+              - *raised_floor_row
+              - *raised_floor_row
+        - number: 0
+          room_ids: [parking, lobby, loading-dock]
+          grid:
+            rows:
+              - &tile_row [&concrete {surface: concrete}, *concrete, *concrete, *concrete, *concrete, &tile {surface: tile}, *tile, *tile, *tile, *tile, *tile, *tile, *concrete, *concrete, *concrete, *concrete, *concrete, *concrete]
+              - *tile_row
+              - *tile_row
+              - *tile_row
+              - *tile_row
+              - *tile_row
+              - *tile_row
+              - *tile_row
+              - *tile_row
+        - number: 1
+          room_ids: [office-1]
+          grid: &office_grid
+            rows:
+              - &carpet_row [&carpet {surface: carpet}, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet, *carpet]
+              - *carpet_row
+              - *carpet_row
+              - *carpet_row
+              - *carpet_row
+              - *carpet_row
+              - *carpet_row
+              - *carpet_row
+              - *carpet_row
+        - number: 2
+          room_ids: [office-2]
+          grid: *office_grid
+        - number: 3
+          room_ids: [office-3]
+          grid: *office_grid
+  stairs:
+    - id: stairs-data-center
+      start: {building_id: northwind, floor_number: -1, room_id: data-center, x: 6, y: 3}
+      end: {building_id: northwind, floor_number: 0, room_id: lobby, x: 6, y: 3}
+      traversal_ticks: 60
+    - id: stairs-lobby
+      start: {building_id: northwind, floor_number: 0, room_id: lobby, x: 6, y: 3}
+      end: {building_id: northwind, floor_number: 1, room_id: office-1, x: 6, y: 3}
+      traversal_ticks: 60
+    - id: stairs-office-1
+      start: {building_id: northwind, floor_number: 1, room_id: office-1, x: 6, y: 3}
+      end: {building_id: northwind, floor_number: 2, room_id: office-2, x: 6, y: 3}
+      traversal_ticks: 60
+    - id: stairs-office-2
+      start: {building_id: northwind, floor_number: 2, room_id: office-2, x: 6, y: 3}
+      end: {building_id: northwind, floor_number: 3, room_id: office-3, x: 6, y: 3}
+      traversal_ticks: 60
+  elevators:
+    - id: passenger-lift
+      starting_floor: 0
+      ticks_per_floor: 60
+      door_ticks: 90
+      landings:
+        - {building_id: northwind, floor_number: -1, room_id: data-center, x: 9, y: 3}
+        - {building_id: northwind, floor_number: 0, room_id: lobby, x: 9, y: 3}
+        - {building_id: northwind, floor_number: 1, room_id: office-1, x: 9, y: 3}
+        - {building_id: northwind, floor_number: 2, room_id: office-2, x: 9, y: 3}
+        - {building_id: northwind, floor_number: 3, room_id: office-3, x: 9, y: 3}
+racks:
+  - {id: core-rack, room_id: data-center}
+wall_jacks:
+  - {id: office-1-jack, room_id: office-1}
+  - {id: core-jack-1, room_id: data-center}
+  - {id: office-2-jack, room_id: office-2}
+  - {id: core-jack-2, room_id: data-center}
+  - {id: office-3-jack, room_id: office-3}
+  - {id: core-jack-3, room_id: data-center}
+risers:
+  - {id: riser-1, jack_a_id: office-1-jack, jack_b_id: core-jack-1}
+  - {id: riser-2, jack_a_id: office-2-jack, jack_b_id: core-jack-2}
+  - {id: riser-3, jack_a_id: office-3-jack, jack_b_id: core-jack-3}
+devices:
+  - id: core-switch
+    kind: switch
+    room_id: data-center
+    rack_id: core-rack
+    interfaces:
+      - {id: Gi0/1, speed_mbps: 1000}
+      - {id: Gi0/2, speed_mbps: 1000}
+      - {id: Gi0/3, speed_mbps: 1000}
+      - {id: Gi0/4, speed_mbps: 1000}
+  - id: workstation-1
+    kind: workstation
+    room_id: office-1
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:29:02:01"}]
+  - id: workstation-2
+    kind: workstation
+    room_id: office-2
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:29:02:02"}]
+  - id: workstation-3
+    kind: workstation
+    room_id: office-3
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:29:02:03"}]
+  - id: file-server
+    kind: server
+    room_id: data-center
+    rack_id: core-rack
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:29:02:04"}]
+cables:
+  - {id: desk-lead-1, ports: [{owner_id: workstation-1, port_id: eth0}, {owner_id: office-1-jack}]}
+  - {id: core-lead-1, ports: [{owner_id: core-jack-1}, {owner_id: core-switch, port_id: Gi0/1}]}
+  - {id: desk-lead-2, ports: [{owner_id: workstation-2, port_id: eth0}, {owner_id: office-2-jack}]}
+  - {id: core-lead-2, ports: [{owner_id: core-jack-2}, {owner_id: core-switch, port_id: Gi0/2}]}
+  - {id: desk-lead-3, ports: [{owner_id: workstation-3, port_id: eth0}, {owner_id: office-3-jack}]}
+  - {id: core-lead-3, ports: [{owner_id: core-jack-3}, {owner_id: core-switch, port_id: Gi0/3}]}
+  - {id: server-lead, ports: [{owner_id: file-server, port_id: eth0}, {owner_id: core-switch, port_id: Gi0/4}]}
