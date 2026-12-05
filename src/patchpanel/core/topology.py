@@ -226,34 +226,37 @@ def _validate_references(data: _Topology) -> set[PortRef]:
 def load_world(path: Path, *, clock: SimClock | None = None) -> World:
     raw = load_yaml(path)
     try:
-        if unknown := raw.keys() - {f.name for f in fields(_Topology)}:
-            raise ValueError(f"Unknown topology sections: {sorted(unknown)}")
-        data = msgspec.convert(raw, _Topology)
-        ports = _validate_references(data)
-        clock = clock if clock is not None else SimClock()
-        world = World(
-            data.rooms, data.doors, data.racks, data.wall_jacks, data.panels, data.devices,
-            actors=[record.actor() for record in data.actors],
-            campus=data.campus.build(clock, data.doors) if data.campus else None, risers=data.risers, clock=clock,
-        )
-        for record in data.cables:
-            cable = EthernetCable(record.id)
-            world.cables.append(cable)
-            for port in record.ports:
-                if port not in ports:
-                    raise ValueError(f"Unknown port on cable {record.id}: {port}")
-                world.cabling.plug(cable, port)
+        return restore_world(raw, clock=clock)
     except ValueError as error:
         raise SchemaError(f"{path}: {error}") from error
+
+
+def restore_world(raw: dict[str, object], *, clock: SimClock | None = None) -> World:
+    if unknown := raw.keys() - {f.name for f in fields(_Topology)}:
+        raise ValueError(f"Unknown topology sections: {sorted(unknown)}")
+    data = msgspec.convert(raw, _Topology)
+    ports = _validate_references(data)
+    clock = clock if clock is not None else SimClock()
+    world = World(
+        data.rooms, data.doors, data.racks, data.wall_jacks, data.panels, data.devices,
+        actors=[record.actor() for record in data.actors],
+        campus=data.campus.build(clock, data.doors) if data.campus else None, risers=data.risers, clock=clock,
+    )
+    for record in data.cables:
+        cable = EthernetCable(record.id)
+        world.cables.append(cable)
+        for port in record.ports:
+            if port not in ports:
+                raise ValueError(f"Unknown port on cable {record.id}: {port}")
+            world.cabling.plug(cable, port)
     return world
 
 
-def save_world(world: World, path: Path) -> None:
+def world_record(world: World) -> dict[str, object]:
     campus = world.campus
     assert campus is not None
     layout = _CampusRecord(campus.buildings, campus.stairs, tuple(car.layout() for car in campus.elevators))
     data: dict[str, object] = {
-        "schema_version": 2,
         "campus": msgspec.to_builtins(layout),
         "risers": msgspec.to_builtins(world.risers),
     }
@@ -273,4 +276,8 @@ def save_world(world: World, path: Path) -> None:
         {"id": cable.id, "ports": [asdict(port) for port in world.cabling.ports_for(cable)]}
         for cable in cables
     ]
-    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    return data
+
+
+def save_world(world: World, path: Path) -> None:
+    path.write_text(yaml.safe_dump({"schema_version": 2, **world_record(world)}, sort_keys=False), encoding="utf-8")
