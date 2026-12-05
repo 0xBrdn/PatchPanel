@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from math import dist, isfinite
 from typing import TYPE_CHECKING
@@ -27,6 +28,7 @@ class RFIDCloner(Gadget):
 
     def start(
         self, world: "World", holder: Actor, target: NPC, badge_id: str, registry: CredentialRegistry,
+        *, progress: Callable[[int | None], None] | None = None,
     ) -> bool:
         """Sample the two game actors on each tick until the dwell completes or contact is lost."""
         remaining = self.consume()
@@ -48,7 +50,11 @@ class RFIDCloner(Gadget):
 
         def sample() -> None:
             if not in_range():
+                if progress is not None:
+                    progress(None)
                 return
+            if progress is not None:
+                progress(self.dwell_ticks - (deadline - world.clock.tick))
             if world.clock.tick < deadline:
                 world.clock.schedule(1, sample)
                 return

@@ -3,6 +3,8 @@ import pygame
 from patchpanel.core.actor import Actor, Badge
 from patchpanel.core.cabling import EthernetCable, PortRef
 from patchpanel.core.gadgets import BlankCard, Gadget, RogueImplant
+from patchpanel.core.gadgets.cloner import RFIDCloner
+from patchpanel.core.gadgets.jammer import Jammer
 from patchpanel.core.topology import World
 from patchpanel.ui.theme import ACCENT, SURFACE, TEXT, WARNING
 
@@ -39,6 +41,8 @@ class InventoryModal:
         elif key in (pygame.K_LEFT, pygame.K_RIGHT) and self.ports:
             self.port = (self.port + (1 if key == pygame.K_RIGHT else -1)) % len(self.ports)
         elif key == pygame.K_u and self.items and isinstance(gadget := self.items[self.item], Gadget):
+            if gadget.id in ("badusb", "lan_tap") or isinstance(gadget, (RFIDCloner, Jammer)):
+                return "gadget_wheel"
             remaining = self.world.use_gadget(self.actor, gadget)
             if remaining is None:
                 self.message = "Gadget unavailable."

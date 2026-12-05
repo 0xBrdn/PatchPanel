@@ -20,6 +20,7 @@ from patchpanel.ui.debrief import show_debrief
 from patchpanel.ui.floor_travel import travel_options
 from patchpanel.ui.hud import MissionStatus, current_room, draw_hud
 from patchpanel.ui.interaction import Interaction, draw_prompt, nearest_interaction
+from patchpanel.ui.gadget_wheel import GadgetWheel
 from patchpanel.ui.inventory import InventoryModal
 from patchpanel.ui.ios_console import IosConsole
 from patchpanel.ui.linux_console import LinuxConsole
@@ -100,11 +101,12 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
     travel_index = 0
     travel_notice = ""
     modal = None
+    wheel: GadgetWheel | None = None
     console = None
     inspector = None
     whiteboard = Whiteboard(room_map.world) if room_map.whiteboards else None
     mission_ms = 0
-    actions = "[I] Inventory    [P] Packets    [V] CCTV"
+    actions = "[I] Inventory    [G] Gadgets    [P] Packets    [V] CCTV"
     navigation = ("    [F3] Cones" if lighting else "") + ("    [Esc] Menu" if menu_enabled else "")
     hint = font.render(actions + navigation, True, TEXT, SURFACE)
     blue_hint = font.render(actions + "    [B] Security" + navigation, True, TEXT, SURFACE)
@@ -139,7 +141,14 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                 if event.key in (pygame.K_ESCAPE, pygame.K_i):
                     modal = None
                 else:
-                    if gesture := modal.handle(event.key):
+                    gesture = modal.handle(event.key)
+                    if gesture == "gadget_wheel":
+                        if wheel is None:
+                            wheel = GadgetWheel(room_map.world, modal.actor)
+                        wheel.index = wheel.gadgets.index(modal.items[modal.item])
+                        wheel.mode = "wheel"
+                        inspector, modal = wheel, None
+                    elif gesture:
                         animations.gesture("player", gesture)
             elif event.key == pygame.K_F3 and lighting is not None:
                 lighting.debug_cones = not lighting.debug_cones
@@ -193,7 +202,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                     if target.console == "ios":
                         animations.gesture("player", "rack_opening")
                     console = console_type(room_map, target.target_id)
-            elif event.key in (pygame.K_i, pygame.K_c):
+            elif event.key in (pygame.K_i, pygame.K_c, pygame.K_g):
                 room_id = current_room(room_map, player.position, room_id)
                 target = nearest_interaction(room_map, player.position)
                 jack = None
@@ -206,7 +215,15 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                     if actor is None:
                         actor = Actor("player", room_id, (int(player.position.x // TILE), int(player.position.y // TILE)))
                         room_map.world.actors.append(actor)
-                    modal = InventoryModal(room_map.world, actor, room_id, jack)
+                    actor.room_id = room_id
+                    actor.position = int(player.position.x // TILE), int(player.position.y // TILE)
+                    if event.key == pygame.K_g:
+                        if wheel is None:
+                            wheel = GadgetWheel(room_map.world, actor)
+                        wheel.mode = "wheel"
+                        inspector = wheel
+                    else:
+                        modal = InventoryModal(room_map.world, actor, room_id, jack)
 
         mission_ms += elapsed_ms
         direction = movement_input()
@@ -221,6 +238,9 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                     travel_index = 0
             elif player is not None and modal is None and console is None and inspector is None:
                 player.move(direction, 1 / TICKS_PER_SECOND, room_map)
+                if wheel is not None:
+                    wheel.actor.position = int(player.position.x // TILE), int(player.position.y // TILE)
+                    wheel.actor.room_id = current_room(room_map, player.position, room_id) or wheel.actor.room_id
             if update is not None:
                 update(1 / TICKS_PER_SECOND)
             tick_credit -= 1000
