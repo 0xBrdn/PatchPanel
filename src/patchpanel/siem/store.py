@@ -66,6 +66,9 @@ class EventStore:
     def __init__(self) -> None:
         self._records: list[Record] = []
 
+    def __len__(self) -> int:
+        return len(self._records)
+
     def add(self, record: Record) -> None:
         insort_right(self._records, record, key=attrgetter("timestamp"))
 
