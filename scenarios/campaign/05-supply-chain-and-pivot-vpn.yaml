@@ -1,0 +1,76 @@
+schema_version: 2
+role: Blue
+briefing: |
+  A vendor laptop arrived at Northwind receiving with a compromised USB drive.
+  The delivery server recorded an unexpected management connection over the vendor VPN.
+  Compare the journals on the laptop and server to identify the translated address.
+  On CORE, restrict outbound traffic toward the delivery server: block vendor SSH
+  and keep the approved HTTPS delivery channel available. Keep the server connected.
+duration_ms: 600000
+topology: maps/vendor-handoff.yaml
+layout:
+  rooms: {receiving: [2, 4, 14, 12], data-center: [15, 4, 14, 12]}
+  doors: {service-door: [15, 10]}
+  racks: {vendor-rack: [6, 8], core-rack: [20, 8]}
+  jacks: {}
+  host_tiles: {vendor-laptop: [10, 10], delivery-server: [24, 10]}
+host_addresses:
+  vendor-laptop: {eth0: 10.5.1.10/24}
+  delivery-server: {eth0: 10.5.2.20/24}
+journal:
+  vendor-laptop:
+    - {unit: endpoint.service, message: "Compromised delivery USB flagged on receiving laptop 10.5.1.10."}
+  delivery-server:
+    - {unit: access.service, message: "Unexpected SSH session from vendor VPN identity 198.51.100.10. Only HTTPS deliveries are authorized."}
+initial_ios:
+  VENDOR:
+    - crypto isakmp policy 10
+    - encryption aes 256
+    - hash sha256
+    - group 14
+    - exit
+    - crypto isakmp key NorthwindFixture address 192.0.2.2
+    - crypto ipsec transform-set SITE esp-aes esp-sha-hmac
+    - access-list 101 permit ip any any
+    - crypto map DELIVERY 1 ipsec-isakmp
+    - set peer 192.0.2.2
+    - set transform-set SITE
+    - match address 101
+    - exit
+    - interface WAN
+    - ip address 192.0.2.1 255.255.255.0
+    - crypto map DELIVERY
+    - ip nat outside
+    - exit
+    - interface LAN
+    - ip address 10.5.1.1 255.255.255.0
+    - ip nat inside
+    - exit
+    - ip route 0.0.0.0 0.0.0.0 192.0.2.2
+    - ip nat inside source static 10.5.1.10 198.51.100.10
+  CORE:
+    - crypto isakmp policy 10
+    - encryption aes 256
+    - hash sha256
+    - group 14
+    - exit
+    - crypto isakmp key NorthwindFixture address 192.0.2.1
+    - crypto ipsec transform-set SITE esp-aes esp-sha-hmac
+    - access-list 101 permit ip any any
+    - crypto map DELIVERY 1 ipsec-isakmp
+    - set peer 192.0.2.1
+    - set transform-set SITE
+    - match address 101
+    - exit
+    - interface WAN
+    - ip address 192.0.2.2 255.255.255.0
+    - crypto map DELIVERY
+    - exit
+    - interface LAN
+    - ip address 10.5.2.1 255.255.255.0
+    - exit
+    - ip route 0.0.0.0 0.0.0.0 192.0.2.1
+objectives:
+  - {id: Block vendor management access, type: tcp_acl, switch: CORE, port: LAN, direction: out, source: 198.51.100.10, destination: 10.5.2.20, destination_port: 22, action: deny}
+  - {id: Preserve vendor deliveries, type: tcp_acl, switch: CORE, port: LAN, direction: out, source: 198.51.100.10, destination: 10.5.2.20, destination_port: 443, action: permit}
+  - {id: Keep the delivery server online, type: link_state, device: delivery-server, port: eth0, up: true}
