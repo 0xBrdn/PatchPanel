@@ -10,7 +10,8 @@ from patchpanel.audio.ambience import Ambience
 from patchpanel.audio.backends import create_backend
 from patchpanel.audio.manifest import SoundBank
 from patchpanel.audio.mapping import SoundMapping
-from patchpanel.core.settings import Settings
+from patchpanel.core.sandbox import CampaignProgress
+from patchpanel.core.settings import Settings, settings_path
 from patchpanel.core.npc import NPC
 from patchpanel.core.actor import Actor
 from patchpanel.core.mission_monitor import MissionMonitor, Outcome
@@ -88,10 +89,16 @@ def run(
             play(room_map if room_map is not None else example_map(), mission, monitor)
             return
         choices = scenarios(Path(__file__).resolve().parents[3] / "scenarios")
-        campaign: dict[Path, MissionMonitor] = {}
+        progress_path = settings_path().with_name("campaign.json")
+        campaign = CampaignProgress.load(progress_path)
         while selection := main_menu(screen, font, choices, settings, campaign):
             role, layout, selected_monitor = selection
-            if not play(layout, MissionStatus(role=role), selected_monitor):
+            resume = play(layout, MissionStatus(role=role), selected_monitor)
+            if layout.chapter and selected_monitor and selected_monitor.outcome == Outcome.WON:
+                campaign.complete(layout.chapter, progress_path)
+            if layout.sandbox:
+                layout.sandbox.save(settings_path().with_name("sandbox.json"))
+            if not resume:
                 return
     finally:
         audio.close()
@@ -113,6 +120,9 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
     room_map.accessibility = settings.accessibility
     player = Player.spawn(room_map, look=look)
     player_actor = next((a for a in room_map.world.actors if a.id == "player"), None)
+    sandbox = room_map.sandbox
+    if sandbox and player and player_actor:
+        player.position.update((pygame.Vector2(player_actor.position) + (0.5, 0.5)) * TILE)
     if player is not None and player_actor is None:
         spawn_room = current_room(room_map, player.position, None)
         if spawn_room is not None:
@@ -173,6 +183,12 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                         inspector, modal = wheel, None
                     elif gesture:
                         animations.gesture("player", gesture)
+            elif sandbox and event.key == pygame.K_F6:
+                sandbox.toggle_staff()
+            elif sandbox and event.key == pygame.K_F7:
+                sandbox.hard = not sandbox.hard
+            elif sandbox and event.key == pygame.K_F8:
+                sandbox.start_exercise()
             elif event.key == pygame.K_F3 and lighting is not None:
                 lighting.debug_cones = not lighting.debug_cones
             elif event.key == pygame.key.key_code(bindings.cancel) and menu_enabled:
@@ -242,6 +258,8 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                         room_map.world.actors.append(actor)
                     actor.room_id = room_id
                     actor.position = int(player.position.x // TILE), int(player.position.y // TILE)
+                    if sandbox:
+                        sandbox.restock()
                     if event.key == pygame.K_g:
                         if wheel is None:
                             wheel = GadgetWheel(room_map.world, actor)
@@ -268,7 +286,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                 player_actor.room_id = current_room(room_map, player.position, room_id) or player_actor.room_id
             if update is not None:
                 update(1 / TICKS_PER_SECOND)
-            for camera in room_map.cameras:
+            for camera in room_map.cameras if not sandbox or sandbox.hard else ():
                 camera.scan(room_map.world,
                             closed_doors={room_map.doors[d.id] for d in room_map.world.doors if not room_map.door_open(d)},
                             opaque_furniture=set(room_map.racks.values()))
@@ -330,6 +348,11 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
             buffer.add(Layer.HUD, "modal", partial(modal.draw, screen, font))
         elif player is not None:
             active_hint = blue_hint if mission.role == "Blue" else hint
+            if sandbox:
+                difficulty = "Hard" if sandbox.hard else "Normal"
+                controls = font.render(f"[F6] Staff   [F7] Difficulty: {difficulty}   [F8] Start incident replay",
+                                       True, TEXT, SURFACE)
+                buffer.add(Layer.HUD, "sandbox", partial(screen.blit, controls, (8, screen.get_height() - 54)))
             corner = active_hint.get_rect(bottomright=(screen.get_width() - 8, screen.get_height() - 8))
             buffer.add(Layer.HUD, "hint", partial(screen.blit, active_hint, corner))
         if captions and captions[0][1] > room_map.world.clock.sim_time:

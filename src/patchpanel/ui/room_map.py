@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 from functools import cache, partial
 from pathlib import Path
 
+from patchpanel.core.sandbox import Sandbox
+
 import pygame
 
 from patchpanel.ad.domain import Domain
@@ -61,6 +63,9 @@ class RoomMap:
 
     siem_rules: RuleEngine | None = None
     audio_overrides: tuple[Cue, ...] = ()
+
+    sandbox: Sandbox | None = None
+    chapter: Path | None = None
 
     accessibility: Accessibility = field(default_factory=Accessibility)
 
