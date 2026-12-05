@@ -2,7 +2,7 @@ import argparse
 import sys
 from dataclasses import fields
 from ipaddress import IPv4Interface
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Annotated, Literal
 
 import msgspec
@@ -142,6 +142,20 @@ class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True):
     services: dict[str, dict[str, Service]] = msgspec.field(default_factory=dict)
 
 
+def _scenario_reference(path: Path, reference: str) -> Path:
+    folder = path.absolute().parent
+    root = folder.parent if folder.name in {"campaign", "skirmish"} and folder.parent.name == "scenarios" else folder
+    if not reference or PureWindowsPath(reference).anchor or "\\" in reference or "\x00" in reference:
+        raise ValueError(f"Expected a relative scenario reference: {reference!r}")
+    try:
+        target = (folder / reference).resolve()
+    except RuntimeError as error:
+        raise ValueError(f"Cannot resolve scenario reference: {reference!r}") from error
+    if not target.is_relative_to(root.resolve()):
+        raise ValueError(f"Scenario reference outside {root}: {reference!r}")
+    return target
+
+
 def load_scenario(path: Path) -> tuple[ScenarioSpec, World, list[Camera], RuleEngine | None]:
     try:
         data = load_yaml(path)
@@ -150,7 +164,7 @@ def load_scenario(path: Path) -> tuple[ScenarioSpec, World, list[Camera], RuleEn
             raise ValueError("Expected nonempty objectives with unique IDs")
         if (spec.topology is None) != (spec.layout is None):
             raise ValueError("Topology and layout must be supplied together")
-        world = load_world(path.parent / spec.topology) if spec.topology else office_world()
+        world = load_world(_scenario_reference(path, spec.topology)) if spec.topology else office_world()
         if spec.layout:
             for name, fixtures in (("rooms", world.rooms), ("doors", world.doors), ("racks", world.racks),
                                    ("jacks", world.wall_jacks)):
@@ -197,10 +211,10 @@ def load_scenario(path: Path) -> tuple[ScenarioSpec, World, list[Camera], RuleEn
             cameras.append(Camera(**msgspec.structs.asdict(camera)))
         if len({c.id for c in cameras}) != len(cameras):
             raise ValueError("Duplicate camera ID")
-        rules = RuleEngine.from_yaml(path.parent / spec.siem_rules) if spec.siem_rules else None
+        rules = RuleEngine.from_yaml(_scenario_reference(path, spec.siem_rules)) if spec.siem_rules else None
         SoundMapping(spec.audio_overrides)
         for reference in spec.adversary_playbooks:
-            TelemetryReplay.from_yaml(path.parent / reference).start(world.clock, world.cabling.events)
+            TelemetryReplay.from_yaml(_scenario_reference(path, reference)).start(world.clock, world.cabling.events)
         return spec, world, cameras, rules
     except (ValueError, KeyError, TypeError, OSError) as error:
         raise SchemaError(f"{path}: {error}") from error
