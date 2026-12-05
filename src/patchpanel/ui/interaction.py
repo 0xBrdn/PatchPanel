@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import pygame
 
+from patchpanel.core.settings import Keybinds
 from patchpanel.ui.room_map import TILE, RoomMap
 from patchpanel.ui.theme import ACCENT, BACKGROUND, TEXT
 
@@ -14,21 +15,22 @@ class Interaction:
     console: str | None = None
 
 
-def nearest_interaction(layout: RoomMap, position: pygame.Vector2) -> Interaction | None:
+def nearest_interaction(layout: RoomMap, position: pygame.Vector2, bindings: Keybinds | None = None) -> Interaction | None:
+    bindings = bindings or Keybinds()
     tile = (int(position.x // TILE), int(position.y // TILE))
     rooms = {key for key, bounds in layout.rooms.items() if bounds.collidepoint(tile)}
     candidates = []
     for door in layout.world.doors:
         if rooms.intersection((door.room_a_id, door.room_b_id)) and door.id not in layout.open_doors:
-            label = "[F] Scan Badge" if door.controller is not None else "[F] Open Door"
+            label = f"[{bindings.door.upper()}] Scan Badge" if door.controller is not None else f"[{bindings.door.upper()}] Open Door"
             result = layout.reader_result(door.id)
             if result is not None:
-                label = "Access granted" if result else "[F] Retry Badge"
+                label = "Access granted" if result else f"[{bindings.door.upper()}] Retry Badge"
             candidates.append((door.id, label, layout.doors[door.id], None))
     for room, (x, y) in layout.whiteboards.items():
         if room in rooms:
             for column in (x, x + 1):
-                candidates.append((room, "[E] View Network Whiteboard", (column, y), "whiteboard"))
+                candidates.append((room, f"[{bindings.interact.upper()}] View Network Whiteboard", (column, y), "whiteboard"))
     for room, fixtures in layout.break_fixtures.items():
         if room not in rooms:
             continue
@@ -37,19 +39,19 @@ def nearest_interaction(layout: RoomMap, position: pygame.Vector2) -> Interactio
             if layout.dispensing(room, kind):
                 label = "Coffee ready" if coffee else "Snack dispensed"
             else:
-                label = "[E] Pour Coffee" if coffee else "[E] Get Snack"
+                label = f"[{bindings.interact.upper()}] Pour Coffee" if coffee else f"[{bindings.interact.upper()}] Get Snack"
             candidates.append((room, label, location, kind))
     for jack in layout.world.wall_jacks:
         if jack.room_id in rooms:
-            candidates.append((jack.id, "[C] Plug Cable", layout.jacks[jack.id], None))
+            candidates.append((jack.id, f"[{bindings.plug_cable.upper()}] Plug Cable", layout.jacks[jack.id], None))
     for device in layout.world.devices:
         if device.kind in ("switch", "router") and device.room_id in rooms and device.rack_id in layout.racks:
-            candidates.append((device.id, f"[E] Open {device.kind.title()} Console", layout.racks[device.rack_id], "ios"))
+            candidates.append((device.id, f"[{bindings.interact.upper()}] Open {device.kind.title()} Console", layout.racks[device.rack_id], "ios"))
 
         elif device.kind in ("server", "workstation", "laptop") and device.room_id in rooms:
             location = layout.host_tiles.get(device.id, layout.racks.get(device.rack_id))
             if location is not None:
-                candidates.append((device.id, "[E] Open Linux Shell", location, "linux"))
+                candidates.append((device.id, f"[{bindings.interact.upper()}] Open Linux Shell", location, "linux"))
 
     nearest = None
     limit = (1.5 * TILE) ** 2

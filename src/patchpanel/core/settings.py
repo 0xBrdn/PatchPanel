@@ -32,6 +32,16 @@ class Keybinds(msgspec.Struct):
     packet_inspector: Key = "p"
     security_panel: Key = "b"
     cancel: Key = "escape"
+    gadgets: Key = "g"
+    cctv: Key = "v"
+    door: Key = "f"
+    travel: Key = "t"
+    next_destination: Key = "tab"
+    vision_cones: Key = "f3"
+    siem: Key = "f4"
+    toggle_staff: Key = "f6"
+    difficulty: Key = "f7"
+    incident_replay: Key = "f8"
 
 
 class Accessibility(msgspec.Struct):

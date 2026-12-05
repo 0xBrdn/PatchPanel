@@ -13,13 +13,16 @@ class TravelOption:
 
     @property
     def label(self) -> str:
+        return self.label_for("t")
+
+    def label_for(self, key: str) -> str:
         if isinstance(self.fixture, Stairs):
-            return f"[T] Take stairs to floor {self.destination}"
+            return f"[{key.upper()}] Take stairs to floor {self.destination}"
         if self.fixture.state == ElevatorState.MAINTENANCE:
             return "Elevator out of service"
         if self.fixture.state == ElevatorState.DOORS_OPEN and self.fixture.current_floor == self.origin:
-            return f"[T] Ride to floor {self.destination}"
-        return f"[T] Call elevator for floor {self.destination}"
+            return f"[{key.upper()}] Ride to floor {self.destination}"
+        return f"[{key.upper()}] Call elevator for floor {self.destination}"
 
     def use(self, world: World, actor: Actor) -> bool:
         campus = world.campus
