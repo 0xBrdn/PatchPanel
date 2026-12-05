@@ -1,0 +1,14 @@
+schema_version: 2
+rooms: [{id: office, name: Office}, {id: closet, name: Network closet}]
+doors: [{id: closet-door, room_a_id: office, room_b_id: closet}]
+racks: [{id: rack, room_id: closet}, {id: office-rack, room_id: office}]
+wall_jacks: [{id: jack, room_id: office}, {id: desk-jack, room_id: office}]
+devices:
+  - {id: switch, kind: switch, room_id: closet, rack_id: rack, interfaces: [{id: Gi0/1, speed_mbps: 1000}, {id: Gi0/2, speed_mbps: 1000}]}
+  - {id: router, kind: router, room_id: office, rack_id: office-rack, interfaces: [{id: Gi0/0, speed_mbps: 1000}]}
+  - {id: desk-pc, kind: workstation, room_id: office, interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:00:10"}]}
+actors:
+  - {id: player, room_id: office, position: [10, 10], inventory: [
+      {type: badge, id: staff, level: 1}, {type: implant, id: implant}, {type: gadget, id: badusb},
+      {type: gadget, id: lan_tap}, {type: jammer, id: jammer, radius_tiles: 3, duration_ticks: 120},
+      {type: rfid_cloner, id: rfid_cloner, radius_tiles: 2, dwell_ticks: 120}]}
