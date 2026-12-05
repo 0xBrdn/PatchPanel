@@ -45,7 +45,7 @@ class Preferences:
         field = fields[self.row]
         value = getattr(group, field)
         if self.editing:
-            if key == pygame.K_ESCAPE:
+            if key == pygame.K_ESCAPE and not (self.tab == 1 and field == "cancel"):
                 self.editing = False
             elif self.tab == 1:
                 name = pygame.key.name(key)
@@ -54,9 +54,6 @@ class Preferences:
                     if other != field and name in (bound if isinstance(bound, tuple) else (bound,)):
                         self.notice = "Key already assigned"
                         return False
-                if name in ("g", "v", "f", "t", "tab", "f3", "f4"):
-                    self.notice = "Key reserved for another action"
-                    return False
                 setattr(group, field, (name,) if isinstance(value, tuple) else name)
                 self.editing = False
             elif key == pygame.K_RETURN:
@@ -106,13 +103,15 @@ class Preferences:
         screen.fill(BACKGROUND)
         screen.blit(font.render(self.titles[self.tab], True, ACCENT), (32, 24))
         group = getattr(self.draft, self.groups[self.tab])
-        for i, field in enumerate(group.__struct_fields__):
+        rows = max(1, (screen.get_height() - 172) // 33)
+        first = max(0, self.row - rows + 1)
+        for i, field in enumerate(group.__struct_fields__[first:first + rows], start=first):
             value = getattr(group, field)
             if isinstance(value, tuple):
                 value = " / ".join(value)
             if i == self.row and self.editing:
                 value = "Press a key" if self.tab == 1 else self.text + "|"
-            y = 72 + 33 * i
+            y = 72 + 33 * (i - first)
             color = ACCENT if i == self.row else TEXT
             screen.blit(font.render(field.replace("_", " ").title(), True, color), (32, y))
             screen.blit(font.render(str(value), True, color), (240, y))

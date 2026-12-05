@@ -44,6 +44,15 @@ TICKS_PER_SECOND = 60
 MAX_FRAME_MS = 250
 
 
+def caption_text(cue: str) -> str:
+    if cue.startswith("step_"):
+        return "Footsteps nearby"
+    labels = {"alarm_security": "Security alarm", "siem_alert": "Security console alert",
+              "rj45_click_in": "Cable connected", "rj45_click_out": "Cable disconnected",
+              "badge_beep_ok": "Badge accepted", "badge_beep_denied": "Badge denied", "door_open": "Door opened"}
+    return labels.get(cue, cue.replace("_", " ").capitalize())
+
+
 def run(
     update: Callable[[float], None] | None = None, *, room_map: RoomMap | None = None,
     mission: MissionStatus | None = None, monitor: MissionMonitor | None = None,
@@ -69,10 +78,10 @@ def run(
             music = AdaptiveMusic(bank, layout.world.cabling.events, tier=tier)
             animations = ActorAnimations(layout.world.clock, layout.world.cabling.events)
             siem = SiemConsole(layout, active_monitor.triage if active_monitor else IncidentTriage(layout.world.cabling.events))
-            captions: list[tuple[str, float]] = []
+            captions: dict[str, float] = {}
 
             def caption(cue: str) -> None:
-                captions[:] = [(cue.replace("_", " "), layout.world.clock.sim_time + 2)]
+                captions[caption_text(cue)] = layout.world.clock.sim_time + 2
 
             try:
                 with mapping.with_overrides(layout.audio_overrides).listen(layout.world.cabling.events, bank,
@@ -109,7 +118,7 @@ def run(
 
 def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambience: Ambience, music: AdaptiveMusic,
           lighting: LightingPass | None, settings: Settings, animations: ActorAnimations, siem: SiemConsole,
-          captions: list[tuple[str, float]]) -> bool | None:
+          captions: dict[str, float]) -> bool | None:
     if mission is None:
         mission = MissionStatus(role=monitor.role if monitor else "Blue")
     if monitor is not None and mission.role != monitor.role:
@@ -139,10 +148,10 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
     inspector = None
     whiteboard = Whiteboard(room_map.world) if room_map.whiteboards else None
     mission_ms = 0
-    actions = f"[{bindings.inventory.upper()}] Inventory   [G] Gadgets   [{bindings.packet_inspector.upper()}] Packets   [V] CCTV"
-    navigation = ("    [F3] Cones" if lighting else "") + ("    [Esc] Menu" if menu_enabled else "")
+    actions = f"[{bindings.inventory.upper()}] Inventory   [{bindings.gadgets.upper()}] Gadgets   [{bindings.packet_inspector.upper()}] Packets   [{bindings.cctv.upper()}] CCTV"
+    navigation = (f"    [{bindings.vision_cones.upper()}] Cones" if lighting else "") + (f"    [{bindings.cancel.upper()}] Menu" if menu_enabled else "")
     hint = font.render(actions + navigation, True, TEXT, SURFACE)
-    blue_hint = font.render(actions + f"   [{bindings.security_panel.upper()}] Security   [F4] SIEM" + navigation, True, TEXT, SURFACE)
+    blue_hint = font.render(actions + f"   [{bindings.security_panel.upper()}] Security   [{bindings.siem.upper()}] SIEM" + navigation, True, TEXT, SURFACE)
     clock = pygame.time.Clock()
     tick_credit = 0
 
@@ -183,32 +192,32 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                         inspector, modal = wheel, None
                     elif gesture:
                         animations.gesture("player", gesture)
-            elif sandbox and event.key == pygame.K_F6:
+            elif sandbox and event.key == pygame.key.key_code(bindings.toggle_staff):
                 sandbox.toggle_staff()
-            elif sandbox and event.key == pygame.K_F7:
+            elif sandbox and event.key == pygame.key.key_code(bindings.difficulty):
                 sandbox.hard = not sandbox.hard
-            elif sandbox and event.key == pygame.K_F8:
+            elif sandbox and event.key == pygame.key.key_code(bindings.incident_replay):
                 sandbox.start_exercise()
-            elif event.key == pygame.K_F3 and lighting is not None:
+            elif event.key == pygame.key.key_code(bindings.vision_cones) and lighting is not None:
                 lighting.debug_cones = not lighting.debug_cones
             elif event.key == pygame.key.key_code(bindings.cancel) and menu_enabled:
                 return True
-            elif event.key == pygame.K_F4 and mission.role == "Blue":
+            elif event.key == pygame.key.key_code(bindings.siem) and mission.role == "Blue":
                 inspector = siem
             elif event.key == pygame.key.key_code(bindings.security_panel) and mission.role == "Blue":
                 inspector = SecurityPanel(room_map)
-            elif event.key == pygame.K_v:
+            elif event.key == pygame.key.key_code(bindings.cctv):
                 inspector = CctvWall(room_map, mission.role)
             elif event.key == pygame.key.key_code(bindings.packet_inspector):
                 inspector = PacketInspector(room_map)
             elif traveler is not None:
                 continue
-            elif event.key in (pygame.K_TAB, pygame.K_t):
+            elif event.key in (pygame.key.key_code(bindings.next_destination), pygame.key.key_code(bindings.travel)):
                 tile = int(player.position.x // TILE), int(player.position.y // TILE)
                 room_id = current_room(room_map, player.position, room_id)
                 options = travel_options(room_map.world, room_id, tile)
                 if options and room_id is not None:
-                    if event.key == pygame.K_TAB:
+                    if event.key == pygame.key.key_code(bindings.next_destination):
                         travel_index = (travel_index + 1) % len(options)
                         travel_notice = ""
                     else:
@@ -221,8 +230,8 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                         travel_notice = "" if option.use(room_map.world, actor) else "Unavailable"
                         if actor.in_transit:
                             traveler = actor
-            elif event.key == pygame.K_f:
-                target = nearest_interaction(room_map, player.position)
+            elif event.key == pygame.key.key_code(bindings.door):
+                target = nearest_interaction(room_map, player.position, bindings)
                 if target is not None and target.target_id in room_map.doors:
                     door = next(d for d in room_map.world.doors if d.id == target.target_id)
                     actor = next((a for a in room_map.world.actors if a.id == "player"), None)
@@ -233,7 +242,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                     if granted and not door.locked:
                         room_map.open_doors.add(door.id)
             elif event.key == pygame.key.key_code(bindings.interact):
-                target = nearest_interaction(room_map, player.position)
+                target = nearest_interaction(room_map, player.position, bindings)
                 if target is not None and target.console == "whiteboard":
                     inspector = whiteboard
                 elif target is not None and target.console in ("coffee_machine", "vending_machine"):
@@ -243,12 +252,12 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                     if target.console == "ios":
                         animations.gesture("player", "rack_opening")
                     console = console_type(room_map, target.target_id)
-            elif event.key in (pygame.key.key_code(bindings.inventory), pygame.key.key_code(bindings.plug_cable), pygame.K_g):
+            elif event.key in (pygame.key.key_code(bindings.inventory), pygame.key.key_code(bindings.plug_cable), pygame.key.key_code(bindings.gadgets)):
                 room_id = current_room(room_map, player.position, room_id)
-                target = nearest_interaction(room_map, player.position)
+                target = nearest_interaction(room_map, player.position, bindings)
                 jack = None
                 if event.key == pygame.key.key_code(bindings.plug_cable):
-                    if target is None or target.label != "[C] Plug Cable":
+                    if target is None or target.target_id not in room_map.jacks:
                         continue
                     jack = target.target_id
                 if room_id is not None:
@@ -260,7 +269,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                     actor.position = int(player.position.x // TILE), int(player.position.y // TILE)
                     if sandbox:
                         sandbox.restock()
-                    if event.key == pygame.K_g:
+                    if event.key == pygame.key.key_code(bindings.gadgets):
                         if wheel is None:
                             wheel = GadgetWheel(room_map.world, actor)
                         wheel.mode = "wheel"
@@ -319,14 +328,14 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
                                      action, facing=player.facing_degrees)
             queue_actor(buffer, screen, atlas, "player", (round(player.position.x), round(player.position.y)), frame,
                         player_sprite(frame[0], look.body_color, look.outfit_color, look.hat, look.vest))
-            interaction = nearest_interaction(room_map, player.position)
+            interaction = nearest_interaction(room_map, player.position, bindings)
             options = travel_options(room_map.world, room_id, tile)
             if traveler is not None:
                 prompt = "In transit"
             elif options:
-                prompt = options[travel_index % len(options)].label
+                prompt = options[travel_index % len(options)].label_for(bindings.travel)
                 if len(options) > 1:
-                    prompt += "   [Tab] Next"
+                    prompt += f"   [{bindings.next_destination.upper()}] Next"
                 if travel_notice:
                     prompt += f"   {travel_notice}"
             else:
@@ -350,14 +359,18 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
             active_hint = blue_hint if mission.role == "Blue" else hint
             if sandbox:
                 difficulty = "Hard" if sandbox.hard else "Normal"
-                controls = font.render(f"[F6] Staff   [F7] Difficulty: {difficulty}   [F8] Start incident replay",
+                controls = font.render(f"[{bindings.toggle_staff.upper()}] Staff   [{bindings.difficulty.upper()}] Difficulty: {difficulty}   [{bindings.incident_replay.upper()}] Start incident replay",
                                        True, TEXT, SURFACE)
                 buffer.add(Layer.HUD, "sandbox", partial(screen.blit, controls, (8, screen.get_height() - 54)))
             corner = active_hint.get_rect(bottomright=(screen.get_width() - 8, screen.get_height() - 8))
             buffer.add(Layer.HUD, "hint", partial(screen.blit, active_hint, corner))
-        if captions and captions[0][1] > room_map.world.clock.sim_time:
-            text = font.render(captions[0][0], True, TEXT, SURFACE)
-            buffer.add(Layer.HUD, "caption", partial(screen.blit, text, (10, screen.get_height() - 52)))
+        for label, expiry in tuple(captions.items()):
+            if expiry <= room_map.world.clock.sim_time:
+                del captions[label]
+        for index, label in enumerate(captions):
+            text = font.render(label, True, TEXT, SURFACE)
+            position = (10, screen.get_height() - 82 - index * font.get_linesize())
+            buffer.add(Layer.HUD, "caption", partial(screen.blit, text, position))
         buffer.render()
         pygame.display.flip()
     return show_debrief(screen, font, score_mission(monitor, siem.incidents))
