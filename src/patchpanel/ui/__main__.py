@@ -88,7 +88,8 @@ def run(
             play(room_map if room_map is not None else example_map(), mission, monitor)
             return
         choices = scenarios(Path(__file__).resolve().parents[3] / "scenarios")
-        while selection := main_menu(screen, font, choices, settings):
+        campaign: dict[Path, MissionMonitor] = {}
+        while selection := main_menu(screen, font, choices, settings, campaign):
             role, layout, selected_monitor = selection
             if not play(layout, MissionStatus(role=role), selected_monitor):
                 return
@@ -326,7 +327,7 @@ def _play(screen, font, update, room_map, mission, monitor, menu_enabled, ambien
             buffer.add(Layer.HUD, "caption", partial(screen.blit, text, (10, screen.get_height() - 52)))
         buffer.render()
         pygame.display.flip()
-    return show_debrief(screen, font, score_mission(monitor))
+    return show_debrief(screen, font, score_mission(monitor, siem.incidents))
 
 
 if __name__ == "__main__":

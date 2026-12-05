@@ -15,7 +15,7 @@ from patchpanel.core.gadgets.cloner import RFIDCloner
 from patchpanel.core.gadgets.jammer import Jammer
 from patchpanel.core.loader import load_yaml
 from patchpanel.core.mission import MissionState, load_objectives
-from patchpanel.core.mission_monitor import MissionMonitor
+from patchpanel.core.mission_monitor import MissionMonitor, Outcome
 from patchpanel.core.topology import configure_npc_population, load_world
 from patchpanel.network.switch import Switch
 from patchpanel.ui.room_map import RoomMap, example_map
@@ -104,7 +104,11 @@ def scenarios(root: Path) -> list[Scenario]:
     return choices
 
 
-def main_menu(screen, font, choices: list[Scenario], settings: Settings | None = None):
+def main_menu(screen, font, choices: list[Scenario], settings: Settings | None = None,
+              campaign: dict[Path, MissionMonitor] | None = None):
+    campaign = {} if campaign is None else campaign
+    chapters = {c.path for c in choices if c.path and c.path.parent.name == "campaign"}
+    completed = {path for path, monitor in campaign.items() if monitor.outcome == Outcome.WON}
     roles = ("Blue", "Red")
     role = scenario = focus = 0
     error = ""
@@ -112,23 +116,26 @@ def main_menu(screen, font, choices: list[Scenario], settings: Settings | None =
     title_font = pygame.font.Font(None, 52)
     while True:
         screen.fill(BACKGROUND)
-        x, y = 100, 100
+        x, y = 80, 28
         screen.blit(title_font.render("PatchPanel", True, TEXT), (x, y))
-        options = (f"Role      ‹  {roles[role]} Team  ›", f"Scenario      {choices[scenario].name}",
-                   "Start", "Settings and character", "Quit")
+        progress = f"Campaign   {len(completed & chapters)}/{len(chapters)} chapters complete"
+        screen.blit(font.render(progress, True, ACCENT), (x, y + 54))
+        mark = "   (complete)" if choices[scenario].path in completed else ""
+        options = (f"Role      ‹  {roles[role]} Team  ›", f"Scenario      {choices[scenario].name}{mark}",
+                   "Start", "Office sandbox", "Map editor preview", "Settings and character", "Quit")
         for i, label in enumerate(options):
-            row = pygame.Rect(x, y + 80 + i * 58, screen.get_width() - 2 * x, 48)
+            row = pygame.Rect(x, y + 80 + i * 44, screen.get_width() - 2 * x, 40)
             if i == focus:
                 screen.fill(SURFACE, row)
                 screen.fill(ACCENT, (row.x, row.y, 3, row.height))
             screen.blit(font.render(label, True, TEXT), (row.x + 14, row.y + 13))
         hint = "Up/Down: navigate    Left/Right: change    Enter: select    Esc: quit"
-        screen.blit(font.render(hint, True, TEXT), (x, y + 380))
+        screen.blit(font.render(hint, True, TEXT), (x, y + 400))
         if briefing and not error:
             for i, line in enumerate(briefing.splitlines()):
-                screen.blit(font.render(line, True, TEXT), (x, y + 415 + i * font.get_linesize()))
+                screen.blit(font.render(line, True, TEXT), (x, y + 435 + i * font.get_linesize()))
         if error:
-            screen.blit(font.render(error, True, WARNING), (x, y + 415))
+            screen.blit(font.render(error, True, WARNING), (x, y + 435))
         pygame.display.flip()
         event = pygame.event.wait()
         if event.type == pygame.QUIT:
@@ -154,9 +161,21 @@ def main_menu(screen, font, choices: list[Scenario], settings: Settings | None =
                     except (OSError, ValueError) as exc:
                         error = str(exc)
             elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-                if focus == 4:
+                if focus == 6:
                     return None
-                if focus == 3:
+                if focus == 4:
+                    preview = example_map()
+                    preview.draw(screen)
+                    screen.blit(font.render("Map editor preview   [Esc] Back", True, TEXT, SURFACE), (12, 12))
+                    pygame.display.flip()
+                    while True:
+                        event = pygame.event.wait()
+                        if event.type == pygame.QUIT:
+                            return None
+                        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                            break
+                    continue
+                if focus == 5:
                     editor = Preferences(settings if settings is not None else Settings.load())
                     while True:
                         editor.draw(screen, font)
@@ -168,8 +187,11 @@ def main_menu(screen, font, choices: list[Scenario], settings: Settings | None =
                             break
                     continue
                 try:
-                    layout, monitor = choices[scenario].start(roles[role])
+                    choice = choices[0] if focus == 3 else choices[scenario]
+                    layout, monitor = choice.start(roles[role])
                 except (OSError, KeyError, ValueError) as exc:
                     error = f"Cannot start scenario: {exc}"
                 else:
+                    if choice.path in chapters and choice.path not in completed and monitor is not None:
+                        campaign[choice.path] = monitor
                     return roles[role], layout, monitor
