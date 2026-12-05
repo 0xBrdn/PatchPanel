@@ -3,36 +3,25 @@ from ipaddress import IPv4Interface
 from pathlib import Path
 from typing import Literal
 
-import msgspec
 import pygame
 
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.session import IosSession
-from patchpanel.cli.linux.state import JournalEntry, Service
 from patchpanel.ui.linux_console import host_state
 from patchpanel.core.gadgets import Gadget
 from patchpanel.core.gadgets.cloner import RFIDCloner
 from patchpanel.core.gadgets.jammer import Jammer
 from patchpanel.core.loader import load_yaml
-from patchpanel.core.mission import MissionState, load_objectives
+from patchpanel.core.mission import MissionState
 from patchpanel.core.mission_monitor import MissionMonitor, Outcome
-from patchpanel.core.topology import configure_npc_population, load_world
+from patchpanel.core.scenario import load_scenario
 from patchpanel.network.switch import Switch
 from patchpanel.ui.room_map import RoomMap, example_map
-from patchpanel.ui.scenario_incident import IncidentSettings, load_incident
-from patchpanel.ui.scenario_nac import NacSettings, configure_nac
+from patchpanel.ui.scenario_incident import load_incident
+from patchpanel.ui.scenario_nac import configure_nac
 from patchpanel.core.settings import Settings
 from patchpanel.ui.preferences import Preferences
 from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT, WARNING
-
-
-class MapLayout(msgspec.Struct, forbid_unknown_fields=True):
-    rooms: dict[str, tuple[int, int, int, int]]
-    racks: dict[str, tuple[int, int]]
-    jacks: dict[str, tuple[int, int]]
-    doors: dict[str, tuple[int, int]] = msgspec.field(default_factory=dict)
-    break_fixtures: dict[str, dict[Literal["coffee_machine", "vending_machine"], tuple[int, int]]] = msgspec.field(default_factory=dict)
-    host_tiles: dict[str, tuple[int, int]] = msgspec.field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -48,27 +37,28 @@ class Scenario:
                                      Jammer(id="jammer", radius_tiles=3, duration_ticks=120),
                                      RFIDCloner(id="rfid_cloner", radius_tiles=2, dwell_ticks=120)))
             return layout, None
-        settings = load_yaml(self.path)
-        if "role" in settings and role != settings["role"]:
-            raise ValueError(f"Select the {settings['role']} Team for this scenario")
-        if "topology" in settings:
-            world = load_world(self.path.parent / settings["topology"])
-            tiles = msgspec.convert(settings["layout"], MapLayout)
+        settings, world, cameras, rules = load_scenario(self.path)
+        if settings.role and role != settings.role:
+            raise ValueError(f"Select the {settings.role} Team for this scenario")
+        if settings.layout:
+            tiles = settings.layout
             layout = RoomMap(world, {name: pygame.Rect(bounds) for name, bounds in tiles.rooms.items()},
                              tiles.doors, tiles.racks, tiles.jacks, host_tiles=tiles.host_tiles, break_fixtures=tiles.break_fixtures)
             layout.ios_devices.update((d.id, Switch(d)) for d in world.devices if d.kind in ("switch", "router"))
         else:
-            layout = example_map()
-        if "npcs" in settings or "npc_population_cap" in settings:
-            configure_npc_population(layout.world, settings, self.path)
-        if "nac" in settings:
-            configure_nac(layout, msgspec.convert(settings["nac"], NacSettings))
-        configs = msgspec.convert(settings.get("initial_ios", {}), dict[str, list[str]])
+            layout = example_map(world)
+        if cameras:
+            layout.cameras = cameras
+        layout.siem_rules = rules
+        layout.audio_overrides = settings.audio_overrides
+        if settings.nac:
+            configure_nac(layout, settings.nac)
+        configs = settings.initial_ios
         for name, commands in configs.items():
             session = IosSession(name, IosMode.CONFIG, layout.ios_devices[name], layout.world.cabling)
             for command in commands:
                 session.execute(command)
-        addresses = msgspec.convert(settings.get("host_addresses", {}), dict[str, dict[str, str]])
+        addresses = settings.host_addresses
         for name, interfaces in addresses.items():
             state = host_state(layout, name)
             for port, cidr in interfaces.items():
@@ -76,21 +66,21 @@ class Scenario:
                 nic, _ = state.interfaces[port]
                 nic.address = address.ip
                 state.interfaces[port] = nic, address.network.prefixlen
-        if "incident" in settings:
-            load_incident(layout, msgspec.convert(settings["incident"], IncidentSettings))
-        journals = msgspec.convert(settings.get("journal", {}), dict[str, list[JournalEntry]])
+        if settings.incident:
+            load_incident(layout, settings.incident)
+        journals = settings.journal
         for name, entries in journals.items():
             if not any(device.id == name for device in layout.world.devices):
                 raise ValueError(f"Unknown journal host: {name}")
             host_state(layout, name).journal.extend(entries)
-        services = msgspec.convert(settings.get("services", {}), dict[str, dict[str, Service]])
+        services = settings.services
         for name, units in services.items():
             if not any(device.id == name for device in layout.world.devices):
                 raise ValueError(f"Unknown service host: {name}")
             host_state(layout, name).services.update(units)
         state = MissionState(layout.world, layout.ios_devices, layout.firewalls, {d.name: d for d in layout.domains}, layout.linux_hosts)
-        monitor = MissionMonitor(load_objectives(self.path), state, role=role, duration_ms=settings["duration_ms"],
-                                 detection_limit=settings.get("detection_limit", 100))
+        monitor = MissionMonitor(settings.objectives, state, role=role, duration_ms=settings.duration_ms,
+                                 detection_limit=settings.detection_limit)
         return layout, monitor
 
 

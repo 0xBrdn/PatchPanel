@@ -21,7 +21,7 @@ class SiemConsole:
         clock = layout.world.clock
         self.collectors = Collectors(self.store, lambda: clock.sim_time, events=layout.world.cabling.events)
         self.responses = ResponseActions(clock=lambda: clock.sim_time)
-        self.rules = RuleEngine.baseline()
+        self.rules = layout.siem_rules or RuleEngine.baseline()
         self.seen: dict[object, int] = {}
         self.last_log: dict[str, object] = {}
         self.alerts: list[Detection] = []

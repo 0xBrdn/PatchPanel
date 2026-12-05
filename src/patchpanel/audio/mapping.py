@@ -37,6 +37,9 @@ class SoundMapping:
                 raise ValueError(f"Unknown fields for {cue.event}: {', '.join(sorted(unknown))}")
             self._cues.setdefault(event, []).append(cue)
 
+    def with_overrides(self, cues: tuple[Cue, ...]) -> Self:
+        return type(self)((*cues, *(cue for group in self._cues.values() for cue in group)))
+
     @classmethod
     def load(cls, path: Path) -> Self:
         data = load_yaml(path)
