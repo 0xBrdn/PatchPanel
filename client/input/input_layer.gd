@@ -19,6 +19,7 @@ const ACTIONS: Array[StringName] = [
 	&"interact",
 	&"gadget_wheel",
 	&"terminal_close",
+	&"toggle_terminal",
 ]
 
 const GAMEPAD_GLYPHS := {
@@ -117,6 +118,7 @@ func _apply_default_bindings() -> void:
 	_bind_if_empty(&"interact", [_key(KEY_E), _joy(JOY_BUTTON_A)])
 	_bind_if_empty(&"gadget_wheel", [_key(KEY_G), _joy(JOY_BUTTON_LEFT_SHOULDER)])
 	_bind_if_empty(&"terminal_close", [_key(KEY_ESCAPE), _joy(JOY_BUTTON_START)])
+	_bind_if_empty(&"toggle_terminal", [_key(KEY_F1), _key(KEY_TAB)])
 
 
 func _bind_if_empty(action: StringName, events: Array[InputEvent]) -> void:
