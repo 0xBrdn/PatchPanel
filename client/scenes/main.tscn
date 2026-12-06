@@ -95,24 +95,29 @@ mesh = SubResource("Lintel")
 
 [node name="Cables" type="Node3D" parent="."]
 
-[node name="PatchLead" type="Node3D" parent="Cables"]
+[node name="DeskLink" type="Node3D" parent="Cables"]
 script = ExtResource("6_cable")
-route = PackedVector3Array(-3.2, 0.85, -2.5, -3.2, 2.6, -2.5, -3.2, 2.6, -3.7, 4.1, 2.6, -3.7, 4.1, 1.4, -2.6)
-vlan_slot = 1
-traffic = 0.75
+route = PackedVector3Array(-3.45, 0.67, -1.68, -3.45, 0.08, -1.68, -3.45, 0.08, -0.5, 2, 0.08, -0.5, 2, 0.08, 0.68, 2, 1.73, 0.68, 2, 1.73, 0.75)
+vlan_slot = 0
+traffic = 0.8
 
-[node name="TrunkRun" type="Node3D" parent="Cables"]
+[node name="WallLink" type="Node3D" parent="Cables"]
 script = ExtResource("6_cable")
-route = PackedVector3Array(4.2, 0.25, -2.6, 4.2, 0.25, -3.7, 1.2, 0.25, -3.7, 1.2, 0.25, 2.0, -3.2, 0.25, 2.0)
-vlan_slot = 2
-traffic = 0.45
+route = PackedVector3Array(-4.2, 1.03, -1.68, -4.2, 0.20, -1.68, -5.75, 0.20, -1.68, -5.75, 0.20, 2.85, -5.75, 0.92, 2.85, -5.82, 0.92, 2.85)
+vlan_slot = 4
+traffic = 0.35
 
-[node name="Vignette" type="ColorRect" parent="."]
+[node name="WorldOverlay" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Vignette" type="ColorRect" parent="WorldOverlay"]
+material = SubResource("EdgeShade")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-material = SubResource("EdgeShade")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("RoomEnvironment")
