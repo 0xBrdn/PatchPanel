@@ -1,0 +1,73 @@
+from typing import Annotated, Literal
+
+import msgspec
+
+from patchpanel.core.events import PortRef
+from patchpanel.core.spatial.noise import MovementMode
+
+type EntityKind = Literal["room", "door", "device", "port", "cable", "actor"]
+type SequenceNumber = Annotated[int, msgspec.Meta(ge=0)]
+
+
+class EntityRef(msgspec.Struct, frozen=True):
+    kind: EntityKind
+    id: str
+
+
+class Entity(EntityRef):
+    fields: dict[str, object]
+
+
+class Envelope(msgspec.Struct, frozen=True):
+    schema_version: Literal[1]
+    seq: SequenceNumber
+
+
+class Snapshot(Envelope, tag="snapshot"):
+    entities: tuple[Entity, ...]
+
+
+class Diff(Envelope, tag="diff"):
+    changed: tuple[Entity, ...]
+    removed: tuple[EntityRef, ...]
+
+
+class Event(Envelope, tag="event"):
+    name: str
+    fields: dict[str, object]
+
+
+class MoveIntent(msgspec.Struct, frozen=True, tag="move_intent"):
+    direction: tuple[float, float]
+    mode: MovementMode = MovementMode.WALK
+
+
+class Interact(msgspec.Struct, frozen=True, tag="interact"):
+    target_id: str
+
+
+class Plug(msgspec.Struct, frozen=True, tag="plug"):
+    cable_id: str
+    port: PortRef
+
+
+class Unplug(msgspec.Struct, frozen=True, tag="unplug"):
+    cable_id: str
+    port: PortRef
+
+
+class OpenDevice(msgspec.Struct, frozen=True, tag="open_device"):
+    device_id: str
+
+
+class TerminalInput(msgspec.Struct, frozen=True, tag="terminal_input"):
+    device_id: str
+    text: str
+
+
+class Command(Envelope, tag="command"):
+    action: MoveIntent | Interact | Plug | Unplug | OpenDevice | TerminalInput
+
+
+type ServerMessage = Snapshot | Diff | Event
+type BridgeMessage = ServerMessage | Command
