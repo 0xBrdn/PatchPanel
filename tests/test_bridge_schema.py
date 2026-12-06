@@ -3,9 +3,8 @@ import pytest
 
 from patchpanel.bridge.schema import (
     BridgeMessage, Command, Diff, Entity, EntityRef, Event, Interact, MoveIntent, OpenDevice,
-    Plug, ServerMessage, Snapshot, TerminalInput, Unplug,
+    Plug, PortRef, ServerMessage, Snapshot, TerminalInput, Unplug,
 )
-from patchpanel.core.events import PortRef
 
 
 def test_server_messages_round_trip_with_entity_identity() -> None:
