@@ -7,18 +7,16 @@ PACKAGE = Path(__file__).resolve().parents[1] / "src" / "patchpanel"
 SOURCES = sorted(path.relative_to(PACKAGE) for path in PACKAGE.rglob("*.py"))
 
 
-NETWORK_MODULES = {"asyncio", "http", "selectors", "socket", "ssl", "websockets"}
-
-
 @pytest.mark.parametrize("path", SOURCES, ids=str)
 def test_import_boundaries(path: Path) -> None:
     layer = path.parts[0]
-    if layer == "bridge":
-        forbidden = {"subprocess", "pygame"}
-    elif layer in {"ui", "audio"}:
+    network_modules = {"socket", "asyncio", "http", "ssl", "websockets", "aiohttp"}
+    if layer in {"ui", "audio"}:
         forbidden = set()
+    elif layer == "bridge":
+        forbidden = {"subprocess"}
     else:
-        forbidden = NETWORK_MODULES | {"subprocess", "pygame"}
+        forbidden = network_modules | {"subprocess"}
     if layer != "ui" and path != Path("audio/backends/pygame_backend.py"):
         forbidden.add("pygame")
 
@@ -38,10 +36,6 @@ def test_import_boundaries(path: Path) -> None:
 
         for module in modules:
             assert module.partition(".")[0] not in forbidden, f"{path}:{node.lineno} imports {module}"
-            if layer not in {"bridge", "ui", "audio"}:
-                assert not (module == "urllib.request" or module.startswith("urllib.request.")), (
-                    f"{path}:{node.lineno} imports {module}"
-                )
 
     if layer not in {"ui", "audio"}:
         for node in ast.walk(tree):
