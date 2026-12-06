@@ -1,6 +1,9 @@
 class_name WorldLoader
 extends Node3D
 
+const Props := preload("res://props/props_v1.gd")
+const Structure := preload("res://world/structure_builder.gd")
+
 var _rooms: Dictionary = {}
 var _doors: Dictionary = {}
 var _devices: Dictionary = {}
@@ -77,6 +80,21 @@ func _build_room(id: String, fields: Dictionary, index: int) -> Node3D:
 	node.name = id
 	var floor_num: int = int(fields.get("floor", 0))
 	node.position = Vector3(index * 12.0, floor_num * 4.0, 0.0)
+	var bounds: Array = fields.get("bounds", [])
+	if bounds.size() == 4:
+		var half := Vector3(float(bounds[2]), 0, float(bounds[3])) * 0.5
+		node.position += Vector3(float(bounds[0]), 0, float(bounds[1])) + half
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color("#405267")
+		var floor_mesh := BoxMesh.new()
+		floor_mesh.size = Vector3(half.x * 2, 0.2, half.z * 2)
+		var slab := MeshInstance3D.new()
+		slab.mesh = floor_mesh
+		slab.material_override = material
+		slab.position.y = -0.1
+		node.add_child(slab)
+		node.add_child(Structure.build_wall_segment("BackWall", -half, Vector3(half.x, 0, -half.z), material))
+		node.add_child(Structure.build_wall_segment("SideWall", -half, Vector3(-half.x, 0, half.z), material))
 	node.set_meta("room_name", str(fields.get("name", id)))
 	node.set_meta("building_id", str(fields.get("building_id", "main")))
 	node.set_meta("floor", floor_num)
@@ -95,11 +113,16 @@ func _build_door(id: String, fields: Dictionary) -> Node3D:
 
 
 func _build_device(id: String, fields: Dictionary) -> Node3D:
-	var node := Node3D.new()
+	var kind := str(fields.get("device_kind", ""))
+	var node := Props.build_prop("switch_rack" if kind == "switch" else kind)
 	node.name = id
 	var room_id: String = str(fields.get("room_id", ""))
 	if _rooms.has(room_id):
 		node.position = (_rooms[room_id] as Node3D).position
+	var tile: Array = fields.get("position", [])
+	if tile.size() == 2:
+		node.position.x = float(tile[0])
+		node.position.z = float(tile[1])
 	node.set_meta("device_kind", str(fields.get("device_kind", "")))
 	node.set_meta("room_id", room_id)
 	node.set_meta("rack_id", fields.get("rack_id", null))

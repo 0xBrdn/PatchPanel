@@ -32,14 +32,16 @@ var rack_panel: RackPortPanel
 var terminal: TerminalWindow
 var objectives: ObjectiveList
 
-var _camera: Camera3D
+const IsometricCamera := preload("res://scenes/isometric_camera.gd")
+
+var _camera: IsometricCamera
 
 
 func _ready() -> void:
-	_camera = get_node_or_null("IsometricCamera") as Camera3D
+	_camera = get_node_or_null("IsometricCamera") as IsometricCamera
 	_setup_components()
 	_connect_signals()
-	if auto_start_sidecar and not DisplayServer.get_name().to_lower().contains("headless"):
+	if auto_start_sidecar:
 		_launch_or_connect()
 
 
@@ -51,6 +53,11 @@ func _setup_components() -> void:
 	input_layer = InputLayer.new()
 	world_loader = WorldLoader.new()
 	player = PlayerController.new()
+	var avatar := MeshInstance3D.new()
+	avatar.mesh = CapsuleMesh.new()
+	avatar.position.y = 1.0
+	player.add_child(avatar)
+	player.hide()
 	interaction = InteractionDetector.new()
 	hand_lead = HandLead.new()
 	plug_seq = PlugSequence.new()
@@ -124,6 +131,14 @@ func _on_snapshot_applied(_seq: int) -> void:
 			interaction.register_target(id, node.position, "Open " + id, 2.5)
 	if store.has_entity("actor", "player"):
 		player.apply_server_state(store.get_fields("actor", "player"))
+		player.show()
+		_camera.snap_to(Vector2(player.target_position.x, player.target_position.z))
+		$PlayerLight.position = player.target_position + Vector3.UP * 3.0
+	else:
+		var rooms := store.entities_of_kind("room")
+		if not rooms.is_empty():
+			var center := world_loader.get_room_node(rooms[0].id).position
+			_camera.snap_to(Vector2(center.x, center.z))
 
 
 func _on_entity_updated(kind: String, id: String, fields: Dictionary) -> void:
@@ -148,3 +163,15 @@ func _launch_or_connect() -> void:
 			tok = arg.substr(15)
 	if not url.is_empty() and not tok.is_empty():
 		bridge.connect_to_bridge(url, tok)
+		return
+	var python_path := "res://../.venv/Scripts/python.exe" if OS.get_name() == "Windows" else "res://../.venv/bin/python"
+	var scenario := ProjectSettings.globalize_path("res://../scenarios/campaign/01-small-office-lan-and-cabling.yaml")
+	tok = Crypto.new().generate_random_bytes(32).hex_encode()
+	sidecar.log_line.connect(func(line: String) -> void:
+		if line.begins_with("ws://127.0.0.1:"):
+			bridge.connect_to_bridge(line, tok)
+		else:
+			push_warning(line)
+	)
+	if sidecar.start(ProjectSettings.globalize_path(python_path), ["-m", "patchpanel.bridge", scenario], tok) < 0:
+		push_error("Could not start the project Python bridge")

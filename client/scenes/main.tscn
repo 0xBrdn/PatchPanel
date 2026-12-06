@@ -1,10 +1,20 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/isometric_camera.gd" id="1_camera"]
 [ext_resource type="Script" path="res://scenes/main.gd" id="2_main"]
 
+[sub_resource type="Environment" id="Environment_office"]
+background_mode = 1
+background_color = Color(0.027451, 0.035294, 0.050980, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.65, 0.72, 0.85, 1)
+ambient_light_energy = 0.55
+
 [node name="Main" type="Node3D"]
 script = ExtResource("2_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_office")
 
 [node name="IsometricCamera" type="Camera3D" parent="."]
 current = true
@@ -12,43 +22,34 @@ script = ExtResource("1_camera")
 
 [node name="DirectionalLight" type="DirectionalLight3D" parent="."]
 shadow_enabled = true
-shadow_normal_bias = 0.2
-shadow_bias = 0.05
-shadow_mode = 1
-shadow_depth = 1024
-shadow_buffer_size = 2048
-color = Color(1.0, 0.98, 0.92, 1.0)
-temperature = 6500
+rotation_degrees = Vector3(-55, -30, 0)
+light_color = Color(1.0, 0.98, 0.92, 1.0)
 light_energy = 1.5
 
 [node name="PlayerLight" type="OmniLight3D" parent="."]
-bloom_enabled = true
-color = Color(0.2, 0.8, 1.0, 1.0)
+light_color = Color(0.2, 0.8, 1.0, 1.0)
 light_energy = 3.0
 light_indirect_energy = 0.5
 shadow_enabled = false
-range = 12.0
+omni_range = 12.0
 
 [node name="RackLight" type="OmniLight3D" parent="."]
-bloom_enabled = true
-color = Color(1.0, 0.6, 0.2, 1.0)
+light_color = Color(1.0, 0.6, 0.2, 1.0)
 light_energy = 2.5
 light_indirect_energy = 0.4
 shadow_enabled = false
-range = 16.0
+omni_range = 16.0
 
 [node name="WorkstationLight" type="OmniLight3D" parent="."]
-bloom_enabled = true
-color = Color(0.4, 0.8, 0.6, 1.0)
+light_color = Color(0.4, 0.8, 0.6, 1.0)
 light_energy = 2.0
 light_indirect_energy = 0.3
 shadow_enabled = false
-range = 14.0
+omni_range = 14.0
 
 [node name="WallJackLight" type="OmniLight3D" parent="."]
-bloom_enabled = true
-color = Color(0.8, 0.4, 1.0, 1.0)
+light_color = Color(0.8, 0.4, 1.0, 1.0)
 light_energy = 1.8
 light_indirect_energy = 0.25
 shadow_enabled = false
-range = 10.0
+omni_range = 10.0

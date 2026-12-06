@@ -2,6 +2,7 @@ from patchpanel.bridge.schema import Entity, Snapshot
 from patchpanel.core.cabling import EthernetCable
 from patchpanel.core.events import PortRef as CorePortRef
 from patchpanel.core.npc import NPC
+from patchpanel.core.scenario import MapLayout
 from patchpanel.core.topology import World
 
 SCHEMA_VERSION = 1
@@ -176,7 +177,7 @@ def _actor_entities(world: World) -> list[Entity]:
     return entities
 
 
-def build_snapshot(world: World, seq: int = 0) -> Snapshot:
+def build_snapshot(world: World, seq: int = 0, *, layout: MapLayout | None = None) -> Snapshot:
     """Build a versioned bridge Snapshot from the current simulation world."""
     if seq < 0:
         raise ValueError("Sequence number must be nonnegative")
@@ -188,4 +189,12 @@ def build_snapshot(world: World, seq: int = 0) -> Snapshot:
         *_cable_entities(world),
         *_actor_entities(world),
     )
+    if layout is not None:
+        for entity in entities:
+            if entity.kind == "room" and entity.id in layout.rooms:
+                entity.fields["bounds"] = list(layout.rooms[entity.id])
+            elif entity.kind == "device":
+                position = layout.host_tiles.get(entity.id) or layout.racks.get(str(entity.fields["rack_id"]))
+                if position is not None:
+                    entity.fields["position"] = list(position)
     return Snapshot(SCHEMA_VERSION, seq, entities)
