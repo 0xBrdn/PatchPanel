@@ -4,6 +4,30 @@ assets:
   type: palette
   license: MIT
   source: PatchPanel
+- path: fonts/ChakraPetch-SemiBold.ttf
+  type: font
+  license: OFL-1.1
+  source: Cadson Demak
+- path: fonts/OFL-ChakraPetch.txt
+  type: license
+  license: OFL-1.1
+  source: Cadson Demak
+- path: fonts/IBMPlexSans-Regular.ttf
+  type: font
+  license: OFL-1.1
+  source: IBM Corp.
+- path: fonts/OFL-IBMPlexSans.txt
+  type: license
+  license: OFL-1.1
+  source: IBM Corp.
+- path: fonts/JetBrainsMono-Regular.ttf
+  type: font
+  license: OFL-1.1
+  source: JetBrains s.r.o.
+- path: fonts/OFL-JetBrainsMono.txt
+  type: license
+  license: OFL-1.1
+  source: JetBrains s.r.o.
 - path: sounds/sfx/step_carpet_1.wav
   type: audio
   license: MIT
