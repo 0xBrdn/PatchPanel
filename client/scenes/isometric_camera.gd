@@ -48,6 +48,12 @@ func pan_to(point: Vector2) -> void:
 	target_focus = point.clamp(pan_bounds.position, pan_bounds.end)
 
 
+func snap_to(point: Vector2) -> void:
+	pan_to(point)
+	focus = target_focus
+	update_position()
+
+
 func _process(delta: float) -> void:
 	var weight := 1.0 - exp(-smoothing_rate * delta)
 	focus = focus.lerp(target_focus, weight)

@@ -8,6 +8,7 @@ signal stopped
 var pid: int = -1
 var logs: PackedStringArray = PackedStringArray()
 
+var _pending := [PackedByteArray(), PackedByteArray()]
 var _stdio: FileAccess = null
 var _stderr: FileAccess = null
 
@@ -21,6 +22,7 @@ func start(executable: String, base_args: PackedStringArray = PackedStringArray(
 	if is_running():
 		stop()
 	logs.clear()
+	_pending = [PackedByteArray(), PackedByteArray()]
 
 	var full_args := PackedStringArray(base_args)
 	if not token.is_empty():
@@ -44,15 +46,20 @@ func is_running() -> bool:
 
 func poll_logs() -> PackedStringArray:
 	var captured := PackedStringArray()
-	for pipe: FileAccess in [_stdio, _stderr]:
+	for i in 2:
+		var pipe := _stdio if i == 0 else _stderr
 		if pipe == null:
 			continue
-		while pipe.get_position() < pipe.get_length():
-			var line := pipe.get_line()
-			if not line.is_empty():
-				logs.append(line)
-				captured.append(line)
-				log_line.emit(line)
+		var bytes := pipe.get_buffer(4096)
+		_pending[i].append_array(bytes)
+		var newline: int = _pending[i].find(10)
+		while newline >= 0:
+			var line: String = _pending[i].slice(0, newline).get_string_from_utf8().strip_edges()
+			_pending[i] = _pending[i].slice(newline + 1)
+			logs.append(line)
+			captured.append(line)
+			log_line.emit(line)
+			newline = _pending[i].find(10)
 	return captured
 
 
@@ -66,3 +73,7 @@ func stop() -> void:
 	_stdio = null
 	_stderr = null
 	stopped.emit()
+
+
+func _exit_tree() -> void:
+	stop()

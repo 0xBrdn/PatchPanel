@@ -13,6 +13,7 @@ from patchpanel.bridge.schema import Command, Event as BridgeEvent, ServerMessag
 from patchpanel.bridge.server import BridgeConnection, BridgeServer
 from patchpanel.bridge.snapshot import build_snapshot
 from patchpanel.bridge.terminal import TerminalChannel
+from patchpanel.core.scenario import MapLayout
 from patchpanel.core.spatial.grid import TileGrid
 from patchpanel.core.topology import World
 
@@ -34,6 +35,7 @@ class BridgeSession:
         self,
         world: World,
         *,
+        layout: MapLayout | None = None,
         port: int = 0,
         token: str | None = None,
         actor_id: str | None = None,
@@ -46,6 +48,7 @@ class BridgeSession:
     ) -> None:
         if diff_hz <= 0:
             raise ValueError("Diff rate must be positive")
+        self._layout = layout
         self._world = world
         self._clock = clock
         self._diff_interval = 1.0 / diff_hz
@@ -140,7 +143,7 @@ class BridgeSession:
         if not force and self._last_diff_at is not None and now - self._last_diff_at < self._diff_interval:
             return False
         self._last_diff_at = now
-        current = build_snapshot(self._world, seq=self._seq)
+        current = build_snapshot(self._world, seq=self._seq, layout=self._layout)
         diff = compute_diff(self._baseline, current, seq=self._seq)
         if not diff.changed and not diff.removed:
             return False
@@ -178,7 +181,7 @@ class BridgeSession:
         await self.close()
 
     async def _on_client_connect(self, connection: BridgeConnection) -> None:
-        snapshot = build_snapshot(self._world, seq=self._next_seq())
+        snapshot = build_snapshot(self._world, seq=self._next_seq(), layout=self._layout)
         self._baseline = snapshot
         self._last_diff_at = self._clock()
         await connection.send_message(snapshot)
