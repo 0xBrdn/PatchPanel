@@ -27,4 +27,10 @@ func run() -> void:
 	assert(list.get_objective("plug_pc")["completed"] == true)
 	assert(updates == ["plug_pc:true"])
 
+	assert(list.is_row_visible("plug_pc"))
+	list.toggle_collapsed()
+	assert(list.collapsed and not list.is_row_visible("plug_pc"))
+	list.toggle_collapsed()
+	assert(not list.collapsed and list.is_row_visible("plug_pc"))
+
 	quit(0)

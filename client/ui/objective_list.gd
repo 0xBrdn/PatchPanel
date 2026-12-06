@@ -2,24 +2,51 @@ class_name ObjectiveList
 extends VBoxContainer
 
 signal objective_updated(objective_id: String, completed: bool)
+signal collapsed_changed(collapsed: bool)
 
+var collapsed: bool = false
 var _objectives: Dictionary = {}
 var _order: Array[String] = []
+var _rows: Dictionary = {}
+
+
+func toggle_collapsed() -> void:
+	collapsed = not collapsed
+	for row: Control in _rows.values():
+		row.visible = not collapsed
+	collapsed_changed.emit(collapsed)
+
+
+func is_row_visible(id: String) -> bool:
+	return _rows.has(id) and (_rows[id] as Control).visible
 
 
 func set_objectives(items: Array[Dictionary]) -> void:
+	for row: Control in _rows.values():
+		remove_child(row)
+		row.queue_free()
+	_rows.clear()
 	_objectives.clear()
 	_order.clear()
 	for item: Dictionary in items:
 		var id: String = str(item.get("id", ""))
 		if id.is_empty():
 			continue
+		var label_text: String = str(item.get("label", id))
+		var done := bool(item.get("completed", false))
 		_order.append(id)
 		_objectives[id] = {
 			"id": id,
-			"label": str(item.get("label", id)),
-			"completed": bool(item.get("completed", false)),
+			"label": label_text,
+			"completed": done,
 		}
+		var row := Label.new()
+		row.name = "Obj_" + id
+		row.text = ("[✔] " if done else "[ ] ") + label_text
+		row.visible = not collapsed
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_rows[id] = row
+		add_child(row)
 
 
 func get_objective(id: String) -> Dictionary:
@@ -45,6 +72,9 @@ func apply_event(event_name: String, fields: Dictionary) -> void:
 			return
 		var done := bool(fields.get("completed", true))
 		_objectives[id]["completed"] = done
+		if _rows.has(id):
+			var row: Label = _rows[id]
+			row.text = ("[✔] " if done else "[ ] ") + str(_objectives[id]["label"])
 		objective_updated.emit(id, done)
 	elif event_name == "MissionUpdated" and fields.has("objectives"):
 		var raw: Variant = fields["objectives"]
