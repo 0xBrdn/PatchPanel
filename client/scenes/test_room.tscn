@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scenes/test_room.gd" id="1_room"]
 [ext_resource type="Script" path="res://scenes/isometric_camera.gd" id="2_camera"]
@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://lighting/light_budget.gd" id="4_budget"]
 
 [ext_resource type="Shader" path="res://render/vignette.gdshader" id="5_vignette"]
+
+[ext_resource type="Script" path="res://cables/routed_cable.gd" id="6_cable"]
 
 [sub_resource type="Gradient" id="NormalGrade"]
 offsets = PackedFloat32Array(0, 0.2, 0.55, 1)
@@ -116,3 +118,15 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="DeskLink" type="Node3D" parent="."]
+script = ExtResource("6_cable")
+route = PackedVector3Array(-3.45, 0.67, -1.68, -3.45, 0.08, -1.68, -3.45, 0.08, -0.5, 2, 0.08, -0.5, 2, 0.08, 0.68, 2, 1.73, 0.68, 2, 1.73, 0.75)
+vlan_slot = 0
+traffic = 0.8
+
+[node name="WallLink" type="Node3D" parent="."]
+script = ExtResource("6_cable")
+route = PackedVector3Array(-4.2, 1.03, -1.68, -4.2, 0.20, -1.68, -5.75, 0.20, -1.68, -5.75, 0.20, 2.85, -5.75, 0.92, 2.85, -5.82, 0.92, 2.85)
+vlan_slot = 4
+traffic = 0.35
