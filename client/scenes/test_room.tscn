@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scenes/test_room.gd" id="1_room"]
 [ext_resource type="Script" path="res://scenes/isometric_camera.gd" id="2_camera"]
@@ -7,11 +7,32 @@
 
 [ext_resource type="Script" path="res://lighting/light_budget.gd" id="4_budget"]
 
+[ext_resource type="Shader" path="res://render/vignette.gdshader" id="5_vignette"]
+
+[sub_resource type="Gradient" id="NormalGrade"]
+offsets = PackedFloat32Array(0, 0.2, 0.55, 1)
+colors = PackedColorArray(0, 0, 0, 1, 0.19, 0.20, 0.22, 1, 0.54, 0.55, 0.57, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="NormalLUT"]
+gradient = SubResource("NormalGrade")
+width = 256
+
+[sub_resource type="ShaderMaterial" id="EdgeShade"]
+shader = ExtResource("5_vignette")
+
 [sub_resource type="Environment" id="RoomEnvironment"]
 background_mode = 1
 ambient_light_source = 2
 ambient_light_energy = 0.1
 reflected_light_source = 1
+glow_enabled = true
+glow_blend_mode = 1
+glow_intensity = 0.65
+glow_bloom = 0.0
+glow_hdr_threshold = 1.05
+glow_hdr_scale = 1.5
+adjustment_enabled = true
+adjustment_color_correction = SubResource("NormalLUT")
 
 [sub_resource type="BoxMesh" id="Floor"]
 size = Vector3(12, 0.3, 8)
@@ -83,3 +104,15 @@ environment = SubResource("RoomEnvironment")
 script = ExtResource("4_budget")
 
 [node name="Props" parent="." instance=ExtResource("3_props")]
+
+[node name="WorldOverlay" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Vignette" type="ColorRect" parent="WorldOverlay"]
+material = SubResource("EdgeShade")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
