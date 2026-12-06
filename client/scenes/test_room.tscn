@@ -1,7 +1,9 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/test_room.gd" id="1_room"]
 [ext_resource type="Script" path="res://scenes/isometric_camera.gd" id="2_camera"]
+
+[ext_resource type="PackedScene" path="res://props/room_props.tscn" id="3_props"]
 
 [sub_resource type="BoxMesh" id="Floor"]
 size = Vector3(12, 0.3, 8)
@@ -70,3 +72,5 @@ script = ExtResource("2_camera")
 rotation_degrees = Vector3(-55, 30, 0)
 light_energy = 1.8
 shadow_enabled = true
+
+[node name="Props" parent="." instance=ExtResource("3_props")]
