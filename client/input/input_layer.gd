@@ -108,14 +108,14 @@ func movement_mode() -> String:
 
 
 func _apply_default_bindings() -> void:
-	_bind_if_empty(&"move_up", [_key(KEY_W), _joy(JOY_BUTTON_DPAD_UP)])
-	_bind_if_empty(&"move_down", [_key(KEY_S), _joy(JOY_BUTTON_DPAD_DOWN)])
-	_bind_if_empty(&"move_left", [_key(KEY_A), _joy(JOY_BUTTON_DPAD_LEFT)])
-	_bind_if_empty(&"move_right", [_key(KEY_D), _joy(JOY_BUTTON_DPAD_RIGHT)])
+	_bind_if_empty(&"move_up", [_key(KEY_W), _key(KEY_Z), _key(KEY_UP), _joy(JOY_BUTTON_DPAD_UP)])
+	_bind_if_empty(&"move_down", [_key(KEY_S), _key(KEY_DOWN), _joy(JOY_BUTTON_DPAD_DOWN)])
+	_bind_if_empty(&"move_left", [_key(KEY_A), _key(KEY_Q), _key(KEY_LEFT), _joy(JOY_BUTTON_DPAD_LEFT)])
+	_bind_if_empty(&"move_right", [_key(KEY_D), _key(KEY_RIGHT), _joy(JOY_BUTTON_DPAD_RIGHT)])
 	_bind_if_empty(&"sneak", [_key(KEY_CTRL), _joy(JOY_BUTTON_B)])
 	_bind_if_empty(&"run", [_key(KEY_SHIFT), _joy(JOY_BUTTON_X)])
 	_bind_if_empty(&"interact", [_key(KEY_E), _joy(JOY_BUTTON_A)])
-	_bind_if_empty(&"gadget_wheel", [_key(KEY_Q), _joy(JOY_BUTTON_LEFT_SHOULDER)])
+	_bind_if_empty(&"gadget_wheel", [_key(KEY_G), _joy(JOY_BUTTON_LEFT_SHOULDER)])
 	_bind_if_empty(&"terminal_close", [_key(KEY_ESCAPE), _joy(JOY_BUTTON_START)])
 
 
