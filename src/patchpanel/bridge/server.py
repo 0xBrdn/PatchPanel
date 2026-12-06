@@ -277,6 +277,14 @@ class BridgeServer:
     def token_consumed(self) -> bool:
         return self._token_used
 
+    def rotate_token(self, token: str | None = None) -> str:
+        """Issue a fresh one-time handshake token for a reconnect."""
+        if token is not None and not token:
+            raise ValueError("Handshake token must not be empty")
+        self._token = token if token is not None else secrets.token_urlsafe(32)
+        self._token_used = False
+        return self._token
+
     @property
     def client(self) -> BridgeConnection | None:
         if self._client is not None and self._client.closed:
