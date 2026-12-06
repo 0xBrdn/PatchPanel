@@ -1,0 +1,191 @@
+from patchpanel.bridge.schema import Entity, Snapshot
+from patchpanel.core.cabling import EthernetCable
+from patchpanel.core.events import PortRef as CorePortRef
+from patchpanel.core.npc import NPC
+from patchpanel.core.topology import World
+
+SCHEMA_VERSION = 1
+
+
+def _room_locations(world: World) -> dict[str, tuple[str, int]]:
+    if world.campus is None:
+        return {}
+    return {
+        room_id: (building.id, floor.number)
+        for building in world.campus.buildings
+        for floor in building.floors
+        for room_id in floor.room_ids
+    }
+
+
+def _room_entities(world: World) -> list[Entity]:
+    locations = _room_locations(world)
+    entities: list[Entity] = []
+    for room in sorted(world.rooms, key=lambda item: item.id):
+        building_id, floor_number = locations.get(room.id, ("main", 0))
+        sources = [
+            {
+                "position": [source.position[0], source.position[1]],
+                "radius_tiles": source.radius_tiles,
+                "intensity": source.intensity,
+            }
+            for source in room.lighting.sources
+        ]
+        entities.append(
+            Entity(
+                kind="room",
+                id=room.id,
+                fields={
+                    "name": room.name,
+                    "building_id": building_id,
+                    "floor": floor_number,
+                    "ambient_light": room.lighting.ambient,
+                    "light_sources": sources,
+                },
+            )
+        )
+    return entities
+
+
+def _door_entities(world: World) -> list[Entity]:
+    return [
+        Entity(
+            kind="door",
+            id=door.id,
+            fields={
+                "room_a_id": door.room_a_id,
+                "room_b_id": door.room_b_id,
+                "locked": door.locked,
+                "required_badge_level": door.required_badge_level,
+            },
+        )
+        for door in sorted(world.doors, key=lambda item: item.id)
+    ]
+
+
+def _device_entities(world: World) -> list[Entity]:
+    return [
+        Entity(
+            kind="device",
+            id=device.id,
+            fields={
+                "device_kind": device.kind,
+                "room_id": device.room_id,
+                "rack_id": device.rack_id,
+                "monitor_on": device.monitor_on,
+                "screen_locked": device.screen_locked,
+            },
+        )
+        for device in sorted(world.devices, key=lambda item: item.id)
+    ]
+
+
+def _port_entities(world: World) -> list[Entity]:
+    entities: list[Entity] = []
+    for device in world.devices:
+        for iface in device.interfaces:
+            cable = world.cabling.cable_at(CorePortRef(device.id, iface.id))
+            entities.append(
+                Entity(
+                    kind="port",
+                    id=f"{device.id}:{iface.id}",
+                    fields={
+                        "port_kind": "interface",
+                        "owner_id": device.id,
+                        "port_id": iface.id,
+                        "speed_mbps": iface.speed_mbps,
+                        "mac_address": iface.mac_address,
+                        "admin_up": iface.admin_up,
+                        "link_up": iface.link_up,
+                        "cable_id": cable.id if cable is not None else None,
+                    },
+                )
+            )
+    for jack in world.wall_jacks:
+        cable = world.cabling.cable_at(CorePortRef(jack.id))
+        entities.append(
+            Entity(
+                kind="port",
+                id=jack.id,
+                fields={
+                    "port_kind": "wall_jack",
+                    "owner_id": jack.id,
+                    "port_id": None,
+                    "room_id": jack.room_id,
+                    "admin_up": jack.admin_up,
+                    "cable_id": cable.id if cable is not None else None,
+                },
+            )
+        )
+    for panel in world.panels:
+        for front_port, jack_id in panel.wall_jack_by_front_port.items():
+            cable = world.cabling.cable_at(CorePortRef(panel.id, front_port))
+            entities.append(
+                Entity(
+                    kind="port",
+                    id=f"{panel.id}:{front_port}",
+                    fields={
+                        "port_kind": "patch_panel",
+                        "owner_id": panel.id,
+                        "port_id": front_port,
+                        "rack_id": panel.rack_id,
+                        "wall_jack_id": jack_id,
+                        "cable_id": cable.id if cable is not None else None,
+                    },
+                )
+            )
+    return sorted(entities, key=lambda item: item.id)
+
+
+def _cable_entities(world: World) -> list[Entity]:
+    cables_by_id: dict[str, EthernetCable] = {cable.id: cable for cable in world.cables}
+    for cable in world.cabling.connected_cables():
+        cables_by_id.setdefault(cable.id, cable)
+
+    entities: list[Entity] = []
+    for cable_id in sorted(cables_by_id):
+        cable = cables_by_id[cable_id]
+        endpoints = [
+            {"owner_id": port.owner_id, "port_id": port.port_id}
+            for port in world.cabling.ports_for(cable)
+        ]
+        entities.append(
+            Entity(
+                kind="cable",
+                id=cable.id,
+                fields={"endpoints": endpoints},
+            )
+        )
+    return entities
+
+
+def _actor_entities(world: World) -> list[Entity]:
+    entities: list[Entity] = []
+    for actor in sorted(world.actors, key=lambda item: item.id):
+        fields: dict[str, object] = {
+            "room_id": actor.room_id,
+            "position": [actor.position[0], actor.position[1]],
+            "movement_mode": actor.movement_mode.value,
+            "in_transit": actor.in_transit,
+            "is_npc": isinstance(actor, NPC),
+        }
+        if isinstance(actor, NPC):
+            fields["role"] = actor.role.value
+            fields["state"] = actor.state.value
+        entities.append(Entity(kind="actor", id=actor.id, fields=fields))
+    return entities
+
+
+def build_snapshot(world: World, seq: int = 0) -> Snapshot:
+    """Build a versioned bridge Snapshot from the current simulation world."""
+    if seq < 0:
+        raise ValueError("Sequence number must be nonnegative")
+    entities = (
+        *_room_entities(world),
+        *_door_entities(world),
+        *_device_entities(world),
+        *_port_entities(world),
+        *_cable_entities(world),
+        *_actor_entities(world),
+    )
+    return Snapshot(SCHEMA_VERSION, seq, entities)
