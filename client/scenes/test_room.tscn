@@ -1,0 +1,72 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scenes/test_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scenes/isometric_camera.gd" id="2_camera"]
+
+[sub_resource type="BoxMesh" id="Floor"]
+size = Vector3(12, 0.3, 8)
+
+[sub_resource type="BoxMesh" id="Side"]
+size = Vector3(0.2, 3, 8)
+
+[sub_resource type="BoxMesh" id="Left"]
+size = Vector3(7, 3, 0.2)
+
+[sub_resource type="BoxMesh" id="Right"]
+size = Vector3(3, 3, 0.2)
+
+[sub_resource type="BoxMesh" id="Post"]
+size = Vector3(0.16, 2.4, 0.32)
+
+[sub_resource type="BoxMesh" id="Lintel"]
+size = Vector3(2, 0.18, 0.32)
+
+[node name="TestRoom" type="Node3D"]
+script = ExtResource("1_room")
+
+[node name="Floor" type="Node3D" parent="."]
+metadata/token = &"steel_900"
+
+[node name="Slab" type="MeshInstance3D" parent="Floor"]
+position = Vector3(0, -0.15, 0)
+mesh = SubResource("Floor")
+
+[node name="Walls" type="Node3D" parent="."]
+metadata/token = &"steel_700"
+
+[node name="Side" type="MeshInstance3D" parent="Walls"]
+position = Vector3(-5.9, 1.5, 0)
+mesh = SubResource("Side")
+
+[node name="Left" type="MeshInstance3D" parent="Walls"]
+position = Vector3(-2.5, 1.5, -3.9)
+mesh = SubResource("Left")
+
+[node name="Right" type="MeshInstance3D" parent="Walls"]
+position = Vector3(4.5, 1.5, -3.9)
+mesh = SubResource("Right")
+
+[node name="DoorFrame" type="Node3D" parent="."]
+position = Vector3(2, 0, -3.9)
+metadata/token = &"steel_500"
+
+[node name="LeftPost" type="MeshInstance3D" parent="DoorFrame"]
+position = Vector3(-0.92, 1.2, 0)
+mesh = SubResource("Post")
+
+[node name="RightPost" type="MeshInstance3D" parent="DoorFrame"]
+position = Vector3(0.92, 1.2, 0)
+mesh = SubResource("Post")
+
+[node name="Lintel" type="MeshInstance3D" parent="DoorFrame"]
+position = Vector3(0, 2.49, 0)
+mesh = SubResource("Lintel")
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+script = ExtResource("2_camera")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, 30, 0)
+light_energy = 1.8
+shadow_enabled = true
