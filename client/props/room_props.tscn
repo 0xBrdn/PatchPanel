@@ -1,0 +1,253 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://props/room_props.gd" id="Script"]
+
+[ext_resource type="Texture2D" path="res://props/screen_emission.svg" id="ScreenMap"]
+
+[ext_resource type="Texture2D" path="res://props/rack_emission.svg" id="RackMap"]
+
+[sub_resource type="BoxMesh" id="TopMesh"]
+size = Vector3(2.8, 0.14, 1.25)
+
+[sub_resource type="BoxMesh" id="LeftLegMesh"]
+size = Vector3(0.16, 0.98, 1)
+
+[sub_resource type="BoxMesh" id="FootMesh"]
+size = Vector3(0.56, 0.08, 0.32)
+
+[sub_resource type="BoxMesh" id="StandMesh"]
+size = Vector3(0.11, 0.28, 0.1)
+
+[sub_resource type="BoxMesh" id="BezelMesh"]
+size = Vector3(1.38, 0.79, 0.11)
+
+[sub_resource type="BoxMesh" id="DisplayMesh"]
+size = Vector3(1.27, 0.68, 0.01)
+
+[sub_resource type="BoxMesh" id="BaseMesh"]
+size = Vector3(0.72, 0.14, 0.72)
+
+[sub_resource type="BoxMesh" id="StemMesh"]
+size = Vector3(0.14, 0.46, 0.14)
+
+[sub_resource type="BoxMesh" id="SeatMesh"]
+size = Vector3(0.86, 0.14, 0.78)
+
+[sub_resource type="BoxMesh" id="BackMesh"]
+size = Vector3(0.83, 0.72, 0.14)
+
+[sub_resource type="CylinderMesh" id="PotMesh"]
+top_radius = 0.46
+bottom_radius = 0.31
+height = 0.68
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Leaf0Mesh"]
+top_radius = 0.02
+bottom_radius = 0.18
+height = 1.13
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Leaf1Mesh"]
+top_radius = 0.02
+bottom_radius = 0.18
+height = 0.98
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Leaf2Mesh"]
+top_radius = 0.02
+bottom_radius = 0.18
+height = 1
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Leaf3Mesh"]
+top_radius = 0.02
+bottom_radius = 0.18
+height = 0.92
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Leaf4Mesh"]
+top_radius = 0.02
+bottom_radius = 0.18
+height = 0.91
+radial_segments = 8
+rings = 1
+
+[sub_resource type="BoxMesh" id="CabinetMesh"]
+size = Vector3(1.62, 2.8, 1.26)
+
+[sub_resource type="BoxMesh" id="Blade0Mesh"]
+size = Vector3(1.43, 0.3, 0.09)
+
+[node name="RoomProps" type="Node3D"]
+script = ExtResource("Script")
+
+[node name="Desk" type="Node3D" parent="."]
+position = Vector3(2, 0, 1)
+metadata/decor_id = &"desk"
+
+[node name="Top" type="MeshInstance3D" parent="Desk"]
+position = Vector3(0, 1.05, 0)
+mesh = SubResource("TopMesh")
+metadata/token = &"fog"
+
+[node name="LeftLeg" type="MeshInstance3D" parent="Desk"]
+position = Vector3(-1.12, 0.49, 0)
+mesh = SubResource("LeftLegMesh")
+metadata/token = &"steel_500"
+
+[node name="RightLeg" type="MeshInstance3D" parent="Desk"]
+position = Vector3(1.12, 0.49, 0)
+mesh = SubResource("LeftLegMesh")
+metadata/token = &"steel_500"
+
+[node name="Monitor" type="Node3D" parent="Desk"]
+position = Vector3(0, 1.12, -0.2)
+
+[node name="Foot" type="MeshInstance3D" parent="Desk/Monitor"]
+position = Vector3(0, 0.04, 0)
+mesh = SubResource("FootMesh")
+metadata/token = &"ink"
+
+[node name="Stand" type="MeshInstance3D" parent="Desk/Monitor"]
+position = Vector3(0, 0.18, 0)
+mesh = SubResource("StandMesh")
+metadata/token = &"steel_500"
+
+[node name="Bezel" type="MeshInstance3D" parent="Desk/Monitor"]
+position = Vector3(0, 0.61, 0)
+mesh = SubResource("BezelMesh")
+metadata/token = &"ink"
+
+[node name="Display" type="MeshInstance3D" parent="Desk/Monitor"]
+position = Vector3(0, 0.61, 0.061)
+mesh = SubResource("DisplayMesh")
+metadata/token = &"steel_900"
+metadata/emission_map = ExtResource("ScreenMap")
+metadata/emission_token = &"blue_team"
+
+[node name="Chair" type="Node3D" parent="."]
+position = Vector3(2.2, 0, 2.4)
+metadata/decor_id = &"chair"
+
+[node name="Base" type="MeshInstance3D" parent="Chair"]
+position = Vector3(0, 0.07, 0)
+mesh = SubResource("BaseMesh")
+metadata/token = &"steel_500"
+
+[node name="Stem" type="MeshInstance3D" parent="Chair"]
+position = Vector3(0, 0.34, 0)
+mesh = SubResource("StemMesh")
+metadata/token = &"fog"
+
+[node name="Seat" type="MeshInstance3D" parent="Chair"]
+position = Vector3(0, 0.6, 0)
+mesh = SubResource("SeatMesh")
+metadata/token = &"steel_500"
+
+[node name="Back" type="MeshInstance3D" parent="Chair"]
+position = Vector3(0, 0.99, 0.34)
+mesh = SubResource("BackMesh")
+metadata/token = &"steel_700"
+
+[node name="Plant" type="Node3D" parent="."]
+position = Vector3(-4.3, 0, 1.8)
+metadata/decor_id = &"plant"
+
+[node name="Pot" type="MeshInstance3D" parent="Plant"]
+position = Vector3(0, 0.34, 0)
+mesh = SubResource("PotMesh")
+metadata/token = &"fog"
+
+[node name="Leaf0" type="MeshInstance3D" parent="Plant"]
+position = Vector3(0, 1.02, 0)
+mesh = SubResource("Leaf0Mesh")
+metadata/token = &"ok"
+rotation_degrees = Vector3(4, 0, 0)
+
+[node name="Leaf1" type="MeshInstance3D" parent="Plant"]
+position = Vector3(-0.21, 1.02, 0)
+mesh = SubResource("Leaf1Mesh")
+metadata/token = &"steel_500"
+rotation_degrees = Vector3(8, 0, 28)
+
+[node name="Leaf2" type="MeshInstance3D" parent="Plant"]
+position = Vector3(0.22, 1.02, 0.04)
+mesh = SubResource("Leaf2Mesh")
+metadata/token = &"steel_500"
+rotation_degrees = Vector3(6, 0, -34)
+
+[node name="Leaf3" type="MeshInstance3D" parent="Plant"]
+position = Vector3(0.03, 1.02, 0.24)
+mesh = SubResource("Leaf3Mesh")
+metadata/token = &"ok"
+rotation_degrees = Vector3(32, 0, -8)
+
+[node name="Leaf4" type="MeshInstance3D" parent="Plant"]
+position = Vector3(-0.03, 1.02, -0.21)
+mesh = SubResource("Leaf4Mesh")
+metadata/token = &"steel_500"
+rotation_degrees = Vector3(-25, 0, 0)
+
+[node name="Rack" type="Node3D" parent="."]
+position = Vector3(-3.8, 0, -2.4)
+metadata/decor_id = &"server_rack"
+
+[node name="Cabinet" type="MeshInstance3D" parent="Rack"]
+position = Vector3(0, 1.4, 0)
+mesh = SubResource("CabinetMesh")
+metadata/token = &"steel_500"
+
+[node name="Blade0" type="MeshInstance3D" parent="Rack"]
+position = Vector3(0, 0.31, 0.65)
+mesh = SubResource("Blade0Mesh")
+metadata/token = &"ink"
+metadata/emission_map = ExtResource("RackMap")
+metadata/emission_token = &"ok"
+
+[node name="Blade1" type="MeshInstance3D" parent="Rack"]
+position = Vector3(0, 0.6699999999999999, 0.65)
+mesh = SubResource("Blade0Mesh")
+metadata/token = &"ink"
+metadata/emission_map = ExtResource("RackMap")
+metadata/emission_token = &"ok"
+
+[node name="Blade2" type="MeshInstance3D" parent="Rack"]
+position = Vector3(0, 1.03, 0.65)
+mesh = SubResource("Blade0Mesh")
+metadata/token = &"ink"
+metadata/emission_map = ExtResource("RackMap")
+metadata/emission_token = &"ok"
+
+[node name="Blade3" type="MeshInstance3D" parent="Rack"]
+position = Vector3(0, 1.3900000000000001, 0.65)
+mesh = SubResource("Blade0Mesh")
+metadata/token = &"ink"
+metadata/emission_map = ExtResource("RackMap")
+metadata/emission_token = &"ok"
+
+[node name="Blade4" type="MeshInstance3D" parent="Rack"]
+position = Vector3(0, 1.75, 0.65)
+mesh = SubResource("Blade0Mesh")
+metadata/token = &"ink"
+metadata/emission_map = ExtResource("RackMap")
+metadata/emission_token = &"ok"
+
+[node name="Blade5" type="MeshInstance3D" parent="Rack"]
+position = Vector3(0, 2.11, 0.65)
+mesh = SubResource("Blade0Mesh")
+metadata/token = &"ink"
+metadata/emission_map = ExtResource("RackMap")
+metadata/emission_token = &"ok"
+
+[node name="Blade6" type="MeshInstance3D" parent="Rack"]
+position = Vector3(0, 2.47, 0.65)
+mesh = SubResource("Blade0Mesh")
+metadata/token = &"ink"
+metadata/emission_map = ExtResource("RackMap")
+metadata/emission_token = &"ok"
