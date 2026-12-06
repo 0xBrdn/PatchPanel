@@ -1,55 +1,125 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=17 format=3]
 
-[ext_resource type="Script" path="res://scenes/isometric_camera.gd" id="1_camera"]
-[ext_resource type="Script" path="res://scenes/main.gd" id="2_main"]
+[ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scenes/isometric_camera.gd" id="2_camera"]
+[ext_resource type="PackedScene" path="res://props/room_props.tscn" id="3_props"]
+[ext_resource type="Script" path="res://lighting/light_budget.gd" id="4_budget"]
+[ext_resource type="Shader" path="res://render/vignette.gdshader" id="5_vignette"]
+[ext_resource type="Script" path="res://cables/routed_cable.gd" id="6_cable"]
 
-[sub_resource type="Environment" id="Environment_office"]
+[sub_resource type="Gradient" id="NormalGrade"]
+offsets = PackedFloat32Array(0, 0.2, 0.55, 1)
+colors = PackedColorArray(0, 0, 0, 1, 0.19, 0.20, 0.22, 1, 0.54, 0.55, 0.57, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="NormalLUT"]
+gradient = SubResource("NormalGrade")
+width = 256
+
+[sub_resource type="ShaderMaterial" id="EdgeShade"]
+shader = ExtResource("5_vignette")
+
+[sub_resource type="Environment" id="RoomEnvironment"]
 background_mode = 1
-background_color = Color(0.027451, 0.035294, 0.050980, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.65, 0.72, 0.85, 1)
-ambient_light_energy = 0.55
+ambient_light_energy = 0.1
+reflected_light_source = 1
+glow_enabled = true
+glow_blend_mode = 1
+glow_intensity = 0.65
+glow_bloom = 0.0
+glow_hdr_threshold = 1.05
+glow_hdr_scale = 1.5
+adjustment_enabled = true
+adjustment_color_correction = SubResource("NormalLUT")
+
+[sub_resource type="BoxMesh" id="Floor"]
+size = Vector3(12, 0.3, 8)
+
+[sub_resource type="BoxMesh" id="Side"]
+size = Vector3(0.2, 3, 8)
+
+[sub_resource type="BoxMesh" id="Left"]
+size = Vector3(7, 3, 0.2)
+
+[sub_resource type="BoxMesh" id="Right"]
+size = Vector3(3, 3, 0.2)
+
+[sub_resource type="BoxMesh" id="Post"]
+size = Vector3(0.16, 2.4, 0.32)
+
+[sub_resource type="BoxMesh" id="Lintel"]
+size = Vector3(2, 0.18, 0.32)
 
 [node name="Main" type="Node3D"]
-script = ExtResource("2_main")
+script = ExtResource("1_main")
+
+[node name="Floor" type="Node3D" parent="."]
+metadata/token = &"steel_900"
+
+[node name="Slab" type="MeshInstance3D" parent="Floor"]
+position = Vector3(0, -0.15, 0)
+mesh = SubResource("Floor")
+
+[node name="Walls" type="Node3D" parent="."]
+metadata/token = &"steel_700"
+
+[node name="Side" type="MeshInstance3D" parent="Walls"]
+position = Vector3(-5.9, 1.5, 0)
+mesh = SubResource("Side")
+
+[node name="Left" type="MeshInstance3D" parent="Walls"]
+position = Vector3(-2.5, 1.5, -3.9)
+mesh = SubResource("Left")
+
+[node name="Right" type="MeshInstance3D" parent="Walls"]
+position = Vector3(4.5, 1.5, -3.9)
+mesh = SubResource("Right")
+
+[node name="DoorFrame" type="Node3D" parent="."]
+position = Vector3(2, 0, -3.9)
+metadata/token = &"steel_500"
+
+[node name="LeftPost" type="MeshInstance3D" parent="DoorFrame"]
+position = Vector3(-0.92, 1.2, 0)
+mesh = SubResource("Post")
+
+[node name="RightPost" type="MeshInstance3D" parent="DoorFrame"]
+position = Vector3(0.92, 1.2, 0)
+mesh = SubResource("Post")
+
+[node name="Lintel" type="MeshInstance3D" parent="DoorFrame"]
+position = Vector3(0, 2.49, 0)
+mesh = SubResource("Lintel")
+
+[node name="Props" parent="." instance=ExtResource("3_props")]
+
+[node name="Cables" type="Node3D" parent="."]
+
+[node name="PatchLead" type="Node3D" parent="Cables"]
+script = ExtResource("6_cable")
+route = PackedVector3Array(-3.2, 0.85, -2.5, -3.2, 2.6, -2.5, -3.2, 2.6, -3.7, 4.1, 2.6, -3.7, 4.1, 1.4, -2.6)
+vlan_slot = 1
+traffic = 0.75
+
+[node name="TrunkRun" type="Node3D" parent="Cables"]
+script = ExtResource("6_cable")
+route = PackedVector3Array(4.2, 0.25, -2.6, 4.2, 0.25, -3.7, 1.2, 0.25, -3.7, 1.2, 0.25, 2.0, -3.2, 0.25, 2.0)
+vlan_slot = 2
+traffic = 0.45
+
+[node name="Vignette" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+material = SubResource("EdgeShade")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_office")
+environment = SubResource("RoomEnvironment")
+
+[node name="LightBudget" type="Node" parent="."]
+script = ExtResource("4_budget")
 
 [node name="IsometricCamera" type="Camera3D" parent="."]
 current = true
-script = ExtResource("1_camera")
-
-[node name="DirectionalLight" type="DirectionalLight3D" parent="."]
-shadow_enabled = true
-rotation_degrees = Vector3(-55, -30, 0)
-light_color = Color(1.0, 0.98, 0.92, 1.0)
-light_energy = 1.5
-
-[node name="PlayerLight" type="OmniLight3D" parent="."]
-light_color = Color(0.2, 0.8, 1.0, 1.0)
-light_energy = 3.0
-light_indirect_energy = 0.5
-shadow_enabled = false
-omni_range = 12.0
-
-[node name="RackLight" type="OmniLight3D" parent="."]
-light_color = Color(1.0, 0.6, 0.2, 1.0)
-light_energy = 2.5
-light_indirect_energy = 0.4
-shadow_enabled = false
-omni_range = 16.0
-
-[node name="WorkstationLight" type="OmniLight3D" parent="."]
-light_color = Color(0.4, 0.8, 0.6, 1.0)
-light_energy = 2.0
-light_indirect_energy = 0.3
-shadow_enabled = false
-omni_range = 14.0
-
-[node name="WallJackLight" type="OmniLight3D" parent="."]
-light_color = Color(0.8, 0.4, 1.0, 1.0)
-light_energy = 1.8
-light_indirect_energy = 0.25
-shadow_enabled = false
-omni_range = 10.0
+script = ExtResource("2_camera")
