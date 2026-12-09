@@ -1,0 +1,174 @@
+class_name BriefingTicket
+extends PanelContainer
+
+signal start_pressed
+signal learn_first_pressed
+signal back_pressed
+
+var _palette: Theme
+var _ui_theme: Theme
+var _mission_id: String = ""
+var _title: Label
+var _reporter: Label
+var _priority: Label
+var _description: Label
+var _acceptance: VBoxContainer
+var _chips: HBoxContainer
+var _tooltip: Label
+
+
+func _init(palette: Theme = null, ui_theme: Theme = null) -> void:
+	_palette = palette
+	_ui_theme = ui_theme
+	if _ui_theme != null:
+		theme = _ui_theme
+	_build()
+	visible = false
+
+
+func configure(palette: Theme, ui_theme: Theme) -> void:
+	_palette = palette
+	_ui_theme = ui_theme
+	if _ui_theme != null:
+		theme = _ui_theme
+	_apply_colors()
+
+
+func open_from_node(node: Dictionary) -> void:
+	_mission_id = str(node.get("id", ""))
+	_title.text = str(node.get("title", _mission_id))
+	_reporter.text = "Reporter: Network Ops"
+	var difficulty := str(node.get("difficulty", "Standard"))
+	_priority.text = "Priority: %s" % difficulty
+	var goal := str(node.get("plain_goal", ""))
+	if goal.is_empty():
+		goal = str(node.get("briefing", "Complete the mission objectives."))
+	_description.text = "Description: %s" % goal
+	for child in _acceptance.get_children():
+		_acceptance.remove_child(child)
+		child.queue_free()
+	var criteria: Variant = node.get("acceptance", [])
+	if typeof(criteria) != TYPE_ARRAY or (criteria as Array).is_empty():
+		criteria = ["Complete all listed objectives", "Stay within detection limits"]
+	for item: Variant in criteria:
+		var row := Label.new()
+		row.text = "• %s" % str(item)
+		if _palette != null:
+			row.add_theme_color_override(&"font_color", _palette.get_color(&"text", &"Palette"))
+		_acceptance.add_child(row)
+	for child in _chips.get_children():
+		_chips.remove_child(child)
+		child.queue_free()
+	var chips: Variant = node.get("concept_chips", [])
+	if typeof(chips) == TYPE_ARRAY:
+		for chip: Variant in chips:
+			var chip_btn := Button.new()
+			chip_btn.text = str(chip)
+			if _ui_theme != null:
+				chip_btn.theme = _ui_theme
+			var chip_name := str(chip)
+			chip_btn.mouse_entered.connect(func() -> void:
+				_tooltip.text = "Concept: %s" % chip_name
+				_tooltip.visible = true
+			)
+			chip_btn.mouse_exited.connect(func() -> void:
+				_tooltip.visible = false
+			)
+			_chips.add_child(chip_btn)
+	_apply_colors()
+	visible = true
+
+
+func get_mission_id() -> String:
+	return _mission_id
+
+
+func _build() -> void:
+	var vbox := VBoxContainer.new()
+	vbox.name = "Body"
+	vbox.add_theme_constant_override(&"separation", 8)
+
+	_title = Label.new()
+	_title.name = "Title"
+	_title.text = "Briefing"
+	vbox.add_child(_title)
+
+	_reporter = Label.new()
+	_reporter.name = "Reporter"
+	vbox.add_child(_reporter)
+
+	_priority = Label.new()
+	_priority.name = "Priority"
+	vbox.add_child(_priority)
+
+	_description = Label.new()
+	_description.name = "Description"
+	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(_description)
+
+	var acc_title := Label.new()
+	acc_title.name = "AcceptanceTitle"
+	acc_title.text = "Acceptance criteria"
+	vbox.add_child(acc_title)
+
+	_acceptance = VBoxContainer.new()
+	_acceptance.name = "Acceptance"
+	vbox.add_child(_acceptance)
+
+	_chips = HBoxContainer.new()
+	_chips.name = "Chips"
+	vbox.add_child(_chips)
+
+	_tooltip = Label.new()
+	_tooltip.name = "Tooltip"
+	_tooltip.visible = false
+	vbox.add_child(_tooltip)
+
+	var actions := HBoxContainer.new()
+	actions.name = "Actions"
+	actions.add_theme_constant_override(&"separation", 8)
+	var start := Button.new()
+	start.name = "Start"
+	start.text = "Start"
+	start.pressed.connect(func() -> void: start_pressed.emit())
+	var learn := Button.new()
+	learn.name = "LearnFirst"
+	learn.text = "Learn first"
+	learn.pressed.connect(func() -> void: learn_first_pressed.emit())
+	var back := Button.new()
+	back.name = "Back"
+	back.text = "Back"
+	back.pressed.connect(func() -> void:
+		visible = false
+		back_pressed.emit()
+	)
+	if _ui_theme != null:
+		start.theme = _ui_theme
+		learn.theme = _ui_theme
+		back.theme = _ui_theme
+	actions.add_child(start)
+	actions.add_child(learn)
+	actions.add_child(back)
+	vbox.add_child(actions)
+
+	add_child(vbox)
+	_apply_colors()
+
+
+func _apply_colors() -> void:
+	if _palette == null:
+		return
+	var box := StyleBoxFlat.new()
+	box.bg_color = _palette.get_color(&"ink", &"Palette")
+	box.border_color = _palette.get_color(&"steel_500", &"Palette")
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(4)
+	box.set_content_margin_all(12)
+	add_theme_stylebox_override(&"panel", box)
+	var text := _palette.get_color(&"text", &"Palette")
+	var fog := _palette.get_color(&"fog", &"Palette")
+	_title.add_theme_color_override(&"font_color", text)
+	_reporter.add_theme_color_override(&"font_color", fog)
+	_priority.add_theme_color_override(&"font_color", fog)
+	_description.add_theme_color_override(&"font_color", text)
+	_tooltip.add_theme_color_override(&"font_color", _palette.get_color(&"blue_team", &"Palette"))
