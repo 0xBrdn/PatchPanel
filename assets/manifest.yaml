@@ -1,52 +1,7 @@
-version: 1
-assets:
-- id: plants
-  path: assets/props/plants.yaml
-  kind: prop
-  catalog: office
-  license: own-made
-- id: coffee_machine
-  path: assets/props/coffee_machine.yaml
-  kind: prop
-  catalog: office
-  license: own-made
-- id: vending
-  path: assets/props/vending.yaml
-  kind: prop
-  catalog: office
-  license: own-made
-- id: printers
-  path: assets/props/printers.yaml
-  kind: prop
-  catalog: office
-  license: own-made
-- id: lockers
-  path: assets/props/lockers.yaml
-  kind: prop
-  catalog: office
-  license: own-made
-- id: whiteboards
-  path: assets/props/whiteboards.yaml
-  kind: prop
-  catalog: office
-  license: own-made
-- id: racks
-  path: assets/props/racks.yaml
-  kind: prop
-  catalog: it
-  license: own-made
-- id: ups
-  path: assets/props/ups.yaml
-  kind: prop
-  catalog: it
-  license: own-made
-- id: crac
-  path: assets/props/crac.yaml
-  kind: prop
-  catalog: it
-  license: own-made
-- id: cable_trays
-  path: assets/props/cable_trays.yaml
-  kind: prop
-  catalog: it
-  license: own-made
+id: exits
+catalog: security
+mesh: exit_sign
+material_token: ok
+emissive_token: ok
+interactive: false
+license: own-made

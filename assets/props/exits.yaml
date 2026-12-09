@@ -1,0 +1,7 @@
+id: exits
+catalog: security
+mesh: exit_sign
+material_token: ok
+emissive_token: ok
+interactive: false
+license: own-made
