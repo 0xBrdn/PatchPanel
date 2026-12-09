@@ -1,0 +1,21 @@
+version: 1
+replacements:
+  Cisco: NetSwitch Vendor
+  IOS: NetOS
+  Wireshark: Packet Inspector
+  Rubber Ducky: USB Injector
+  Responder: Name Service Trap
+  Impacket: Protocol Toolkit
+  Kerberos: Ticket Granting Auth
+  Nmap: Port Mapper
+  Metasploit: Exploit Workbench
+  Active Directory: Directory Service
+  Windows: Workstation OS
+  Linux: Server OS
+display:
+  packet_inspector: Packet Inspector
+  usb_injector: USB Injector
+  netos_shell: NetOS Shell
+  directory_service: Directory Service
+  ticket_auth: Ticket Granting Auth
+  name_service_trap: Name Service Trap
