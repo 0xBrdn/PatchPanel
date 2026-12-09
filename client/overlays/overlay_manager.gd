@@ -4,6 +4,8 @@ extends Node
 const CctvWallOverlay := preload("res://overlays/cctv_wall_overlay.gd")
 const SiemConsoleOverlay := preload("res://overlays/siem_console_overlay.gd")
 const PacketInspectorOverlay := preload("res://overlays/packet_inspector_overlay.gd")
+const GadgetWheelOverlay := preload("res://overlays/gadget_wheel_overlay.gd")
+const InventoryOverlay := preload("res://overlays/inventory_overlay.gd")
 
 signal overlay_toggled(name: String, open: bool)
 
@@ -11,6 +13,8 @@ var _palette: Theme
 var cctv: CctvWallOverlay
 var siem: SiemConsoleOverlay
 var packets: PacketInspectorOverlay
+var gadgets: GadgetWheelOverlay
+var inventory: InventoryOverlay
 
 
 func _init(palette: Theme = null) -> void:
@@ -24,6 +28,12 @@ func _init(palette: Theme = null) -> void:
 	packets = PacketInspectorOverlay.new(palette)
 	packets.name = "PacketInspectorOverlay"
 	add_child(packets)
+	gadgets = GadgetWheelOverlay.new(palette)
+	gadgets.name = "GadgetWheelOverlay"
+	add_child(gadgets)
+	inventory = InventoryOverlay.new(palette)
+	inventory.name = "InventoryOverlay"
+	add_child(inventory)
 
 
 func configure(palette: Theme) -> void:
@@ -31,6 +41,8 @@ func configure(palette: Theme) -> void:
 	cctv.configure(palette)
 	siem.configure(palette)
 	packets.configure(palette)
+	gadgets.configure(palette)
+	inventory.configure(palette)
 
 
 func handle_key(keycode: int) -> bool:
@@ -45,6 +57,14 @@ func handle_key(keycode: int) -> bool:
 	if keycode == KEY_P:
 		packets.toggle()
 		overlay_toggled.emit("packets", packets.is_open())
+		return true
+	if keycode == KEY_G:
+		gadgets.toggle()
+		overlay_toggled.emit("gadgets", gadgets.is_open())
+		return true
+	if keycode == KEY_I:
+		inventory.toggle()
+		overlay_toggled.emit("inventory", inventory.is_open())
 		return true
 	if cctv.is_open():
 		if keycode == KEY_LEFT:
@@ -70,6 +90,26 @@ func handle_key(keycode: int) -> bool:
 		if keycode == KEY_ESCAPE:
 			packets.clear_follow()
 			return true
+	if gadgets.is_open():
+		if keycode == KEY_UP:
+			gadgets.move_selection(-1)
+			return true
+		if keycode == KEY_DOWN:
+			gadgets.move_selection(1)
+			return true
+		if keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
+			gadgets.confirm_selection()
+			return true
+	if inventory.is_open():
+		if keycode == KEY_UP:
+			inventory.move_selection(-1)
+			return true
+		if keycode == KEY_DOWN:
+			inventory.move_selection(1)
+			return true
+		if keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
+			inventory.quick_use()
+			return true
 	return false
 
 
@@ -77,3 +117,5 @@ func close_all() -> void:
 	cctv.set_visible_ui(false)
 	siem.set_visible_ui(false)
 	packets.set_visible_ui(false)
+	gadgets.set_visible_ui(false)
+	inventory.set_visible_ui(false)
