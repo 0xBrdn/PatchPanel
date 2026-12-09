@@ -1,0 +1,20 @@
+# Additive optional objective + coach hint for M39.9 (does not replace base scenario).
+schema_version: 2
+optional_objectives:
+  - id: Visit basement server room
+    type: reach_location
+    room: basement-server
+    optional: true
+coach_hints:
+  - id: teach_elevator
+    when: optional_objective_available
+    objective_id: Visit basement server room
+    text: "Take the elevator down to the basement server room."
+    guidance: Full
+layout_addon:
+  rooms:
+    basement-server: [4, -8, 12, 6]
+  elevators:
+    - id: lift-main
+      floors: [0, -1]
+      position: [8, 6]
