@@ -17,3 +17,11 @@ cues:
   - {event: GadgetUsed, when: {gadget_id: jammer}, sound: gadget_jammer}
   - {event: GadgetUsed, when: {gadget_id: rfid_cloner}, sound: gadget_rfid_cloner}
   - {event: GadgetUsed, when: {gadget_id: implant}, sound: gadget_implant}
+  # M42.6 V3 visual / game-feel events
+  - {event: JackSnap, sound: jack_snap}
+  - {event: PlugSequence, sound: rj45_click_in}
+  - {event: BadgeFlash, when: {granted: true}, sound: badge_beep_ok}
+  - {event: BadgeFlash, when: {granted: false}, sound: badge_beep_denied}
+  - {event: ObjectivePulse, sound: objective_complete}
+  - {event: ToastShown, sound: toast}
+  - {event: UiClick, sound: ui_click}
