@@ -4,6 +4,9 @@ briefing: |
   On EDGE WAN inbound, permit HTTPS to 192.0.2.10 and deny SSH to it.
   Stop telnet on the web server.
 duration_ms: 1200000
+plain_goal: "Segment the office and harden the edge"
+concept_chips: ["VLAN", "trunk", "ACL"]
+estimated_minutes: 25
 topology: maps/perimeter.yaml
 layout:
   rooms: {office: [2, 4, 25, 12]}

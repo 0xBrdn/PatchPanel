@@ -122,6 +122,9 @@ class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True):
     objectives: tuple[MissionObjective, ...]
     role: Literal["Red", "Blue"] | None = None
     briefing: str = ""
+    plain_goal: str = ""
+    concept_chips: tuple[str, ...] = ()
+    estimated_minutes: Annotated[int, msgspec.Meta(ge=0)] = 0
     detection_limit: Annotated[int, msgspec.Meta(gt=0)] = 100
     topology: str | None = None
     layout: MapLayout | None = None

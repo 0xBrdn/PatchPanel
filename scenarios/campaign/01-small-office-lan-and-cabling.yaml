@@ -1,5 +1,8 @@
 briefing: Restore the desk link via jack J1. Assign SW1 Gi0/1 to staff VLAN 20.
 duration_ms: 900000
+plain_goal: "Restore the desk link and staff VLAN"
+concept_chips: ["VLAN", "patching"]
+estimated_minutes: 15
 topology: maps/small-office.yaml
 layout:
   rooms: {office: [2, 4, 25, 12]}
