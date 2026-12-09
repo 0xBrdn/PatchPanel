@@ -5,6 +5,9 @@ briefing: |
   Isolate that endpoint while keeping the archive online. Review event 4728 in Security,
   then select the affected account in Directory and press L to lock it.
 duration_ms: 300000
+plain_goal: "Contain a live breach"
+concept_chips: ["IR", "detection"]
+estimated_minutes: 35
 topology: maps/archive-office.yaml
 layout:
   rooms: {archive: [2, 4, 25, 12]}

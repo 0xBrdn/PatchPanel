@@ -7,6 +7,9 @@ briefing: |
   On CORE, restrict outbound traffic toward the delivery server: block vendor SSH
   and keep the approved HTTPS delivery channel available. Keep the server connected.
 duration_ms: 600000
+plain_goal: "Stop a supply-chain pivot over VPN"
+concept_chips: ["VPN", "ACL"]
+estimated_minutes: 40
 topology: maps/vendor-handoff.yaml
 layout:
   rooms: {receiving: [2, 4, 14, 12], data-center: [15, 4, 14, 12]}

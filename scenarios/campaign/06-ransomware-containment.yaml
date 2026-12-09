@@ -6,6 +6,9 @@ briefing: |
   Lock the elevated backup account and shut the backup workstation's ASW port.
   Before the five-minute deadline, bind an inbound ACL to that port denying SMB to files-east.
 duration_ms: 300000
+plain_goal: "Contain ransomware lateral movement"
+concept_chips: ["IR", "segmentation"]
+estimated_minutes: 40
 topology: maps/records-center.yaml
 layout:
   rooms: {records: [2, 4, 25, 12]}

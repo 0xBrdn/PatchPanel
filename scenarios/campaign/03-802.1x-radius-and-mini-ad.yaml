@@ -3,6 +3,9 @@ briefing: |
   Enable MAB on Gi0/2 for approved legacy hardware. The visitor is unregistered.
   Run wpa_cli reassociate on both hosts. Verify staff access and the visitor denial.
 duration_ms: 1200000
+plain_goal: "Enable 802.1X and join the mini AD"
+concept_chips: ["802.1X", "RADIUS"]
+estimated_minutes: 30
 topology: maps/identity-office.yaml
 layout:
   rooms: {office: [2, 4, 25, 12]}

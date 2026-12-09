@@ -6,6 +6,9 @@ briefing: |
   recorded incident and presents its final simulated Domain Admin session.
   Review the terminal journal. Finish with detection at or below 10 percent.
 duration_ms: 300000
+plain_goal: "Physical entry to domain takeover exercise"
+concept_chips: ["Red", "AD"]
+estimated_minutes: 45
 topology: maps/exercise-suite.yaml
 layout:
   rooms: {reception: [2, 4, 12, 12], suite: [13, 4, 14, 12]}
