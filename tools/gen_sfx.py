@@ -40,6 +40,10 @@ CUES = {
     "gadget_jammer": (Pulse(0, .28, 230, .7, .66, 420),),
     "gadget_rfid_cloner": (Pulse(0, .14, 890, .08, .6, 510), Pulse(.15, .12, 1470, 0, .53)),
     "gadget_implant": (Pulse(0, .065, 490, .55, .66), Pulse(.08, .18, 560, .12, .45, 80)),
+    "jack_snap": (Pulse(0, .028, 1450, .7, .72), Pulse(.03, .055, 980, .35, .55, -400)),
+    "toast": (Pulse(0, .04, 720, .15, .55), Pulse(.05, .12, 980, 0, .45)),
+    "ui_click": (Pulse(0, .022, 1580, .55, .6), Pulse(.02, .03, 820, .4, .35)),
+    "objective_complete": (Pulse(0, .08, 660, 0, .55), Pulse(.07, .14, 990, 0, .5), Pulse(.18, .12, 1320, 0, .35)),
 }
 
 
@@ -63,7 +67,7 @@ def render(pulses: tuple[Pulse, ...], seed: str) -> bytes:
 
 def generate(root: Path) -> None:
     for cue, pulses in CUES.items():
-        folder = root / ("ui" if cue in ("key_mech", "siem_alert") else "sfx")
+        folder = root / ("ui" if cue in ("key_mech", "siem_alert", "toast", "ui_click", "jack_snap", "objective_complete") else "sfx")
         folder.mkdir(parents=True, exist_ok=True)
         variants = 3 if cue.startswith("step_") or cue == "key_mech" else 1
         for index in range(variants):
