@@ -1,6 +1,8 @@
 class_name FxService
 extends Node
 
+const MotionPolicy := preload("res://accessibility/motion_policy.gd")
+
 const FootstepFx := preload("res://fx/footstep_fx.gd")
 const CameraFeel := preload("res://fx/camera_feel.gd")
 const BadgeReaderFx := preload("res://fx/badge_reader_fx.gd")
@@ -12,6 +14,7 @@ signal music_state_changed(state: String)
 
 var reduced_motion: bool = false
 var reduced_flashing: bool = false
+var policy: MotionPolicy = MotionPolicy.new()
 var footsteps: FootstepFx
 var camera: CameraFeel
 var badge: BadgeReaderFx
@@ -51,6 +54,7 @@ func configure(palette: Theme) -> void:
 func set_accessibility(motion: bool, flashing: bool) -> void:
 	reduced_motion = motion
 	reduced_flashing = flashing
+	policy.configure(motion, flashing)
 	_sync_access()
 	accessibility_changed.emit(reduced_motion, reduced_flashing)
 
