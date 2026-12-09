@@ -117,9 +117,10 @@ class StaffCrossing(msgspec.Struct, forbid_unknown_fields=True):
         world.clock.schedule(self.interval_ticks, cross)
 
 
-class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True):
-    duration_ms: Annotated[int, msgspec.Meta(gt=0)]
+class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True, kw_only=True):
+    duration_ms: Annotated[int, msgspec.Meta(gt=0)] = 600_000
     objectives: tuple[MissionObjective, ...]
+    optional_objectives: tuple[MissionObjective, ...] = ()
     role: Literal["Red", "Blue"] | None = None
     briefing: str = ""
     plain_goal: str = ""
@@ -144,6 +145,9 @@ class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True):
     journal: dict[str, list[JournalEntry]] = msgspec.field(default_factory=dict)
     services: dict[str, dict[str, Service]] = msgspec.field(default_factory=dict)
     onboarding: dict[str, object] | None = None
+    coach_hints: tuple[object, ...] = ()
+    layout_addon: dict[str, object] = msgspec.field(default_factory=dict)
+    schema_version: int = 0
 
 
 def _scenario_reference(path: Path, reference: str) -> Path:

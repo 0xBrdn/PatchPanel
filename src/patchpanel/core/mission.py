@@ -39,7 +39,6 @@ type VlanId = Annotated[int, msgspec.Meta(ge=1, le=4094)]
 class Objective(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     id: Annotated[str, msgspec.Meta(min_length=1)]
 
-
 class LinkState(Objective, tag="link_state"):
     device: str
     port: str
@@ -279,6 +278,7 @@ class ReachLocation(Objective, tag="reach_location"):
     tile: tuple[int, int] | None = None
     actor: str = "player"
 
+    optional: bool = False
     def matches(self, state: MissionState) -> bool:
         return any(a.id == self.actor and not a.in_transit and a.room_id == self.room
                    and (self.tile is None or a.position == self.tile) for a in state.world.actors)
