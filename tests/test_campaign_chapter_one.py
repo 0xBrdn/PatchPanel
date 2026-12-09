@@ -16,7 +16,7 @@ pytestmark = pytest.mark.v1
 
 def test_small_office_cabling_and_vlan_repair():
     root = Path(__file__).resolve().parents[1] / "scenarios"
-    chapter = next(s for s in scenarios(root) if s.path and s.path.name.startswith("01-small-office"))
+    chapter = next(s for s in scenarios(root) if s.path and s.path.name.startswith("01-small-office") and "addon" not in s.path.name)
     layout, mission = chapter.start("Blue")
     assert mission.outcome == Outcome.RUNNING
     assert not any(mission.results.values())

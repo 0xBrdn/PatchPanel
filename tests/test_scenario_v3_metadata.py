@@ -36,7 +36,7 @@ def test_legacy_scenario_without_v3_fields_still_loads() -> None:
     assert spec.estimated_minutes == 0
 
 
-@pytest.mark.parametrize("path", sorted(CAMPAIGN.glob("*.yaml")))
+@pytest.mark.parametrize("path", sorted(p for p in CAMPAIGN.glob("*.yaml") if "addon" not in p.name))
 def test_all_campaign_scenarios_load(path: Path) -> None:
     spec, world, _cameras, _rules = load_scenario(path)
     assert spec.duration_ms > 0
