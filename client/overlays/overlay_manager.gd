@@ -6,6 +6,7 @@ const SiemConsoleOverlay := preload("res://overlays/siem_console_overlay.gd")
 const PacketInspectorOverlay := preload("res://overlays/packet_inspector_overlay.gd")
 const GadgetWheelOverlay := preload("res://overlays/gadget_wheel_overlay.gd")
 const InventoryOverlay := preload("res://overlays/inventory_overlay.gd")
+const SecurityPanelOverlay := preload("res://overlays/security_panel_overlay.gd")
 
 signal overlay_toggled(name: String, open: bool)
 
@@ -15,6 +16,7 @@ var siem: SiemConsoleOverlay
 var packets: PacketInspectorOverlay
 var gadgets: GadgetWheelOverlay
 var inventory: InventoryOverlay
+var security: SecurityPanelOverlay
 
 
 func _init(palette: Theme = null) -> void:
@@ -34,6 +36,9 @@ func _init(palette: Theme = null) -> void:
 	inventory = InventoryOverlay.new(palette)
 	inventory.name = "InventoryOverlay"
 	add_child(inventory)
+	security = SecurityPanelOverlay.new(palette)
+	security.name = "SecurityPanelOverlay"
+	add_child(security)
 
 
 func configure(palette: Theme) -> void:
@@ -43,6 +48,7 @@ func configure(palette: Theme) -> void:
 	packets.configure(palette)
 	gadgets.configure(palette)
 	inventory.configure(palette)
+	security.configure(palette)
 
 
 func handle_key(keycode: int) -> bool:
@@ -66,50 +72,52 @@ func handle_key(keycode: int) -> bool:
 		inventory.toggle()
 		overlay_toggled.emit("inventory", inventory.is_open())
 		return true
-	if cctv.is_open():
-		if keycode == KEY_LEFT:
-			cctv.prev_camera()
-			return true
-		if keycode == KEY_RIGHT:
-			cctv.next_camera()
-			return true
-	if siem.is_open():
-		if keycode == KEY_TAB:
-			siem.cycle_filter()
-			return true
-		if keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
-			siem.activate_selected(0)
-			return true
-	if packets.is_open():
-		if keycode == KEY_TAB:
-			packets.cycle_protocol_filter()
-			return true
-		if keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
-			packets.follow_selected(0)
-			return true
-		if keycode == KEY_ESCAPE:
-			packets.clear_follow()
-			return true
-	if gadgets.is_open():
-		if keycode == KEY_UP:
-			gadgets.move_selection(-1)
-			return true
-		if keycode == KEY_DOWN:
-			gadgets.move_selection(1)
-			return true
-		if keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
-			gadgets.confirm_selection()
-			return true
-	if inventory.is_open():
-		if keycode == KEY_UP:
-			inventory.move_selection(-1)
-			return true
-		if keycode == KEY_DOWN:
-			inventory.move_selection(1)
-			return true
-		if keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
-			inventory.quick_use()
-			return true
+	if keycode == KEY_F3:
+		security.toggle()
+		overlay_toggled.emit("security", security.is_open())
+		return true
+	if cctv.is_open() and keycode == KEY_LEFT:
+		cctv.prev_camera()
+		return true
+	if cctv.is_open() and keycode == KEY_RIGHT:
+		cctv.next_camera()
+		return true
+	if siem.is_open() and keycode == KEY_TAB:
+		siem.cycle_filter()
+		return true
+	if siem.is_open() and (keycode == KEY_ENTER or keycode == KEY_KP_ENTER):
+		siem.activate_selected(0)
+		return true
+	if packets.is_open() and keycode == KEY_TAB:
+		packets.cycle_protocol_filter()
+		return true
+	if packets.is_open() and (keycode == KEY_ENTER or keycode == KEY_KP_ENTER):
+		packets.follow_selected(0)
+		return true
+	if packets.is_open() and keycode == KEY_ESCAPE:
+		packets.clear_follow()
+		return true
+	if gadgets.is_open() and keycode == KEY_UP:
+		gadgets.move_selection(-1)
+		return true
+	if gadgets.is_open() and keycode == KEY_DOWN:
+		gadgets.move_selection(1)
+		return true
+	if gadgets.is_open() and (keycode == KEY_ENTER or keycode == KEY_KP_ENTER):
+		gadgets.confirm_selection()
+		return true
+	if inventory.is_open() and keycode == KEY_UP:
+		inventory.move_selection(-1)
+		return true
+	if inventory.is_open() and keycode == KEY_DOWN:
+		inventory.move_selection(1)
+		return true
+	if inventory.is_open() and (keycode == KEY_ENTER or keycode == KEY_KP_ENTER):
+		inventory.quick_use()
+		return true
+	if security.is_open() and keycode == KEY_TAB:
+		security.cycle_tab()
+		return true
 	return false
 
 
@@ -119,3 +127,4 @@ func close_all() -> void:
 	packets.set_visible_ui(false)
 	gadgets.set_visible_ui(false)
 	inventory.set_visible_ui(false)
+	security.set_visible_ui(false)
