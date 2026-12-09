@@ -30,3 +30,21 @@ def test_mapping_rejects_unknown_events_and_fields(tmp_path: Path, event: str, f
     path.write_text(f"cues: [{{event: {event}, sound: click, when: {{{field}: true}}}}]", encoding="utf-8")
     with pytest.raises(SchemaError):
         SoundMapping.load(path)
+
+
+def test_m42_visual_events_resolve() -> None:
+    """Every M42.6 visual/game-feel cue maps to a known Event subclass."""
+    path = Path(mapping.__file__).with_name("event_sounds.yaml")
+    cues = SoundMapping.load(path)
+    expected = {
+        "JackSnap",
+        "PlugSequence",
+        "BadgeFlash",
+        "ObjectivePulse",
+        "ToastShown",
+        "UiClick",
+    }
+    found = {cue.event for group in cues._cues.values() for cue in group}
+    missing = expected - found
+    assert not missing, f"missing mapped events: {missing}"
+    assert len(cues._cues) >= len(expected)
