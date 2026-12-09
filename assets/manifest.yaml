@@ -82,3 +82,27 @@ assets:
   kind: prop
   catalog: security
   license: own-made
+- id: carpet
+  path: assets/materials/carpet.yaml
+  kind: material
+  license: own-made
+- id: tile
+  path: assets/materials/tile.yaml
+  kind: material
+  license: own-made
+- id: concrete
+  path: assets/materials/concrete.yaml
+  kind: material
+  license: own-made
+- id: raised_floor
+  path: assets/materials/raised_floor.yaml
+  kind: material
+  license: own-made
+- id: metal_grating
+  path: assets/materials/metal_grating.yaml
+  kind: material
+  license: own-made
+- id: steel_wall
+  path: assets/materials/steel_wall.yaml
+  kind: material
+  license: own-made
