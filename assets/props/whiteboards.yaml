@@ -1,0 +1,6 @@
+id: whiteboards
+catalog: office
+mesh: whiteboard
+material_token: fog
+interactive: false
+license: own-made

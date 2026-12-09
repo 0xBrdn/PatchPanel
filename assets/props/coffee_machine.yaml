@@ -1,0 +1,7 @@
+id: coffee_machine
+catalog: office
+mesh: coffee_machine
+material_token: steel_500
+emissive_token: warn
+interactive: true
+license: own-made

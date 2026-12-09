@@ -1,0 +1,6 @@
+id: lockers
+catalog: office
+mesh: locker_bank
+material_token: steel_700
+interactive: true
+license: own-made
