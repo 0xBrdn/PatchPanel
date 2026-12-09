@@ -1,0 +1,7 @@
+id: vending
+catalog: office
+mesh: vending_machine
+material_token: steel_700
+emissive_token: blue_team
+interactive: true
+license: own-made
