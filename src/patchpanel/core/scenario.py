@@ -143,6 +143,7 @@ class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True):
     host_addresses: dict[str, dict[str, str]] = msgspec.field(default_factory=dict)
     journal: dict[str, list[JournalEntry]] = msgspec.field(default_factory=dict)
     services: dict[str, dict[str, Service]] = msgspec.field(default_factory=dict)
+    onboarding: dict[str, object] | None = None
 
 
 def _scenario_reference(path: Path, reference: str) -> Path:

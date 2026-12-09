@@ -1,0 +1,33 @@
+schema_version: 2
+role: Blue
+briefing: |
+  Welcome to your first day. Learn to move, patch a cable, open a terminal,
+  and assign a VLAN. This chapter takes about five minutes.
+duration_ms: 300000
+plain_goal: "Complete the Day One onboarding tour"
+concept_chips: ["movement", "patching", "VLAN", "terminal"]
+estimated_minutes: 5
+topology: maps/small-office.yaml
+layout:
+  rooms: {office: [2, 4, 25, 12]}
+  racks: {network-rack: [6, 8]}
+  jacks: {J1: [20, 4]}
+  host_tiles: {desk-pc: [20, 7]}
+objectives:
+  - {id: Move to the network rack, type: reach_location, room: office}
+  - {id: Plug a lead into jack J1, type: link_state, device: desk-pc, port: eth0, up: true}
+  - {id: Bring SW1 Gi0/1 online, type: link_state, device: SW1, port: Gi0/1, up: true}
+  - {id: Assign staff VLAN 20, type: access_vlan, switch: SW1, port: Gi0/1, vlan: 20}
+onboarding:
+  mandatory_first_launch: true
+  skippable_after_first: true
+  max_minutes: 5
+  steps:
+    - {id: look_around, title: "Look around", hint: "Use the stick or WASD to move and look"}
+    - {id: open_inventory, title: "Open inventory", hint: "Press I to open your inventory"}
+    - {id: approach_rack, title: "Approach the rack", hint: "Walk to the network rack in the office"}
+    - {id: plug_cable, title: "Plug a cable", hint: "Select a lead and plug it into jack J1"}
+    - {id: open_terminal, title: "Open the terminal", hint: "Interact with SW1 to open its terminal"}
+    - {id: type_enable, title: "Enter enable", hint: "Type enable then press Enter"}
+    - {id: set_vlan, title: "Assign VLAN 20", hint: "Configure Gi0/1 as access VLAN 20"}
+    - {id: confirm_link, title: "Confirm the link", hint: "Verify desk-pc eth0 is up on VLAN 20"}
