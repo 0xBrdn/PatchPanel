@@ -12,14 +12,18 @@ from patchpanel.ui.theme import ACCENT, BACKGROUND, SURFACE, TEXT
 @lru_cache(maxsize=256)
 def player_sprite(sprite: str, skin: str, shirt: str, hat: str | None, vest: str | None) -> pygame.Surface:
     image = CharacterLayer(sprite, palette={"#e8ae81": skin, "#8d9ba4": shirt}).image(sprite_atlas())
-    top = image.get_bounding_rect().top
+    bounds = image.get_bounding_rect()
+    top = bounds.top
+    width = max(image.get_width(), 1)
     if hat:
-        pygame.draw.rect(image, "#354967", (10, top, 12, 4))
-        image.fill("#182230", (9, top + 4, 15, 2))
+        pygame.draw.rect(image, "#354967", (max(bounds.left, 1), top, max(width - 2, 2), 2))
+        image.fill("#182230", (max(bounds.left, 0), min(top + 2, image.get_height() - 1), max(width - 1, 1), 1))
     if vest:
-        for x in (12, 18):
-            image.fill("#d2ab37", (x, top + 13, 2, 6))
-            image.fill("#fff0b0", (x, top + 16, 2, 1))
+        mid = bounds.left + max(bounds.width // 3, 1)
+        for x in (mid, mid + max(bounds.width // 3, 1)):
+            if 0 <= x < image.get_width():
+                image.fill("#d2ab37", (x, min(top + 3, image.get_height() - 2), 1, 3))
+                image.fill("#fff0b0", (x, min(top + 5, image.get_height() - 1), 1, 1))
     return image
 
 
