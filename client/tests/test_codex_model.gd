@@ -8,6 +8,9 @@ func _initialize() -> void:
 
 
 func run() -> void:
+	if FileAccess.file_exists(CodexModel.SAVE_PATH):
+		DirAccess.remove_absolute(CodexModel.SAVE_PATH)
+
 	var model := CodexModel.new()
 	model.load_from_dictionary({
 		"entries": [
@@ -35,6 +38,8 @@ func run() -> void:
 	var pack_model := CodexModel.new()
 	assert(pack_model.load_from_json_file("res://codex_pack.json"))
 	assert(pack_model.entry_count() == 20)
+	assert(pack_model.has_entry("vlan"))
+	assert(pack_model.has_entry("acl"))
 
 	var src := FileAccess.get_file_as_string("res://coach/codex_model.gd")
 	assert(src.find("Color(") == -1)
