@@ -124,6 +124,37 @@ class GadgetUsed(Event):
     detectable: bool
 
 
+
+@dataclass(frozen=True)
+class JackSnap(Event):
+    jack_id: str = ""
+
+
+@dataclass(frozen=True)
+class PlugSequence(Event):
+    port_id: str = ""
+
+
+@dataclass(frozen=True)
+class BadgeFlash(Event):
+    granted: bool = False
+
+
+@dataclass(frozen=True)
+class ObjectivePulse(Event):
+    target_id: str = ""
+
+
+@dataclass(frozen=True)
+class ToastShown(Event):
+    message: str = ""
+
+
+@dataclass(frozen=True)
+class UiClick(Event):
+    widget: str = ""
+
+
 type PhysicalEvent = CablePlugged | CableUnplugged | DoorAccessed | LinkStateChanged
 
 
