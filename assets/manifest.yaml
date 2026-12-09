@@ -1,39 +1,5 @@
 version: 1
 assets:
-- id: player_rig
-  path: client/actors/player_rig.gd
-  kind: actor
-  animations:
-  - idle
-  - walk
-  - sneak
-  - run
-  - typing
-  - plug
-  - swipe
-  - rack_open
-  - tablet
-  - carry
-- id: npc_employee
-  path: client/actors/npc_config.gd
-  kind: npc_role
-  role: employee
-- id: npc_it_tech
-  path: client/actors/npc_config.gd
-  kind: npc_role
-  role: it_tech
-- id: npc_guard
-  path: client/actors/npc_config.gd
-  kind: npc_role
-  role: guard
-- id: npc_visitor
-  path: client/actors/npc_config.gd
-  kind: npc_role
-  role: visitor
-- id: npc_cleaner
-  path: client/actors/npc_config.gd
-  kind: npc_role
-  role: cleaner
 - id: plants
   path: assets/props/plants.yaml
   kind: prop
