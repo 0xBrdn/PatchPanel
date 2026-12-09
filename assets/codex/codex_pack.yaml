@@ -1,0 +1,182 @@
+version: 1
+entries:
+  - id: vlan
+    title: "VLAN"
+    explanation:
+      - "A VLAN splits one switch into isolated broadcast domains."
+      - "Hosts in different VLANs need a router to talk."
+      - "Access ports carry a single VLAN untagged."
+    diagram: vlan_segments
+    try_it: "switchport access vlan 20"
+    tags: [vlan]
+  - id: trunk
+    title: "Trunk"
+    explanation:
+      - "A trunk carries many VLANs between switches."
+      - "802.1Q tags frames with a VLAN ID."
+      - "Native VLAN is the untagged VLAN on a trunk."
+    diagram: trunk_link
+    try_it: "switchport mode trunk"
+    tags: [trunk]
+  - id: access_port
+    title: "Access port"
+    explanation:
+      - "An access port belongs to one VLAN."
+      - "End devices usually connect to access ports."
+      - "Mismatched access VLANs break connectivity."
+    diagram: access_port
+    try_it: "switchport mode access"
+    tags: [access_port]
+  - id: 802.1x
+    title: "802.1X"
+    explanation:
+      - "802.1X authenticates users before network access."
+      - "A supplicant, authenticator, and RADIUS server take part."
+      - "Failed auth can quarantine the port."
+    diagram: dot1x_flow
+    try_it: "show authentication sessions"
+    tags: [802.1x]
+  - id: radius
+    title: "RADIUS"
+    explanation:
+      - "RADIUS centralizes authentication and accounting."
+      - "Switches act as RADIUS clients."
+      - "Shared secrets must match on both sides."
+    diagram: radius_client
+    try_it: "test aaa radius"
+    tags: [radius]
+  - id: dhcp_snooping
+    title: "DHCP snooping"
+    explanation:
+      - "DHCP snooping filters untrusted DHCP replies."
+      - "Only trusted ports may offer addresses."
+      - "Bindings track MAC to IP on a VLAN."
+    diagram: snooping
+    try_it: "ip dhcp snooping"
+    tags: [dhcp_snooping]
+  - id: arp_inspection
+    title: "Dynamic ARP Inspection"
+    explanation:
+      - "DAI validates ARP against DHCP snooping bindings."
+      - "Spoofed ARP replies are dropped."
+      - "Enable on VLANs that use snooping."
+    diagram: dai
+    try_it: "ip arp inspection vlan 20"
+    tags: [arp_inspection]
+  - id: acl
+    title: "ACL"
+    explanation:
+      - "Access lists permit or deny traffic by rule."
+      - "Order matters: first match wins."
+      - "Apply inbound or outbound on interfaces."
+    diagram: acl_list
+    try_it: "show access-lists"
+    tags: [acl]
+  - id: port_security
+    title: "Port security"
+    explanation:
+      - "Port security limits MAC addresses on a port."
+      - "Violation actions include protect, restrict, shutdown."
+      - "Useful against CAM flooding."
+    diagram: port_sec
+    try_it: "switchport port-security"
+    tags: [port_security]
+  - id: stp
+    title: "Spanning Tree"
+    explanation:
+      - "STP prevents loops in switched networks."
+      - "One path is blocked while redundant links remain."
+      - "Root bridge election shapes the tree."
+    diagram: stp_tree
+    try_it: "show spanning-tree"
+    tags: [stp]
+  - id: etherchannel
+    title: "EtherChannel"
+    explanation:
+      - "EtherChannel bundles links into one logical port."
+      - "Load balances traffic across members."
+      - "Modes must match on both sides."
+    diagram: lag
+    try_it: "show etherchannel summary"
+    tags: [etherchannel]
+  - id: nat
+    title: "NAT"
+    explanation:
+      - "NAT translates private addresses to public ones."
+      - "PAT shares one public IP across many hosts."
+      - "Used at the network edge."
+    diagram: nat_edge
+    try_it: "show ip nat translations"
+    tags: [nat]
+  - id: dhcp
+    title: "DHCP"
+    explanation:
+      - "DHCP assigns IP configuration automatically."
+      - "Discover, Offer, Request, Ack is the handshake."
+      - "Relay agents forward requests across subnets."
+    diagram: dhcp_handshake
+    try_it: "show ip dhcp binding"
+    tags: [dhcp]
+  - id: dns
+    title: "DNS"
+    explanation:
+      - "DNS maps names to IP addresses."
+      - "Clients query resolvers, which query authorities."
+      - "Broken DNS looks like a network outage."
+    diagram: dns_query
+    try_it: "nslookup"
+    tags: [dns]
+  - id: firewall
+    title: "Firewall"
+    explanation:
+      - "Firewalls enforce policy between zones."
+      - "Stateful firewalls track connection state."
+      - "Default deny is a common baseline."
+    diagram: fw_zones
+    try_it: "show firewall"
+    tags: [firewall]
+  - id: vpn
+    title: "VPN"
+    explanation:
+      - "A VPN encrypts traffic over untrusted networks."
+      - "Site-to-site links connect offices."
+      - "Remote access connects users."
+    diagram: vpn_tunnel
+    try_it: "show vpn sessions"
+    tags: [vpn]
+  - id: syslog
+    title: "Syslog"
+    explanation:
+      - "Syslog collects device log messages."
+      - "Severity levels filter noise."
+      - "Central stores help incident response."
+    diagram: syslog_path
+    try_it: "show logging"
+    tags: [syslog]
+  - id: snmp
+    title: "SNMP"
+    explanation:
+      - "SNMP monitors device health and counters."
+      - "Agents answer manager requests."
+      - "Traps notify events asynchronously."
+    diagram: snmp_poll
+    try_it: "show snmp"
+    tags: [snmp]
+  - id: packet
+    title: "Packet"
+    explanation:
+      - "A packet carries data plus addressing headers."
+      - "L2 uses MAC, L3 uses IP."
+      - "Captures reveal where flows break."
+    diagram: packet_layers
+    try_it: "show interfaces"
+    tags: [packet]
+  - id: gateway
+    title: "Default gateway"
+    explanation:
+      - "The gateway is the next hop off the subnet."
+      - "Hosts need it to reach other networks."
+      - "Wrong gateway causes one-way silence."
+    diagram: gateway_hop
+    try_it: "show ip route"
+    tags: [gateway]
