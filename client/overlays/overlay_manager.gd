@@ -3,12 +3,14 @@ extends Node
 
 const CctvWallOverlay := preload("res://overlays/cctv_wall_overlay.gd")
 const SiemConsoleOverlay := preload("res://overlays/siem_console_overlay.gd")
+const PacketInspectorOverlay := preload("res://overlays/packet_inspector_overlay.gd")
 
 signal overlay_toggled(name: String, open: bool)
 
 var _palette: Theme
 var cctv: CctvWallOverlay
 var siem: SiemConsoleOverlay
+var packets: PacketInspectorOverlay
 
 
 func _init(palette: Theme = null) -> void:
@@ -19,12 +21,16 @@ func _init(palette: Theme = null) -> void:
 	siem = SiemConsoleOverlay.new(palette)
 	siem.name = "SiemConsoleOverlay"
 	add_child(siem)
+	packets = PacketInspectorOverlay.new(palette)
+	packets.name = "PacketInspectorOverlay"
+	add_child(packets)
 
 
 func configure(palette: Theme) -> void:
 	_palette = palette
 	cctv.configure(palette)
 	siem.configure(palette)
+	packets.configure(palette)
 
 
 func handle_key(keycode: int) -> bool:
@@ -35,6 +41,10 @@ func handle_key(keycode: int) -> bool:
 	if keycode == KEY_F4:
 		siem.toggle()
 		overlay_toggled.emit("siem", siem.is_open())
+		return true
+	if keycode == KEY_P:
+		packets.toggle()
+		overlay_toggled.emit("packets", packets.is_open())
 		return true
 	if cctv.is_open():
 		if keycode == KEY_LEFT:
@@ -50,9 +60,20 @@ func handle_key(keycode: int) -> bool:
 		if keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
 			siem.activate_selected(0)
 			return true
+	if packets.is_open():
+		if keycode == KEY_TAB:
+			packets.cycle_protocol_filter()
+			return true
+		if keycode == KEY_ENTER or keycode == KEY_KP_ENTER:
+			packets.follow_selected(0)
+			return true
+		if keycode == KEY_ESCAPE:
+			packets.clear_follow()
+			return true
 	return false
 
 
 func close_all() -> void:
 	cctv.set_visible_ui(false)
 	siem.set_visible_ui(false)
+	packets.set_visible_ui(false)
