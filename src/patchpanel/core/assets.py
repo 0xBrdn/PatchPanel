@@ -14,6 +14,11 @@ class Asset(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     type: NonBlank
     license: NonBlank
     source: NonBlank
+    id: str | None = None
+    kind: str | None = None
+    catalog: str | None = None
+
+
 
 
 def load_asset_catalog(path: Path, *, allow_missing_sprites: bool = False) -> tuple[dict[str, object], dict[str, Asset]]:
