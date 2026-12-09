@@ -7,6 +7,7 @@ const PacketInspectorOverlay := preload("res://overlays/packet_inspector_overlay
 const GadgetWheelOverlay := preload("res://overlays/gadget_wheel_overlay.gd")
 const InventoryOverlay := preload("res://overlays/inventory_overlay.gd")
 const SecurityPanelOverlay := preload("res://overlays/security_panel_overlay.gd")
+const MapEditorOverlay := preload("res://overlays/map_editor_overlay.gd")
 
 signal overlay_toggled(name: String, open: bool)
 
@@ -17,6 +18,7 @@ var packets: PacketInspectorOverlay
 var gadgets: GadgetWheelOverlay
 var inventory: InventoryOverlay
 var security: SecurityPanelOverlay
+var map_editor: MapEditorOverlay
 
 
 func _init(palette: Theme = null) -> void:
@@ -39,6 +41,9 @@ func _init(palette: Theme = null) -> void:
 	security = SecurityPanelOverlay.new(palette)
 	security.name = "SecurityPanelOverlay"
 	add_child(security)
+	map_editor = MapEditorOverlay.new(palette)
+	map_editor.name = "MapEditorOverlay"
+	add_child(map_editor)
 
 
 func configure(palette: Theme) -> void:
@@ -49,6 +54,7 @@ func configure(palette: Theme) -> void:
 	gadgets.configure(palette)
 	inventory.configure(palette)
 	security.configure(palette)
+	map_editor.configure(palette)
 
 
 func handle_key(keycode: int) -> bool:
@@ -75,6 +81,10 @@ func handle_key(keycode: int) -> bool:
 	if keycode == KEY_F3:
 		security.toggle()
 		overlay_toggled.emit("security", security.is_open())
+		return true
+	if keycode == KEY_F5:
+		map_editor.toggle()
+		overlay_toggled.emit("map_editor", map_editor.is_open())
 		return true
 	if cctv.is_open() and keycode == KEY_LEFT:
 		cctv.prev_camera()
@@ -128,3 +138,4 @@ func close_all() -> void:
 	gadgets.set_visible_ui(false)
 	inventory.set_visible_ui(false)
 	security.set_visible_ui(false)
+	map_editor.set_visible_ui(false)
