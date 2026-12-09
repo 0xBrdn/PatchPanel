@@ -1,0 +1,8 @@
+id: racks
+catalog: it
+mesh: rack_42u
+material_token: steel_900
+emissive_token: ok
+cabling_visible: true
+interactive: true
+license: own-made

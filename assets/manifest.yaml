@@ -30,3 +30,23 @@ assets:
   kind: prop
   catalog: office
   license: own-made
+- id: racks
+  path: assets/props/racks.yaml
+  kind: prop
+  catalog: it
+  license: own-made
+- id: ups
+  path: assets/props/ups.yaml
+  kind: prop
+  catalog: it
+  license: own-made
+- id: crac
+  path: assets/props/crac.yaml
+  kind: prop
+  catalog: it
+  license: own-made
+- id: cable_trays
+  path: assets/props/cable_trays.yaml
+  kind: prop
+  catalog: it
+  license: own-made
