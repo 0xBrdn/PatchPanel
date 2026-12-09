@@ -3567,3 +3567,7 @@ sprites:
 - id: cleaner_carrying_north_3
   sheet: sprites/characters/npc/cleaner.png
   rect: [1184, 96, 32, 32]
+  - id: player_rig
+    path: client/actors/player_rig.gd
+    kind: actor
+    animations: [idle, walk, sneak, run, typing, plug, swipe, rack_open, tablet, carry]
