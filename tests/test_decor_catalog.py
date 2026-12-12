@@ -8,7 +8,7 @@ from patchpanel.core.loader import SchemaError
 
 
 def write_catalog(path: Path, **fields: object) -> Path:
-    item = {"decor_id": "panel", "sprite": "panel_idle", "footprint": [2, 1], "collision": True}
+    item = {"decor_id": "panel", "footprint": [2, 1], "collision": True}
     path.write_text(yaml.safe_dump({"schema_version": 2, "decor": [item | fields]}), encoding="utf-8")
     return path
 
@@ -20,17 +20,25 @@ def test_catalog_loads_tile_dimensions_and_optional_emissions(tmp_path: Path) ->
     assert (panel.interactive, panel.light, panel.noise, panel.sound) == (False, None, 0, None)
     write_catalog(path, interactive=True, noise=0.4, sound="hum",
                   light={"radius_tiles": 3, "intensity": 0.7, "color": "#aabbcc"})
-    panel = load_decor_catalog(path, sprite_ids={"panel_idle"}, sound_ids={"hum"})["panel"]
+    panel = load_decor_catalog(path, sound_ids={"hum"})["panel"]
     assert panel.interactive and panel.noise == 0.4 and panel.sound == "hum"
     assert panel.light == DecorLight(3, 0.7, "#aabbcc")
     with pytest.raises(SchemaError, match="unknown sound"):
         load_decor_catalog(path, sound_ids=set())
-    with pytest.raises(SchemaError, match="unknown sprite"):
-        load_decor_catalog(path, sprite_ids=set())
+
+
+def test_editor_catalogs_use_unique_decor_ids() -> None:
+    root = Path(__file__).resolve().parents[1] / "assets/decor"
+    catalog: set[str] = set()
+    for path in sorted(root.glob("*.yaml")):
+        entries = load_decor_catalog(path)
+        assert not catalog.intersection(entries), path
+        catalog.update(entries)
+    assert {"desk", "server_rack", "badge_reader"} <= catalog
 
 
 @pytest.mark.parametrize("fields", [
-    {"decor_id": " "}, {"sprite": ""}, {"footprint": [0, 1]}, {"footprint": [1]},
+    {"decor_id": " "}, {"footprint": [0, 1]}, {"footprint": [1]},
     {"collision": 1}, {"interactive": "yes"}, {"noise": float("nan")}, {"sound": " "},
     {"light": {"radius_tiles": float("inf"), "intensity": 1}},
     {"light": {"radius_tiles": 1, "intensity": 2}}, {"unknown": 1},
