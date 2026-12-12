@@ -14,7 +14,7 @@ layout:
   jacks: {J1: [20, 4]}
   host_tiles: {desk-pc: [20, 7]}
 objectives:
-  - {id: Move to the network rack, type: reach_location, room: office}
+  - {id: Arrive in the office, type: reach_location, room: office}
   - {id: Plug a lead into jack J1, type: link_state, device: desk-pc, port: eth0, up: true}
   - {id: Bring SW1 Gi0/1 online, type: link_state, device: SW1, port: Gi0/1, up: true}
   - {id: Assign staff VLAN 20, type: access_vlan, switch: SW1, port: Gi0/1, vlan: 20}

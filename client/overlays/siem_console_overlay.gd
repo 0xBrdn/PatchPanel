@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal jump_to_source(source_id: String)
 signal closed
+signal isolate_requested(host: String)
 
 var _palette: Theme
 var _visible_ui: bool = false
@@ -91,11 +92,11 @@ func activate_selected(index: int = 0) -> void:
 func _build() -> void:
 	_root = PanelContainer.new()
 	_root.name = "SiemRoot"
-	_root.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_root.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_root.offset_left = -420
-	_root.offset_top = 40
+	_root.offset_top = 88
 	_root.offset_right = -24
-	_root.offset_bottom = -40
+	_root.offset_bottom = -112
 	add_child(_root)
 	var vbox := VBoxContainer.new()
 	_root.add_child(vbox)
@@ -132,7 +133,13 @@ func _rebuild() -> void:
 	for c in _list.get_children():
 		c.queue_free()
 	_filter_label.text = "filter: %s" % _filter
-	for e in filtered_events():
+	var endpoints := {}
+	var rows := filtered_events()
+	if rows.is_empty():
+		var empty := Label.new()
+		empty.text = "No matching alerts"
+		_list.add_child(empty)
+	for e in rows:
 		var row := Label.new()
 		var sev := str(e.get("severity", "info"))
 		row.text = "[%s] %s" % [sev, str(e.get("message", e.get("rule", "")))]
@@ -146,3 +153,11 @@ func _rebuild() -> void:
 				token = &"alarm"
 			row.add_theme_color_override("font_color", _palette.get_color(token, &"Palette"))
 		_list.add_child(row)
+		var host := str(e.get("source_id", ""))
+		if e.get("source") == "edr" and not endpoints.has(host):
+			endpoints[host] = true
+			var isolate := Button.new()
+			isolate.disabled = e.get("isolated", false)
+			isolate.text = ("Isolated    /    " if isolate.disabled else "Isolate    /    ") + host
+			isolate.pressed.connect(func() -> void: isolate_requested.emit(host))
+			_list.add_child(isolate)

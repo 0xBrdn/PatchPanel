@@ -4,6 +4,7 @@ extends VBoxContainer
 signal objective_updated(objective_id: String, completed: bool)
 signal collapsed_changed(collapsed: bool)
 
+var palette: Theme
 var collapsed: bool = false
 var _objectives: Dictionary = {}
 var _order: Array[String] = []
@@ -41,8 +42,9 @@ func set_objectives(items: Array[Dictionary]) -> void:
 			"completed": done,
 		}
 		var row := Label.new()
-		row.name = "Obj_" + id
-		row.text = ("[✔] " if done else "[ ] ") + label_text
+		row.name = "Objective%d" % _order.size()
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_show_status(row,label_text,done)
 		row.visible = not collapsed
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_rows[id] = row
@@ -55,6 +57,15 @@ func get_objective(id: String) -> Dictionary:
 
 func total_count() -> int:
 	return _order.size()
+
+
+func get_all() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: String in _order:
+		var item: Dictionary = _objectives[id].duplicate()
+		item["id"] = id
+		out.append(item)
+	return out
 
 
 func completed_count() -> int:
@@ -74,7 +85,7 @@ func apply_event(event_name: String, fields: Dictionary) -> void:
 		_objectives[id]["completed"] = done
 		if _rows.has(id):
 			var row: Label = _rows[id]
-			row.text = ("[✔] " if done else "[ ] ") + str(_objectives[id]["label"])
+			_show_status(row,str(_objectives[id]["label"]),done)
 		objective_updated.emit(id, done)
 	elif event_name == "MissionUpdated" and fields.has("objectives"):
 		var raw: Variant = fields["objectives"]
@@ -84,3 +95,8 @@ func apply_event(event_name: String, fields: Dictionary) -> void:
 				if typeof(entry) == TYPE_DICTIONARY:
 					typed.append(entry)
 			set_objectives(typed)
+
+func _show_status(row: Label, content: String, done: bool) -> void:
+	row.text = ("✓    " if done else "○    ") + content
+	if palette:
+		row.add_theme_color_override("font_color",palette.get_color("ok" if done else "text","Palette"))

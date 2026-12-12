@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv4Network
 
-from patchpanel.cli.ios import bgp, management, nat, routing, vpn, vty
+from patchpanel.cli.ios import bgp, inspection, management, nat, routing, vpn, vty
 from patchpanel.cli.ios.diagnostics import Ipv4Diagnostics
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import complete_line, match_command, tokenize
@@ -94,7 +94,13 @@ class IosSession:
             return "Password: "
         return render_prompt(self.hostname, self.mode) if self.mode is not None else ""
 
-    def commands(self) -> tuple[str, ...]:
+    def commands(self, *, for_help: bool = False) -> tuple[str, ...]:
+        available = self._commands()
+        if for_help and self.switch and self.mode not in (IosMode.PRIV, IosMode.USER, None):
+            return (*available, *("do " + line for line in self._exec_commands(True) if line.startswith("show ")))
+        return available
+
+    def _commands(self) -> tuple[str, ...]:
         if self.mode is None:
             return ()
         transitions = _TRANSITIONS[self.mode]
@@ -102,13 +108,7 @@ class IosSession:
             return tuple(transitions)
         ports = [port.id.lower() for port in self.switch.device.interfaces]
         if self.mode in (IosMode.USER, IosMode.PRIV):
-            privileged = (*_CONFIG_FILES, "show arp", "show ip route", "show ip route vrf <name>", "show access-lists", "show dot1x all", "ping <address>")
-            if self.mode is IosMode.PRIV:
-                privileged += ("show ip dhcp snooping", "show ip dhcp snooping binding", "show ip arp inspection")
-                privileged += ("show ip bgp", "show ip bgp summary")
-                privileged += ("show crypto session", "show logging", "show ip nat translations", "show etherchannel summary", "show monitor session", "show monitor session <number>")
-                privileged += tuple(f"show port-security interface {name}" for name in ports)
-            return (*transitions, *_SHOW, *(privileged if self.mode is IosMode.PRIV else ()))
+            return (*transitions, *self._exec_commands(self.mode is IosMode.PRIV))
         if self.mode in (IosMode.CONFIG, IosMode.CONFIG_IF):
             names = (*ports, *self.switch.routing.subinterfaces)
             commands = [*transitions, "interface port-channel <number>", *(f"interface {name}" for name in names)]
@@ -162,7 +162,50 @@ class IosSession:
             return (*transitions, "name <name>")
         return tuple(transitions)
 
+    def _exec_commands(self, priv: bool) -> tuple[str, ...]:
+        assert self.switch is not None
+        ports = [port.id.lower() for port in self.switch.device.interfaces]
+        privileged = (*_CONFIG_FILES, "show startup-config", "write memory", "show arp", "show ip route", "show ip route vrf <name>", "show access-lists", "show dot1x all", "ping <address>")
+        if priv:
+            privileged += ("show ip dhcp snooping", "show ip dhcp snooping binding", "show ip arp inspection")
+            privileged += ("show ip bgp", "show ip bgp summary")
+            privileged += ("show crypto session", "show logging", "show ip nat translations", "show etherchannel summary", "show monitor session", "show monitor session <number>")
+            privileged += tuple(f"show port-security interface {name}" for name in ports)
+        return (*_SHOW, *inspection.COMMANDS, *(f"show interfaces {p}" for p in ports),
+                *(privileged if priv else ()))
+
     def execute(self, line: str) -> str | None:
+        if not self.switch or self.awaiting_secret or self.mode is None:
+            return self._execute(line)
+        if not line.strip():
+            return None
+        command, pipe, expression = line.partition("|")
+        words = tokenize(command)
+        do_show = (self.mode not in (IosMode.USER, IosMode.PRIV) and len(words) >= 2
+                   and words[0].lower() == "do" and "show".startswith(words[1].lower()))
+        if do_show:
+            command = command.lstrip()[2:].lstrip()
+        elif not words or not "show".startswith(words[0].lower()):
+            return self._execute(line)
+        previous = self.mode
+        try:
+            if do_show:
+                self.mode = IosMode.PRIV
+            result = self._execute(command)
+        finally:
+            self.mode = previous
+        if not pipe or not result:
+            return result
+        operator, _, needle = expression.strip().partition(" ")
+        if not needle or operator not in ("include", "exclude", "begin"):
+            return "% Expected include, exclude or begin followed by text"
+        rows = result.splitlines()
+        if operator == "begin":
+            index = next((i for i, row in enumerate(rows) if needle in row), len(rows))
+            return "\n".join(rows[index:])
+        return "\n".join(row for row in rows if (needle in row) == (operator == "include"))
+
+    def _execute(self, line: str) -> str | None:
         if self.mode is None:
             raise RuntimeError("IOS session is closed")
         if self.switch and self.mode not in (IosMode.USER, IosMode.PRIV) and line.strip() == "!":
@@ -226,9 +269,15 @@ class IosSession:
             if tokens[0] == "ping":
                 target = IPv4Address(tokens[1])
                 return self.diagnostics.ping(target)
+            if command == "show startup-config":
+                return self.switch.startup_config or "startup-config is not present"
+            if command.startswith("show "):
+                detail = inspection.inspect(self.switch, self.hostname, tokens, self.clock.sim_time if self.clock else 0)
+                if detail is not None:
+                    return detail
             if command == "show running-config":
                 return running_config(self.switch, self.hostname)
-            if command == "copy running-config startup-config":
+            if command in ("copy running-config startup-config", "write memory"):
                 self.switch.startup_config = running_config(self.switch, self.hostname)
                 return "[OK]"
             if command in _SHOW:

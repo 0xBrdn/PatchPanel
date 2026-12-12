@@ -19,6 +19,7 @@ var _settings: Dictionary = {
 	"color_blind": false,
 	"dyslexia_font": false,
 	"captions": false,
+	"mute_sound": false,
 	"bindings": {},
 }
 var _scale_label: Label
@@ -101,6 +102,7 @@ func _build() -> void:
 	var title := Label.new()
 	title.name = "Title"
 	title.text = "SETTINGS"
+	title.add_theme_font_size_override("font_size",32)
 	vbox.add_child(title)
 
 	_scale_label = Label.new()
@@ -128,7 +130,7 @@ func _build() -> void:
 	scale_row.add_child(inc)
 	vbox.add_child(scale_row)
 
-	for key in ["reduced_flashing", "reduced_motion", "color_blind", "dyslexia_font", "captions"]:
+	for key in ["reduced_flashing", "reduced_motion", "color_blind", "dyslexia_font", "captions", "mute_sound"]:
 		var toggle := CheckButton.new()
 		toggle.name = "Toggle_" + key
 		toggle.text = key.replace("_", " ").capitalize()
@@ -223,7 +225,7 @@ func _apply_colors() -> void:
 	box.border_color = _palette.get_color(&"steel_500", &"Palette")
 	box.set_border_width_all(1)
 	box.set_corner_radius_all(4)
-	box.set_content_margin_all(12)
+	box.set_content_margin_all(24)
 	add_theme_stylebox_override(&"panel", box)
 	var text := _palette.get_color(&"text", &"Palette")
 	var fog := _palette.get_color(&"fog", &"Palette")

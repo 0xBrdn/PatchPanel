@@ -1,0 +1,441 @@
+{
+  "schema_version": 1,
+  "campaign_id": "main",
+  "nodes": [
+    {
+      "id": "00-day-one",
+      "scenario": "scenarios/campaign/00-day-one.yaml",
+      "standalone": false,
+      "title": "Day one",
+      "plain_goal": "Complete the Day One onboarding tour",
+      "briefing": "Welcome to your first day. Learn to move, patch a cable, open a terminal,\nand assign a VLAN. This chapter takes about five minutes.\n",
+      "estimated_minutes": 5,
+      "difficulty": "Story",
+      "role": "Blue",
+      "concept_chips": [
+        "movement",
+        "patching",
+        "VLAN",
+        "terminal"
+      ],
+      "acceptance": [
+        "Arrive in the office",
+        "Plug a lead into jack J1",
+        "Bring SW1 Gi0/1 online",
+        "Assign staff VLAN 20"
+      ],
+      "unlocked": true,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": []
+    },
+    {
+      "id": "01-small-office-lan-and-cabling",
+      "scenario": "scenarios/campaign/01-small-office-lan-and-cabling.yaml",
+      "standalone": false,
+      "title": "Small office lan and cabling",
+      "plain_goal": "Restore the desk link and staff VLAN",
+      "briefing": "Restore the desk link via jack J1. Assign SW1 Gi0/1 to staff VLAN 20.",
+      "estimated_minutes": 15,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [
+        "VLAN",
+        "patching"
+      ],
+      "acceptance": [
+        "Restore the desk link",
+        "Bring SW1 Gi0/1 online",
+        "Assign staff VLAN 20"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "00-day-one"
+      ]
+    },
+    {
+      "id": "02-vlans-trunks-and-perimeter-acls",
+      "scenario": "scenarios/campaign/02-vlans-trunks-and-perimeter-acls.yaml",
+      "standalone": false,
+      "title": "Vlans trunks and perimeter acls",
+      "plain_goal": "Segment the office and harden the edge",
+      "briefing": "Place SW1 Gi0/1 and SW2 Gi0/1 in VLAN 20. Enable port security on SW1 Gi0/1.\nTrunk Gi0/2 on both switches: native VLAN 1, allow only VLANs 10 and 20.\nOn EDGE WAN inbound, permit HTTPS to 192.0.2.10 and deny SSH to it.\nStop telnet on the web server.\n",
+      "estimated_minutes": 25,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [
+        "VLAN",
+        "trunk",
+        "ACL"
+      ],
+      "acceptance": [
+        "Web access VLAN",
+        "Gateway access VLAN",
+        "Access trunk",
+        "Distribution trunk",
+        "Secure server port",
+        "Allow HTTPS",
+        "Block SSH",
+        "Disable legacy terminal service"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "01-small-office-lan-and-cabling"
+      ]
+    },
+    {
+      "id": "03-802.1x-radius-and-mini-ad",
+      "scenario": "scenarios/campaign/03-802.1x-radius-and-mini-ad.yaml",
+      "standalone": false,
+      "title": "802.1x radius and mini ad",
+      "plain_goal": "Enable 802.1X and join the mini AD",
+      "briefing": "Enable 802.1X on NAC1 Gi0/1 and Gi0/2. Create staff VLAN 20 for RADIUS assignment.\nEnable MAB on Gi0/2 for approved legacy hardware. The visitor is unregistered.\nRun wpa_cli reassociate on both hosts. Verify staff access and the visitor denial.\n",
+      "estimated_minutes": 30,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [
+        "802.1X",
+        "RADIUS"
+      ],
+      "acceptance": [
+        "Authorize the staff port",
+        "Confirm staff directory logon",
+        "Enable legacy admission checks",
+        "Keep the visitor port unauthorized",
+        "Record the unregistered identity"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "02-vlans-trunks-and-perimeter-acls"
+      ]
+    },
+    {
+      "id": "04-live-breach-and-incident-response",
+      "scenario": "scenarios/campaign/04-live-breach-and-incident-response.yaml",
+      "standalone": false,
+      "title": "Live breach and incident response",
+      "plain_goal": "Contain a live breach",
+      "briefing": "An unapproved device was plugged into the archive LAN. You have five minutes.\nInspect the archive capture and trace the unfamiliar sender to its cable or switch port.\nIsolate that endpoint while keeping the archive online. Review event 4728 in Security,\nthen select the affected account in Directory and press L to lock it.\n",
+      "estimated_minutes": 35,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [
+        "IR",
+        "detection"
+      ],
+      "acceptance": [
+        "Isolate the unauthorized endpoint",
+        "Keep the archive online",
+        "Lock the compromised account"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "03-802.1x-radius-and-mini-ad"
+      ]
+    },
+    {
+      "id": "05-supply-chain-and-pivot-vpn",
+      "scenario": "scenarios/campaign/05-supply-chain-and-pivot-vpn.yaml",
+      "standalone": false,
+      "title": "Supply chain and pivot vpn",
+      "plain_goal": "Stop a supply-chain pivot over VPN",
+      "briefing": "A vendor laptop arrived at Northwind receiving with a compromised USB drive.\nThe delivery server recorded an unexpected management connection over the vendor VPN.\nCompare the journals on the laptop and server to identify the translated address.\nOn CORE, restrict outbound traffic toward the delivery server: block vendor SSH\nand keep the approved HTTPS delivery channel available. Keep the server connected.\n",
+      "estimated_minutes": 40,
+      "difficulty": "Expert",
+      "role": "Blue",
+      "concept_chips": [
+        "VPN",
+        "ACL"
+      ],
+      "acceptance": [
+        "Block vendor management access",
+        "Preserve vendor deliveries",
+        "Keep the delivery server online"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "04-live-breach-and-incident-response"
+      ]
+    },
+    {
+      "id": "06-ransomware-containment",
+      "scenario": "scenarios/campaign/06-ransomware-containment.yaml",
+      "standalone": false,
+      "title": "Ransomware containment",
+      "plain_goal": "Contain ransomware lateral movement",
+      "briefing": "Northwind Records reports unreadable invoices. Watch the SIEM alert queue for affected shares.\nIsolate each affected server through EDR within three minutes of mission start.\nLock the elevated backup account and shut the backup workstation's ASW port.\nBefore the five-minute deadline, bind an inbound ACL to that port denying SMB to files-east.\n",
+      "estimated_minutes": 40,
+      "difficulty": "Expert",
+      "role": "Blue",
+      "concept_chips": [
+        "IR",
+        "segmentation"
+      ],
+      "acceptance": [
+        "Contain the Reports server within three minutes",
+        "Contain the Planning server within three minutes",
+        "Disable the compromised backup account",
+        "Disconnect the backup workstation",
+        "Block backup workstation SMB access to Reports"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "05-supply-chain-and-pivot-vpn"
+      ]
+    },
+    {
+      "id": "07-red-team-full-physical-to-domain-takeover",
+      "scenario": "scenarios/campaign/07-red-team-full-physical-to-domain-takeover.yaml",
+      "standalone": false,
+      "title": "Red team full physical to domain takeover",
+      "plain_goal": "Physical entry to domain takeover exercise",
+      "briefing": "Use your exercise pass to enter the suite. Open inventory and connect the review\nterminal to the replay station with the review lead. The station replays Northwind's\nrecorded incident and presents its final simulated Domain Admin session.\nReview the terminal journal. Finish with detection at or below 10 percent.\n",
+      "estimated_minutes": 45,
+      "difficulty": "Expert",
+      "role": "Red",
+      "concept_chips": [
+        "Red",
+        "AD"
+      ],
+      "acceptance": [
+        "Connect the review terminal",
+        "Reach the recorded Domain Admin session",
+        "Stay below the detection ceiling"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "06-ransomware-containment"
+      ]
+    },
+    {
+      "id": "01-rogue-jack-in-meeting-room-b",
+      "scenario": "scenarios/skirmish/01-rogue-jack-in-meeting-room-b.yaml",
+      "standalone": true,
+      "title": "Skirmish   /   Rogue jack in meeting room b",
+      "plain_goal": "An unapproved appliance is connected to jack B-12. Trace its lead to the cabinet",
+      "briefing": "An unapproved appliance is connected to jack B-12. Trace its lead to the cabinet.\nDisconnect the appliance and enable port security on the switch port serving B-12.\nKeep the conference PC and branch server connected.\n",
+      "estimated_minutes": 0,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [],
+      "acceptance": [
+        "Isolate the appliance",
+        "Secure the jack at the switch",
+        "Preserve conferencing",
+        "Preserve the server link"
+      ],
+      "unlocked": true,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": []
+    },
+    {
+      "id": "02-dhcp-spoof-and-arp-poisoning",
+      "scenario": "scenarios/skirmish/02-dhcp-spoof-and-arp-poisoning.yaml",
+      "standalone": true,
+      "title": "Skirmish   /   Dhcp spoof and arp poisoning",
+      "plain_goal": "Meeting Room B clients report DHCP and gateway conflicts. Read journalctl on roo",
+      "briefing": "Meeting Room B clients report DHCP and gateway conflicts. Read journalctl on room-pc.\nMatch both alerts to the appliance, then isolate its switch port.\nRestore the approved DHCP service on branch-srv and keep the client connected.\n",
+      "estimated_minutes": 0,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [],
+      "acceptance": [
+        "Isolate the source port",
+        "Restore approved DHCP",
+        "Preserve DHCP connectivity",
+        "Preserve client connectivity"
+      ],
+      "unlocked": true,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": []
+    },
+    {
+      "id": "03-broken-802.1x-supplicant",
+      "scenario": "scenarios/skirmish/03-broken-802.1x-supplicant.yaml",
+      "standalone": true,
+      "title": "Skirmish   /   Broken 802.1x supplicant",
+      "plain_goal": "Staff sign-in stopped working after the workstation was renamed.\nOn staff-pc, co",
+      "briefing": "Staff sign-in stopped working after the workstation was renamed.\nOn staff-pc, compare the identity rejection in journalctl with the assigned account, Riley.\nCorrect network 0 on eth0, reassociate, and confirm RADIUS admission to VLAN 20.\n",
+      "estimated_minutes": 0,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [],
+      "acceptance": [
+        "Restore staff port authorization",
+        "Confirm Riley signed in"
+      ],
+      "unlocked": true,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": []
+    },
+    {
+      "id": "04-ad-privilege-escalation",
+      "scenario": "scenarios/skirmish/04-ad-privilege-escalation.yaml",
+      "standalone": true,
+      "title": "Skirmish   /   Ad privilege escalation",
+      "plain_goal": "A privileged directory group changed during the shift. Review event 4728 in Secu",
+      "briefing": "A privileged directory group changed during the shift. Review event 4728 in Security.\nIdentify the unexpected member and lock that account from the Directory tab.\nKeep the archive server connected when you finish.\n",
+      "estimated_minutes": 0,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [],
+      "acceptance": [
+        "Contain the elevated account",
+        "Preserve the archive link"
+      ],
+      "unlocked": true,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": []
+    },
+    {
+      "id": "05-camera-blind-spot-run",
+      "scenario": "scenarios/skirmish/05-camera-blind-spot-run.yaml",
+      "standalone": true,
+      "title": "Skirmish   /   Camera blind spot run",
+      "plain_goal": "Reach the coffee machine at gallery tile (13, 8) before time expires.\nKeep your ",
+      "briefing": "Reach the coffee machine at gallery tile (13, 8) before time expires.\nKeep your player out of the training camera's view. Use V to inspect the sweep.\n",
+      "estimated_minutes": 0,
+      "difficulty": "Standard",
+      "role": "Red",
+      "concept_chips": [],
+      "acceptance": [
+        "Reach the coffee machine",
+        "Stay out of the gallery feed"
+      ],
+      "unlocked": true,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": []
+    },
+    {
+      "id": "06-badge-clone-and-tailgate",
+      "scenario": "scenarios/skirmish/06-badge-clone-and-tailgate.yaml",
+      "standalone": true,
+      "title": "Skirmish   /   Badge clone and tailgate",
+      "plain_goal": "Meet the staff actor beside the studio door. Use the gadget wheel to copy\nthe ex",
+      "briefing": "Meet the staff actor beside the studio door. Use the gadget wheel to copy\nthe exercise badge, then follow the actor into the studio during a crossing.\n",
+      "estimated_minutes": 0,
+      "difficulty": "Standard",
+      "role": "Red",
+      "concept_chips": [],
+      "acceptance": [
+        "Copy the exercise badge",
+        "Follow staff into the studio"
+      ],
+      "unlocked": true,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": []
+    },
+    {
+      "id": "07-kerberoast-the-service-account",
+      "scenario": "scenarios/skirmish/07-kerberoast-the-service-account.yaml",
+      "standalone": true,
+      "title": "Skirmish   /   Kerberoast the service account",
+      "plain_goal": "Enter the suite with your exercise pass and connect the review terminal to the\nr",
+      "briefing": "Enter the suite with your exercise pass and connect the review terminal to the\nreplay station. Run kerberoast on the terminal to replay the recorded ticket\nrequests for the print service account.\n",
+      "estimated_minutes": 0,
+      "difficulty": "Standard",
+      "role": "Red",
+      "concept_chips": [],
+      "acceptance": [
+        "Replay the service-ticket burst"
+      ],
+      "unlocked": true,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": []
+    },
+    {
+      "id": "08-span-and-dai-defense",
+      "scenario": "scenarios/skirmish/08-span-and-dai-defense.yaml",
+      "standalone": true,
+      "title": "Skirmish   /   Span and dai defense",
+      "plain_goal": "Mirror both directions of the guest port Gi0/2 on SW-B to the monitoring\nworksta",
+      "briefing": "Mirror both directions of the guest port Gi0/2 on SW-B to the monitoring\nworkstation on Gi0/1. Enable dynamic ARP inspection on VLAN 1 and keep the\nguest port untrusted.\n",
+      "estimated_minutes": 0,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [],
+      "acceptance": [
+        "Mirror guest traffic",
+        "Inspect guest ARP"
+      ],
+      "unlocked": true,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": []
+    }
+  ],
+  "links": [
+    {
+      "source": "00-day-one",
+      "target": "01-small-office-lan-and-cabling",
+      "state": "locked"
+    },
+    {
+      "source": "01-small-office-lan-and-cabling",
+      "target": "02-vlans-trunks-and-perimeter-acls",
+      "state": "locked"
+    },
+    {
+      "source": "02-vlans-trunks-and-perimeter-acls",
+      "target": "03-802.1x-radius-and-mini-ad",
+      "state": "locked"
+    },
+    {
+      "source": "03-802.1x-radius-and-mini-ad",
+      "target": "04-live-breach-and-incident-response",
+      "state": "locked"
+    },
+    {
+      "source": "04-live-breach-and-incident-response",
+      "target": "05-supply-chain-and-pivot-vpn",
+      "state": "locked"
+    },
+    {
+      "source": "05-supply-chain-and-pivot-vpn",
+      "target": "06-ransomware-containment",
+      "state": "locked"
+    },
+    {
+      "source": "06-ransomware-containment",
+      "target": "07-red-team-full-physical-to-domain-takeover",
+      "state": "locked"
+    }
+  ]
+}

@@ -40,7 +40,7 @@ func configure(palette: Theme, ui_theme: Theme) -> void:
 
 func open_result(data: Dictionary) -> void:
 	_score = int(data.get("score", 0))
-	_score_label.text = "Score %d" % _score
+	_score_label.text = "%s   ·   Score %d" % [str(data.get("outcome", "Mission complete")), _score]
 	for child in _objectives.get_children():
 		_objectives.remove_child(child)
 		child.queue_free()
@@ -91,6 +91,7 @@ func _build() -> void:
 
 	_score_label = Label.new()
 	_score_label.name = "Score"
+	_score_label.add_theme_font_size_override("font_size",39)
 	_score_label.text = "Score 0"
 	vbox.add_child(_score_label)
 
@@ -102,6 +103,7 @@ func _build() -> void:
 	_objectives = VBoxContainer.new()
 	_objectives.name = "Objectives"
 	vbox.add_child(_objectives)
+	vbox.add_child(HSeparator.new())
 
 	var stealth_lbl := Label.new()
 	stealth_lbl.name = "StealthLabel"
@@ -129,9 +131,16 @@ func _build() -> void:
 
 	_timeline = DebriefTimeline.new(_palette, _ui_theme)
 	_timeline.name = "Timeline"
+	_timeline.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_timeline.event_selected.connect(func(event_id: String) -> void:
 		timeline_event_selected.emit(event_id)
 	)
+	var caption := Label.new()
+	caption.text = "SESSION TIMELINE"
+	if _palette:
+		caption.add_theme_color_override("font_color",_palette.get_color("blue_team","Palette"))
+	vbox.add_child(HSeparator.new())
+	vbox.add_child(caption)
 	vbox.add_child(_timeline)
 
 	var actions := HBoxContainer.new()
@@ -143,7 +152,9 @@ func _build() -> void:
 	retry.pressed.connect(func() -> void: retry_pressed.emit())
 	var next_btn := Button.new()
 	next_btn.name = "Next"
-	next_btn.text = "Next"
+	next_btn.text = "Next mission    →"
+	next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_btn.custom_minimum_size.y = 54
 	next_btn.pressed.connect(func() -> void: next_pressed.emit())
 	var map_btn := Button.new()
 	map_btn.name = "MissionMap"
@@ -170,7 +181,8 @@ func _apply_colors() -> void:
 	box.border_color = _palette.get_color(&"steel_500", &"Palette")
 	box.set_border_width_all(1)
 	box.set_corner_radius_all(4)
-	box.set_content_margin_all(12)
+	box.set_content_margin_all(32)
+	box.border_width_top = 4
 	add_theme_stylebox_override(&"panel", box)
 	var text := _palette.get_color(&"text", &"Palette")
 	_score_label.add_theme_color_override(&"font_color", text)

@@ -23,6 +23,7 @@ class CaptureBuffer:
             raise ValueError("Capture capacity must be positive")
         self._frames: deque[CapturedFrame] = deque(maxlen=capacity)
         self._interface: PortRef | None = None
+        self.total_recorded = 0
 
     def attach(self, interface: PortRef) -> None:
         self._interface = interface
@@ -32,6 +33,7 @@ class CaptureBuffer:
 
     def record(self, interface: PortRef, frame: EthernetFrame, *, nat_view: NatView | None = None) -> None:
         if interface == self._interface:
+            self.total_recorded += 1
             self._frames.append(CapturedFrame(interface, frame, nat_view))
 
     def snapshot(self, packet_filter: PacketFilter | None = None, *, nat_view: NatView | None = None) -> tuple[CapturedFrame, ...]:

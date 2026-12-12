@@ -6,16 +6,22 @@
 - **One-Time Token:** Generated with `secrets.token_urlsafe(32)` per connection. Clients present it via `GET /?token=<token>` or `Authorization: Bearer <token>`. Verified with `hmac.compare_digest` and consumed atomically before `101 Switching Protocols`.
 - **Reconnects:** Call `BridgeServer.rotate_token()` / `BridgeSession.issue_reconnect_token()` to issue a fresh one-time token; on reconnect, the server sends a fresh `Snapshot`.
 
+When the OS refuses the loopback bind with a permission error, the child writes `bridge:stdio` and exchanges newline-delimited JSON over its inherited pipes. The same session, command decoder and size limits apply. The local pipe is private to the launching process.
+
 ## Envelope & Message Types
 
 Every message carries `type`, `schema_version` (`1`), and a nonnegative monotonic `seq`:
 
 | Direction | `type` | Key Fields |
 |---|---|---|
-| Server → Client | `snapshot` | `entities`: `Entity(kind, id, fields)` (`room`, `door`, `device`, `port`, `cable`, `actor`) |
+| Server → Client | `snapshot` | `entities`: `Entity(kind, id, fields)` (`room`, `door`, `device`, `port`, `cable`, `actor`, `mission`, `telemetry`, `camera`) |
 | Server → Client | `diff` | `changed`: `Entity[]`, `removed`: `EntityRef(kind, id)[]` (paced at 30 Hz) |
-| Server → Client | `event` | `name`: `str`, `fields`: `dict` (V2 `EventBus` events + `TerminalOutput`) |
-| Client → Server | `command` | `action`: `move_intent`, `interact`, `plug`, `unplug`, `open_device`, `terminal_input` |
+| Server → Client | `event` | `name`: `str`, `fields`: `dict` (V2 `EventBus` events, terminal output and assistance, `ActionFeedback`, `CommandRejected`) |
+| Client → Server | `command` | `action`: `move_intent`, `interact`, `plug`, `unplug`, `open_device`, `terminal_input`, `terminal_complete`, `terminal_help`, `game_action` |
+
+The `mission/current` entity carries objectives, time remaining, detection and outcome. The `telemetry/current` entity carries bounded lists of accounts, directory events, captured frames and alerts. `game_action` accepts an operation (`lock_account`, `isolate_host`, `use_gadget` or `save_sandbox`), a `target_id` and an optional `domain`. The client renders confirmed changes from the next diff.
+
+The last 24 captures include a per-interface `capture_index`, `stream_id`, decoded `layers` and a `path` array. Each path entry has a cable `id` and a boolean `forward` relative to the endpoint order in the cable entity. This is the physical path between the capturing interface and its attached peer, including passive panel wiring. The client treats the first snapshot as history and only animates new indices. Capture records keep the path seen on first observation even if a cable moves later.
 
 ## Limits & Rate Limiting
 
@@ -25,7 +31,8 @@ Every message carries `type`, `schema_version` (`1`), and a nonnegative monotoni
 - **Per-Command Rate Limits (rolling 1.0s window per client):**
   - `move_intent`: `60/s`
   - `terminal_input`: `30/s`
-  - `interact`, `plug`, `unplug`, `open_device`: `10/s`
+  - `terminal_complete`, `terminal_help` at `15/s` each
+  - `interact`, `plug`, `unplug`, `open_device`, `game_action` at `10/s` each
 
 ## Security Notes
 

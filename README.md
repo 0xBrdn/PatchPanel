@@ -1,8 +1,43 @@
 # PatchPanel 2.0.0
 
-PatchPanel is a 2D network infrastructure simulator. Walk up to a rack, patch a cable, configure a switch, and inspect the resulting traffic. The IOS consoles, Linux shells, directory accounts, and packet captures operate on the scenario's in-memory devices.
+PatchPanel is a network infrastructure simulator with an isometric Godot client and a legacy 2D client. Walk up to a rack, patch a cable, configure a switch, and inspect the resulting traffic. The IOS consoles, Linux shells, directory accounts, and packet captures operate on the scenario's in-memory devices.
 
-## Install and play
+## Play in Godot
+
+From the repository root, install the Python simulation into a local virtual environment and import the game with Godot 4.7.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -e .
+godot --headless --path client --import
+godot --path client
+```
+
+On Windows use `py -3.12` and `.venv\Scripts\python.exe`. You can also open `client/project.godot` in the editor and press F5. The client starts the simulation for each mission.
+
+Choose **Missions → Day one**. Follow the amber ring to the workstation. Press **E** and click a port or use **Alt + its row number**. Connect the other end at the wall jack. Open the rack and press **Enter** to run each suggested command. The objectives and debrief reflect the simulation's confirmed results.
+
+| Controls | Action |
+| --- | --- |
+| WASD, ZQSD or arrows | Walk, hold Shift to run or Ctrl to sneak |
+| Mouse wheel, middle drag | Zoom or pan. Moving resumes camera follow. |
+| E, Esc | Use nearby equipment, close a panel or leave the session |
+| Drag on the 3D model, scroll, double-click | Rotate, zoom, reset the inspection camera |
+| Hover a port row, Alt + number | Highlight its socket, connect or remove a lead |
+| Ctrl/Cmd + F, Ctrl/Cmd + L | Filter previous output, clear the screen |
+| Ctrl + R, Ctrl + U | Recall the last matching command, clear the current line |
+| I, G | Inventory and equipment |
+| Tab, ?, Up/Down in a console | Complete, request help, recall history |
+| P, V, F3, F4 | Frames, cameras, security and SIEM |
+| F6 in sandbox | Tab cycles slots, S saves, L restores. Esc from the floor saves the physical world automatically. |
+
+The terminal keeps keyboard input active after Enter. Its command history and shell state are separate for each machine. Esc leaves the console open in the current mission. The command `exit` leaves the current mode or ends the session at the top level. Select a shortcut to put a command in the input line, then press Enter to run it.
+
+The floor channel connects each mapped wall jack to its patch panel. Regular moving lights indicate a live link. Brighter directional bursts mark newly captured frames. The packet inspector shows the stream and cable IDs observed by the simulation. Turn on reduced motion or reduced flashing in Settings for static indicators. Mute sound silences the room and interaction audio.
+
+Run the live chapter regression with `godot --headless --path client --script res://tests/test_live_mission.gd`. The test uses an empty progress key to leave campaign records untouched.
+
+## Legacy 2D client
 
 From the repository root, use Python 3.12 or later and install the project in editable mode so the scenario picker can find the YAML files in the checkout.
 
@@ -72,6 +107,9 @@ The prompt shows the current mode. From `>`, enter `enable` for privileged EXEC,
 
 | Task | Commands and examples |
 | --- | --- |
+| Check device status | `show version`, `show inventory`, `show clock`, `show interfaces Gi0/1`, `show interfaces trunk`, `show interfaces switchport`, `show vlan id 20` |
+| Stay in configuration mode | `do show interfaces status`. Add a literal text filter such as `\| include Gi0/1`, `\| exclude disabled` or `\| begin Gi0/1`. |
+| Save and inspect | `write memory`, `show startup-config` in privileged EXEC |
 | Inspect switching | `show interfaces status`, `show ip interface brief`, `show vlan brief`, `show mac address-table` |
 | Inspect routing and policy | In privileged EXEC use `show ip route`, `show ip route vrf NAME`, `show arp`, `show access-lists`, `ping ADDRESS` |
 | Configure VLANs | In global config use `vlan 20`, then `name Staff`. Under `interface Gi0/1` use `switchport mode access` and `switchport access vlan 20`. |
@@ -87,6 +125,9 @@ Each host has its own files, working directory, services, and interfaces. Use th
 
 | Task | Commands and examples |
 | --- | --- |
+| Local system | `hostname -I`, `uname -a`, `id`, `uptime`, `printenv USER` |
+| Link details | `ip -br addr`, `ip -br link`, `ethtool eth0`, `ip -s link show dev eth0`. RX and TX counts cover the current capture buffer. |
+| Process text | `head -n 5`, `tail -n 5`, `sort -u`, `uniq -c`, `wc -l` |
 | Files and text | `pwd`, `cd /etc`, `ls -al`, `cat /etc/hostname`, `echo`, `grep -i PATTERN`, `chmod MODE PATH` |
 | Interfaces and listeners | `ip addr`, `ip route`, `ip neigh`, `ss -tulnp`, `macchanger --show eth0` |
 | Connectivity and DNS | `ping ADDRESS`, `traceroute ADDRESS`, `dig NAME`, `nslookup NAME`. Results depend on the host's configured interfaces and simulated exchanges. |

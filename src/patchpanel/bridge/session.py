@@ -6,13 +6,17 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from time import monotonic
 
+from patchpanel.bridge.gameplay import Gameplay
 from patchpanel.bridge.commands import CommandDispatcher
 from patchpanel.bridge.diff import DIFF_HZ, compute_diff
 from patchpanel.bridge.events import EventForwarder
-from patchpanel.bridge.schema import Command, Event as BridgeEvent, ServerMessage, Snapshot
+from patchpanel.bridge.schema import (
+    Command, Event as BridgeEvent, GameAction, MoveIntent, ServerMessage, Snapshot, TerminalComplete, TerminalHelp,
+)
 from patchpanel.bridge.server import BridgeConnection, BridgeServer
 from patchpanel.bridge.snapshot import build_snapshot
 from patchpanel.bridge.terminal import TerminalChannel
+from patchpanel.core.events import PortRef
 from patchpanel.core.scenario import MapLayout
 from patchpanel.core.spatial.grid import TileGrid
 from patchpanel.core.topology import World
@@ -36,6 +40,7 @@ class BridgeSession:
         world: World,
         *,
         layout: MapLayout | None = None,
+        gameplay: Gameplay | None = None,
         port: int = 0,
         token: str | None = None,
         actor_id: str | None = None,
@@ -48,7 +53,9 @@ class BridgeSession:
     ) -> None:
         if diff_hz <= 0:
             raise ValueError("Diff rate must be positive")
-        self._layout = layout
+        self.gameplay = gameplay
+        self._local_output: Callable[[ServerMessage], None] | None = None
+        self._layout = gameplay.layout if gameplay else layout
         self._world = world
         self._clock = clock
         self._diff_interval = 1.0 / diff_hz
@@ -63,6 +70,8 @@ class BridgeSession:
         self._pending_tasks: set[asyncio.Task[None]] = set()
         self._diff_task: asyncio.Task[None] | None = None
 
+        if gameplay:
+            terminal = gameplay.terminal
         self._terminal = terminal if terminal is not None else TerminalChannel(seq_source=self._next_seq)
         if terminal is not None and terminal._seq_source is None:
             terminal._seq_source = self._next_seq
@@ -70,8 +79,10 @@ class BridgeSession:
 
         self._dispatcher = CommandDispatcher(
             world,
-            actor_id=actor_id,
-            grids=grids,
+            actor_id="player" if gameplay else actor_id,
+            layout=self._layout,
+            grids=gameplay.grids if gameplay else grids,
+            on_open_device=gameplay.open_device if gameplay else None,
             on_terminal_input=lambda action: bool(self._terminal.handle_input(action)),
         )
         self._forwarder: EventForwarder | None = None
@@ -79,7 +90,7 @@ class BridgeSession:
             port=port,
             token=token,
             on_connect=self._on_client_connect,
-            on_command=self._on_client_command,
+            on_command=self.handle_command,
             clock=clock,
         )
 
@@ -112,9 +123,9 @@ class BridgeSession:
     async def start(self, *, run_diff_loop: bool = False) -> LaunchInfo:
         if self._started:
             return self.launch_info
+        await self._server.start()
         self._started = True
         self._closed = False
-        await self._server.start()
         self._forwarder = EventForwarder(
             self._world.cabling.events,
             self._enqueue_message,
@@ -137,22 +148,37 @@ class BridgeSession:
     async def tick_diff(self, *, force: bool = False) -> bool:
         """Compute and send a Diff if the client is connected and state changed."""
         client = self._server.client
-        if client is None or self._baseline is None:
+        if (client is None and self._local_output is None) or self._baseline is None:
             return False
         now = self._clock()
         if not force and self._last_diff_at is not None and now - self._last_diff_at < self._diff_interval:
             return False
+        if self.gameplay and self._last_diff_at is not None:
+            self.gameplay.advance(max(0.0, now - self._last_diff_at))
         self._last_diff_at = now
-        current = build_snapshot(self._world, seq=self._seq, layout=self._layout)
+        current = self._snapshot(self._seq)
         diff = compute_diff(self._baseline, current, seq=self._seq)
         if not diff.changed and not diff.removed:
             return False
         self._seq += 1
         self._baseline = current
-        await client.send_message(diff)
+        if self._local_output:
+            self._local_output(diff)
+        else:
+            await client.send_message(diff)
         return True
 
+    def start_local(self, send: Callable[[ServerMessage], None]) -> None:
+        """Serve the same protocol over inherited pipes when loopback is unavailable."""
+        self._local_output = send
+        self._forwarder = EventForwarder(self._world.cabling.events, self._enqueue_message, seq_source=self._next_seq)
+        self._baseline = self._snapshot(self._next_seq())
+        self._last_diff_at = self._clock()
+        send(self._baseline)
+        self._diff_task = asyncio.create_task(self._diff_loop())
+
     async def close(self) -> None:
+        self._local_output = None
         if self._closed:
             return
         self._closed = True
@@ -181,15 +207,58 @@ class BridgeSession:
         await self.close()
 
     async def _on_client_connect(self, connection: BridgeConnection) -> None:
-        snapshot = build_snapshot(self._world, seq=self._next_seq(), layout=self._layout)
+        snapshot = self._snapshot(self._next_seq())
         self._baseline = snapshot
         self._last_diff_at = self._clock()
         await connection.send_message(snapshot)
 
-    def _on_client_command(self, command: Command) -> None:
-        self._dispatcher.dispatch(command)
+    def handle_command(self, command: Command) -> None:
+        action = command.action
+        try:
+            if isinstance(action, GameAction) and self.gameplay:
+                message = self.gameplay.game_action(action)
+                self._enqueue_message(BridgeEvent(1, self._next_seq(), "ActionFeedback", {"message": message}))
+            elif isinstance(action, (TerminalComplete, TerminalHelp)):
+                name, fields = self.terminal.assist(action)
+                self._enqueue_message(BridgeEvent(1, self._next_seq(), name, fields))
+            elif isinstance(action, GameAction):
+                raise ValueError("This action requires a running scenario")
+            elif not self._dispatcher.dispatch(command) and not isinstance(action, MoveIntent):
+                raise ValueError("Access denied or target unavailable")
+            elif self.gameplay and self.gameplay.sandbox:
+                self.gameplay.sandbox.restock()
+        except ValueError as exc:
+            self._enqueue_message(BridgeEvent(1, self._next_seq(), "CommandRejected", {"message": str(exc)}))
+
+    def _snapshot(self, seq: int) -> Snapshot:
+        snapshot = build_snapshot(self._world, seq=seq, layout=self._layout)
+        if self.gameplay is None:
+            return snapshot
+        switches = self.gameplay.services.ios_devices
+        cable_vlans = {}
+        for e in snapshot.entities:
+            if e.kind == "device" and e.id in switches:
+                e.fields["vlans"] = sorted(switches[e.id].vlans)
+            if e.kind != "port" or e.fields["port_kind"] != "interface":
+                continue
+            owner, port = e.fields["owner_id"], e.fields["port_id"]
+            if owner in switches:
+                vlan = switches[owner].access_vlan(port)
+                e.fields["vlan"] = vlan if vlan is not None else "trunk"
+                for endpoint in self._world.cabling.trace_path(PortRef(owner, port)):
+                    cable = self._world.cabling.cable_at(endpoint)
+                    if cable and vlan is not None:
+                        cable_vlans.setdefault(cable.id, vlan)
+        for e in snapshot.entities:
+            if e.kind == "cable" and e.id in cable_vlans:
+                e.fields["vlan"] = cable_vlans[e.id]
+        extra = self.gameplay.presentation_entities()
+        return Snapshot(1, seq, (*snapshot.entities, *extra))
 
     def _enqueue_message(self, message: BridgeEvent | ServerMessage) -> None:
+        if self._local_output:
+            self._local_output(message)
+            return
         client = self._server.client
         if client is None or client.closed:
             return

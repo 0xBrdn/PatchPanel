@@ -14,6 +14,62 @@ const RackViewCamera := preload("res://world/rack_view_camera.gd")
 const RackPortPanel := preload("res://world/rack_port_panel.gd")
 const TerminalWindow := preload("res://terminal/terminal_window.gd")
 const ObjectiveList := preload("res://ui/objective_list.gd")
+const MenuSession := preload("res://menu/menu_session.gd")
+const OverlayManager := preload("res://overlays/overlay_manager.gd")
+const CoachPanel := preload("res://coach/coach_panel.gd")
+const AlertToastStack := preload("res://ui/alert_toast_stack.gd")
+const HudTopBar := preload("res://ui/top_bar.gd")
+const FxService := preload("res://fx/fx_service.gd")
+const UiTheme := preload("res://ui/ui_theme.gd")
+
+const Station := preload("res://ui/station_view.gd")
+const Hardware := preload("res://props/hardware.gd")
+var station := Station.new()
+var _vlans := {}
+var _active_leads := {}
+var _capture_counts := {}
+const Operator := preload("res://actors/operator_model.gd")
+const CableRenderer := preload("res://cables/cable_renderer.gd")
+const Workbench := preload("res://world/port_workbench.gd")
+const InteractionAudio := preload("res://audio/interaction_audio.gd")
+const SettingsScreen := preload("res://menu/settings_screen.gd")
+
+var model := Operator.new()
+var wiring := CableRenderer.new()
+var bench := Workbench.new()
+var audio := InteractionAudio.new()
+var settings := ConfigFile.new()
+var palette: Theme
+var ui_theme: Theme
+var held_lead := ""
+var _goal := ""
+var _port_positions := {}
+var _previous_pos := Vector3.ZERO
+var _move_delay := 0.0
+var _network_dirty := false
+var _room_id := ""
+var _last_rows: Array = []
+var _mission: Dictionary = {}
+var _patch_pose := 0.0
+var _last_step_axis := 0
+var _step := 0
+var _connecting := false
+var _sandbox_dir := ""
+var _saving_exit := false
+var _finishing := false
+var _guide_vlan_created := false
+var _debug_overlay
+var _toolbar
+var _minimap
+var _map_origin := Vector2.ZERO
+var _map_scale := 1.0
+const DebugPanel := preload("res://ui/debug_overlay.gd")
+const Toolbar := preload("res://ui/hud_toolbar.gd")
+const Minimap := preload("res://ui/hud_minimap.gd")
+var _failed := false
+var _controls := Label.new()
+var _objective_title := Label.new()
+var _help_text := Label.new()
 
 @export var auto_start_sidecar: bool = true
 @export var local_move_speed: float = 4.0
@@ -35,15 +91,32 @@ var objectives: ObjectiveList
 var prompt_label: Label
 
 var _camera: Camera3D
+var _events_log: Array[Dictionary] = []
+var _finished: bool = false
+var overlays: OverlayManager
+var coach: CoachPanel
+var toasts: AlertToastStack
+var top_bar: HudTopBar
+var fx: FxService
+var _started_msec: int = 0
 
 
 func _ready() -> void:
 	_camera = get_node_or_null("IsometricCamera") as Camera3D
+	settings.load(SettingsScreen.SAVE_PATH)
+	var colors := get_node("/root/Palette")
+	colors.set_color_blind_safe(settings.get_value("settings", "color_blind", false))
+	palette = colors.theme
+	ui_theme = UiTheme.build_from_palette(palette)
+	UiTheme.apply_preferences(ui_theme, settings)
 	_apply_cold_steel_theme()
 	_setup_components()
-	_register_default_interactions()
 	_connect_signals()
-	if auto_start_sidecar and not DisplayServer.get_name().to_lower().contains("headless"):
+	if auto_start_sidecar and (not DisplayServer.get_name().to_lower().contains("headless") or OS.has_environment("PATCHPANEL_SIDECAR")):
+		_connecting = true
+		_show_demo(false)
+		player.hide()
+		_controls.text = "Connecting to the mission…"
 		_launch_or_connect()
 
 
@@ -79,18 +152,21 @@ func _apply_cold_steel_theme() -> void:
 		var fill := DirectionalLight3D.new()
 		fill.rotation_degrees = Vector3(-55, 30, 0)
 		fill.light_color = palette.get_color(&"fog", &"Palette")
-		fill.light_energy = 0.65
+		fill.light_energy = 1.22
 		budget.call("attach", fill, self, &"room")
 
 		var rim := DirectionalLight3D.new()
 		rim.rotation_degrees = Vector3(-35, -135, 0)
 		rim.light_color = palette.get_color(&"blue_team", &"Palette")
-		rim.light_energy = 0.28
+		rim.light_energy = 0.43
 		budget.call("attach", rim, self, &"room")
 
 		var monitor := get_node_or_null("Props/Desk/Monitor") as Node3D
 		if monitor != null:
 			_attach_device_light(budget, monitor, Vector3(0, 0.6, 0.4), palette.get_color(&"blue_team", &"Palette"), 3.2)
+		var wall_link := get_node_or_null("Cables/WallLink") as Node3D
+		if wall_link != null:
+			_attach_device_light(budget, wall_link, Vector3(-4.2, 1.03, -1.5), palette.get_color(&"ok", &"Palette"), 2.5)
 		var rack := get_node_or_null("Props/Rack") as Node3D
 		if rack != null:
 			_attach_device_light(budget, rack, Vector3(0, 1.4, 1.0), palette.get_color(&"ok", &"Palette"), 4.0)
@@ -122,46 +198,59 @@ func _setup_components() -> void:
 		Rect2(1.4, 1.9, 1.6, 1.3),    # Chair
 		Rect2(-5.1, 1.0, 1.6, 1.6),   # Plant
 	]
-	_build_player_visual(player)
+	model.build(player, palette, MenuSession.role)
+	_previous_pos = player.position
 
 	interaction = InteractionDetector.new()
 	hand_lead = HandLead.new()
 	plug_seq = PlugSequence.new()
 	rack_cam = RackViewCamera.new()
 	rack_panel = RackPortPanel.new()
-	terminal = TerminalWindow.new()
+	bench.rack_panel = rack_panel
+	terminal = TerminalWindow.new(palette, ui_theme)
+	terminal.load_explanations({
+		"invalid_input": "Check the prompt and the command spelling. Press ? to see the choices in this mode.",
+		"access_denied": "This command needs a different privilege level.",
+		"default": "Check the device, the port name and the current configuration mode. Press ? for available commands."
+	})
 	objectives = ObjectiveList.new()
-	objectives.set_objectives([
-		{"id": "plug_pc", "label": "Inspect wall jack & patch lead", "completed": false},
-		{"id": "open_sw", "label": "Open switch terminal (F1)", "completed": false},
-	])
-
 	terminal.visible = false
-	terminal.anchor_left = 0.04
-	terminal.anchor_top = 0.55
-	terminal.anchor_right = 0.48
-	terminal.anchor_bottom = 0.94
+	terminal.anchor_left = 0.025
+	terminal.anchor_top = 0.45
+	terminal.anchor_right = 0.64
+	terminal.anchor_bottom = 0.92
 	terminal.bridge_client = bridge
 	player.bridge_client = bridge
 
-	for child: Node in [sidecar, bridge, input_layer, world_loader, player, hand_lead, plug_seq, rack_cam]:
+	for child: Node in [sidecar, bridge, input_layer, world_loader, player, hand_lead, plug_seq, rack_cam, wiring, audio]:
 		add_child(child)
 
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"
 	hud.layer = 5
 
+	hand_lead.hide()
 	var obj_panel := PanelContainer.new()
 	obj_panel.name = "ObjectivesPanel"
 	obj_panel.anchor_left = 1.0
 	obj_panel.anchor_right = 1.0
-	obj_panel.offset_left = -360.0
+	obj_panel.offset_left = -386.0
 	obj_panel.offset_right = -32.0
-	obj_panel.offset_top = 32.0
+	obj_panel.offset_top = 78.0
 	obj_panel.offset_bottom = 148.0
 	obj_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	objectives.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	obj_panel.add_child(objectives)
+	obj_panel.theme = ui_theme
+	var objective_box := VBoxContainer.new()
+	objective_box.add_theme_constant_override("separation",12)
+	objectives.add_theme_constant_override("separation",9)
+	objectives.palette = palette
+	objective_box.add_child(_objective_title)
+	_objective_title.text = "MISSION OBJECTIVES"
+	_objective_title.add_theme_color_override("font_color", palette.get_color(&"blue_team", &"Palette"))
+	objective_box.add_child(objectives)
+	obj_panel.add_child(objective_box)
+	obj_panel.hide()
 	hud.add_child(obj_panel)
 
 	prompt_label = Label.new()
@@ -169,169 +258,584 @@ func _setup_components() -> void:
 	prompt_label.visible = false
 	prompt_label.anchor_left = 0.5
 	prompt_label.anchor_right = 0.5
-	prompt_label.anchor_top = 0.88
-	prompt_label.offset_left = -160.0
-	prompt_label.offset_right = 160.0
+	prompt_label.anchor_top = 0.85
+	prompt_label.anchor_bottom = 0.85
+	prompt_label.offset_left = -245.0
+	prompt_label.offset_right = 245.0
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_label.add_theme_stylebox_override("normal", ui_theme.get_stylebox("panel", "Panel"))
+	prompt_label.add_theme_color_override("font_color", palette.get_color(&"blue_team", &"Palette"))
 	hud.add_child(prompt_label)
+	_controls.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_controls.offset_left = 32
+	_controls.offset_top = -56
+	_controls.text = "WASD / arrows   Move     Shift   Run     Ctrl   Sneak     %s   Use     F3   Security     %s   Menu" % [
+		input_layer.glyph_for_action(&"interact"), input_layer.glyph_for_action(&"terminal_close")]
+	_controls.add_theme_stylebox_override("normal", ui_theme.get_stylebox("panel", "Panel"))
+	hud.add_child(_controls)
+	_controls.theme = ui_theme
+	prompt_label.theme = ui_theme
+
+	hud.add_child(station)
+	bench.theme = ui_theme
+	bench.anchor_left = .68
+	bench.anchor_right = .98
+	bench.anchor_top = .39
+	bench.anchor_bottom = .39
+	hud.add_child(bench)
+	bench.port_hovered.connect(station.highlight_socket)
+	bench.patch_requested.connect(_send_action)
+	bench.patch_requested.connect(func(_action: Dictionary) -> void: terminal.focus_input.call_deferred())
+	bench.lead_selected.connect(func(_id: String) -> void: terminal.focus_input.call_deferred())
+	terminal.command_submitted.connect(func(_cmd: Dictionary) -> void: audio.play("ui_click",-18))
+	bench.close_requested.connect(_close_station)
+	bench.lead_selected.connect(func(id: String) -> void: held_lead = id)
 
 	hud.add_child(terminal)
+	_build_v3_hud(hud)
 	add_child(hud)
+	audio.start_room(settings)
+	terminal.get_node("Body/InputRow/Input").text_changed.connect(audio.keystroke)
+	var captions := preload("res://accessibility/caption_service.gd").new(palette)
+	captions.set_enabled(settings.get_value("settings", "captions", false))
+	add_child(captions)
+	audio.cue_played.connect(func(cue: String) -> void:
+		if cue in captions.CUE_TEXT:
+			captions.show_cue(cue)
+	)
+	var keys: Dictionary = settings.get_value("settings", "bindings", {})
+	for key: String in keys:
+		var action := "terminal_close" if key == "pause" else key
+		if action not in ["terminal_close", "interact"]:
+			continue
+		var code := OS.find_keycode_from_string(keys[key])
+		if code == KEY_NONE:
+			continue
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		for old: InputEvent in InputMap.action_get_events(action):
+			if old is InputEventKey:
+				InputMap.action_erase_event(action, old)
+		InputMap.action_add_event(action, event)
 
 
-func _register_default_interactions() -> void:
-	interaction.register_target("rack", Vector3(-3.8, 0.0, -2.4), "Open Rack View", 2.6)
-	interaction.register_target("desk", Vector3(2.0, 0.0, 1.0), "Use Workstation", 2.6)
-	interaction.register_target("wall_jack", Vector3(-5.8, 0.0, 2.85), "Inspect Wall Jack", 2.2)
+func _build_v3_hud(hud: CanvasLayer) -> void:
+	_debug_overlay = DebugPanel.new(palette, ui_theme)
+	_debug_overlay.position = Vector2(32, 94)
+	hud.add_child(_debug_overlay)
+
+	_minimap = Minimap.new(palette, ui_theme)
+	_minimap.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_minimap.offset_left = 32
+	_minimap.offset_right = 282
+	_minimap.offset_top = -270
+	_minimap.offset_bottom = -132
+	hud.add_child(_minimap)
+	_minimap.hide()
+
+	_toolbar = Toolbar.new(palette, ui_theme)
+	_toolbar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_toolbar.offset_left = 32
+	_toolbar.offset_top = -116
+	_toolbar.offset_bottom = -68
+	hud.add_child(_toolbar)
+	_toolbar.action_pressed.connect(func(id: StringName) -> void:
+		var bindings := {&"inventory": KEY_I, &"gadgets": KEY_G, &"packets": KEY_P, &"cctv": KEY_V, &"siem": KEY_F4}
+		overlays.handle_key(bindings[id])
+	)
+	top_bar = HudTopBar.new(ui_theme)
+	top_bar.name = "TopBar"
+	top_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(top_bar)
+	if palette != null:
+		top_bar.set_role(MenuSession.role.capitalize() if not MenuSession.role.is_empty() else "Blue", palette)
+		top_bar.set_detection(0.0, "calm", palette)
+	top_bar.set_location("Office", 0, false)
+
+	toasts = AlertToastStack.new(palette, ui_theme)
+	toasts.name = "Toasts"
+	toasts.position = Vector2(24.0, 72.0)
+	hud.add_child(toasts)
+
+	coach = CoachPanel.new(palette, ui_theme)
+	coach.name = "Coach"
+	coach.anchor_left = 1.0
+	coach.anchor_right = 1.0
+	coach.anchor_top = 1.0
+	coach.anchor_bottom = 1.0
+	coach.offset_left = -420.0
+	coach.offset_right = -24.0
+	coach.offset_top = -218.0
+	coach.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	coach.offset_bottom = -32.0
+	hud.add_child(coach)
+	coach.suggestion_accepted.connect(func(command: String) -> void:
+		if terminal.visible:
+			terminal.set_ghost_suggestion(command)
+			terminal.accept_ghost_suggestion()
+			terminal.focus_input()
+	)
+	coach.get_node("Body/Objective").autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_help_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coach.get_node("Body").add_child(_help_text)
+	coach.explain_pressed.connect(func(_topic: String) -> void:
+		_help_text.visible = not _help_text.visible
+	)
+	coach.hide()
+	_refresh_coach()
+
+	overlays = OverlayManager.new(palette)
+	overlays.name = "Overlays"
+	for overlay in overlays.get_children():
+		var panel := overlay.get_child(0) as Control
+		if panel:
+			panel.theme = ui_theme
+			UiTheme.style_tool(panel,palette,settings)
+	add_child(overlays)
+
+	fx = FxService.new(palette)
+	fx.name = "Fx"
+	add_child(fx)
+	fx.set_accessibility(settings.get_value("settings", "reduced_motion", false), settings.get_value("settings", "reduced_flashing", false))
+	if fx.reduced_motion:
+		rack_cam.dolly_duration_sec = .01
+	if MenuSession.start_overlay == "map_editor":
+		overlays.map_editor.toggle()
+		MenuSession.start_overlay = ""
 
 
-func _build_player_visual(target: Node3D) -> void:
-	var palette_node := get_node_or_null("/root/Palette")
-	var theme: Theme = palette_node.theme if palette_node != null else null
-	var steel := theme.get_color(&"steel_500", &"Palette") if theme != null else Color(0.18, 0.24, 0.31)
-	var dark := theme.get_color(&"ink", &"Palette") if theme != null else Color(0.05, 0.07, 0.09)
-	var accent := theme.get_color(&"blue_team", &"Palette") if theme != null else Color(0.16, 0.85, 1.0)
+func _refresh_coach() -> void:
+	if coach == null:
+		return
+	var current := ""
+	var current_id := ""
+	for item: Dictionary in objectives.get_all():
+		if not item.completed:
+			current = item.label
+			current_id = item.id
+			break
+	coach.visible = not current.is_empty()
+	coach.set_objective(current)
+	if terminal.visible:
+		terminal.anchor_bottom = .746 if coach.visible else .971
+	_goal = ""
+	var hint := "Walk to the highlighted equipment and press E to open it."
+	for row: Dictionary in _mission.get("objectives", []):
+		if row.id != current_id:
+			continue
+		_goal = str(row.get("target", ""))
+		match row.get("panel", ""):
+			"security":
+				hint = "F3   Security    ·    Tab   Directory / Events    ·    L   Lock selected account"
+			"siem":
+				hint = "F4   SIEM    ·    Check the endpoint reports and isolate the affected host."
+			_:
+				if _goal.is_empty():
+					hint = str(_mission.get("briefing", "")).strip_edges().left(195)
+		break
+	if store.has_entity("device", "desk-pc") and store.has_entity("port", "J1"):
+		var desk := store.get_fields("port", "desk-pc:eth0")
+		if desk.get("cable_id") == null:
+			_goal = "desk-pc"
+			hint = "Walk to TERM / desk-pc. Press E and plug the desk lead into eth0."
+		elif store.get_fields("port", "J1").get("cable_id") == null:
+			_goal = "J1"
+			hint = "Take the other end to JACK / J1. Press E and plug it in."
+		elif store.get_fields("port", "SW1:Gi0/1").get("vlan") != 20:
+			_goal = "SW1"
+			hint = "Open RACK / SW1 and use the suggested commands to assign staff VLAN 20."
+	if current.is_empty():
+		_goal = ""
+	world_loader.guide_to(_goal)
+	_update_guide_direction()
+	_help_text.text = hint
+	coach.set_guidance_full(terminal.visible and _guided_vlan())
+	if not terminal.visible:
+		coach.clear_suggestion()
+	elif _guided_vlan():
+		_suggest_command(terminal.prompt_text)
+	else:
+		coach.clear_suggestion()
+		terminal.clear_ghost_suggestion()
 
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = steel
-	body_mat.roughness = 0.7
 
-	var dark_mat := StandardMaterial3D.new()
-	dark_mat.albedo_color = dark
-	dark_mat.roughness = 0.8
+func _update_guide_direction() -> void:
+	var goal := world_loader.get_device_node(_goal)
+	if goal:
+		var offset := goal.position - player.target_position
+		_minimap.set_objective_edge(Vector2(offset.x, offset.z))
+	else:
+		_minimap.clear_objective()
 
-	var glow_mat := StandardMaterial3D.new()
-	glow_mat.albedo_color = accent
-	glow_mat.emission_enabled = true
-	glow_mat.emission = accent
-	glow_mat.emission_energy_multiplier = 2.0
 
-	for leg_x: float in [-0.12, 0.12]:
-		var leg := MeshInstance3D.new()
-		leg.name = "LeftLeg" if leg_x < 0.0 else "RightLeg"
-		var leg_mesh := BoxMesh.new()
-		leg_mesh.size = Vector3(0.16, 0.55, 0.18)
-		leg.mesh = leg_mesh
-		leg.position = Vector3(leg_x, 0.275, 0.0)
-		leg.material_override = dark_mat
-		target.add_child(leg)
+func _guided_vlan() -> bool:
+	return _goal == "SW1" and terminal.device_id == "SW1" and store.has_entity("port", "J1") and store.has_entity("device", "desk-pc")
 
-	var torso := MeshInstance3D.new()
-	torso.name = "Torso"
-	var torso_mesh := BoxMesh.new()
-	torso_mesh.size = Vector3(0.44, 0.62, 0.26)
-	torso.mesh = torso_mesh
-	torso.position = Vector3(0.0, 0.86, 0.0)
-	torso.material_override = body_mat
-	target.add_child(torso)
 
-	var piping := MeshInstance3D.new()
-	piping.name = "Piping"
-	var pipe_mesh := BoxMesh.new()
-	pipe_mesh.size = Vector3(0.46, 0.06, 0.28)
-	piping.mesh = pipe_mesh
-	piping.position = Vector3(0.0, 1.02, 0.0)
-	piping.material_override = glow_mat
-	target.add_child(piping)
-
-	var head := MeshInstance3D.new()
-	head.name = "Head"
-	var head_mesh := BoxMesh.new()
-	head_mesh.size = Vector3(0.32, 0.32, 0.30)
-	head.mesh = head_mesh
-	head.position = Vector3(0.0, 1.35, 0.0)
-	head.material_override = body_mat
-	target.add_child(head)
-
-	var visor := MeshInstance3D.new()
-	visor.name = "Visor"
-	var visor_mesh := BoxMesh.new()
-	visor_mesh.size = Vector3(0.26, 0.10, 0.06)
-	visor.mesh = visor_mesh
-	visor.position = Vector3(0.0, 1.37, 0.14)
-	visor.material_override = glow_mat
-	target.add_child(visor)
-
-	var rim := OmniLight3D.new()
-	rim.name = "PlayerRimLight"
-	rim.position = Vector3(0.0, 0.45, 0.0)
-	rim.light_color = accent
-	rim.light_energy = 1.2
-	rim.omni_range = 2.8
-	target.add_child(rim)
+func _suggest_command(prompt: String) -> void:
+	if not terminal.visible or not _guided_vlan() or terminal._input_line.secret:
+		return
+	if store.get_fields("port", "SW1:Gi0/1").get("vlan") == 20:
+		terminal.clear_ghost_suggestion()
+		coach.clear_suggestion()
+		return
+	var command := "enable"
+	var vlans: Array = store.get_fields("device", terminal.device_id).get("vlans", [])
+	if "(config-if)" in prompt:
+		command = "switchport access vlan 20" if 20.0 in vlans or _guide_vlan_created else "exit"
+	elif "(config-vlan)" in prompt:
+		_guide_vlan_created = true
+		command = "exit"
+	elif "(config)" in prompt:
+		command = "interface Gi0/1" if 20.0 in vlans or _guide_vlan_created else "vlan 20"
+	elif prompt.ends_with("#"):
+		command = "configure terminal"
+	terminal.set_ghost_suggestion(command)
+	coach.set_suggestion(command)
 
 
 func _connect_signals() -> void:
+	bridge.reconnect_enabled = false
 	bridge.message_received.connect(_on_bridge_message)
+	bridge.disconnected.connect(func(_code: int, reason: String) -> void:
+		if not _finished:
+			_connection_failed("Mission disconnected. " + reason)
+	)
 	store.snapshot_applied.connect(_on_snapshot_applied)
 	store.entity_updated.connect(_on_entity_updated)
+	store.entity_removed.connect(func(kind: String, _id: String) -> void:
+		if kind in ["cable", "port"]:
+			_network_dirty = true
+	)
+	store.diff_applied.connect(func(_seq: int, _changed: int, _removed: int) -> void:
+		if _network_dirty:
+			_sync_network()
+	)
 	events.terminal_output.connect(terminal.on_terminal_output)
-	events.bridge_event.connect(func(ev_name: String, fields: Dictionary, _seq: int) -> void:
-		objectives.apply_event(ev_name, fields)
+	events.terminal_output.connect(func(id: String, _out: String, prompt: String, closed: bool) -> void:
+		if terminal.device_id == id and not closed:
+			_suggest_command(prompt)
 	)
-	rack_panel.lead_patched.connect(func(cable_id: String, _from: String, to_port: String) -> void:
-		plug_seq.trigger(cable_id, to_port)
-	)
+	terminal.closed.connect(_close_station)
+	events.bridge_event.connect(_on_sim_event)
+	plug_seq.sfx_requested.connect(func(cue: String) -> void: audio.play(cue))
 	interaction.prompt_changed.connect(func(prompt: Dictionary) -> void:
-		if prompt.is_empty():
-			prompt_label.visible = false
-		else:
-			prompt_label.text = "[%s] %s" % [input_layer.glyph_for_action(&"interact"), str(prompt.get("label", ""))]
-			prompt_label.visible = true
+		world_loader.focus_target(str(prompt.get("id", "")))
 	)
+	overlays.map_editor.exported.connect(func(data: String) -> void:
+		var path := "user://layout-%d.yaml" % Time.get_ticks_msec()
+		var out := FileAccess.open(path, FileAccess.WRITE)
+		if out:
+			out.store_string(data)
+			overlays.map_editor.set_status("Layout exported to " + ProjectSettings.globalize_path(path))
+		else:
+			overlays.map_editor.set_status("Could not write layout")
+	)
+	overlays.security.lock_requested.connect(func(account: String, domain: String) -> void:
+		_send_action({"type":"game_action", "operation":"lock_account", "target_id":account, "domain":domain})
+	)
+	overlays.siem.isolate_requested.connect(func(host: String) -> void:
+		_send_action({"type":"game_action", "operation":"isolate_host", "target_id":host})
+	)
+	overlays.siem.jump_to_source.connect(func(id: String) -> void:
+		if world_loader.get_device_node(id):
+			overlays.close_all()
+			_goal = id
+			world_loader.guide_to(id)
+			_update_guide_direction()
+		else:
+			overlays.close_all()
+			overlays.security.set_visible_ui(true)
+	)
+	overlays.gadgets.gadget_selected.connect(_use_gadget)
+	overlays.inventory.item_used.connect(func(id: String) -> void:
+		if store.has_entity("cable", id):
+			if store.get_fields("cable", id).get("endpoints", []).size() < 2:
+				held_lead = id
+				overlays.close_all()
+				_notify("Lead selected", id)
+			else:
+				_notify("Lead connected", "Unplug one end to carry " + id, &"warn")
+		else:
+			var automatic := false
+			for item: Dictionary in store.get_fields("actor", "player").get("inventory", []):
+				if item.id == id and item.kind in ["Badge", "BlankCard"]:
+					automatic = true
+			if automatic:
+				overlays.close_all()
+				_notify("Inventory", id + " is used automatically when required.")
+			else:
+				_use_gadget(id)
+	)
+
+
+func _use_gadget(id: String) -> void:
+	overlays.close_all()
+	_send_action({"type":"game_action", "operation":"use_gadget", "target_id":id})
+
+
+func _notify(title: String, body: String, token: StringName = &"ok") -> void:
+	var panel := toasts.push_alert(title, body, token)
+	var expiry := panel.create_tween()
+	expiry.tween_interval(3.2)
+	expiry.tween_property(panel, "modulate:a", 0.0, .15)
+	expiry.tween_callback(func() -> void: toasts.dismiss_at(panel.get_index()))
+
+
+func _on_sim_event(event_name: String, fields: Dictionary, _seq: int) -> void:
+	match event_name:
+		"TerminalHelp", "TerminalCompletion":
+			if fields.get("device_id") == terminal.device_id:
+				if event_name == "TerminalHelp":
+					terminal.on_help_response(fields.get("lines", []))
+				else:
+					terminal.on_completion_response(fields.get("candidates", []))
+		"ActionFeedback":
+			if _saving_exit and fields.get("message") == "Saved auto":
+				_leave_scene.call_deferred()
+				return
+			if overlays.sandbox.is_open():
+				overlays.sandbox.set_status(str(fields.message))
+			_notify("Action confirmed", str(fields.message))
+			_log_event("Action confirmed", str(fields.message))
+			audio.play("ui_click")
+		"CommandRejected":
+			if _saving_exit:
+				_saving_exit = false
+				_sandbox_dir = ""
+			if overlays.sandbox.is_open():
+				overlays.sandbox.set_status(str(fields.message))
+			_notify("Action unavailable", str(fields.get("message", "")), &"warn")
+			audio.play("badge_beep_denied")
+			bench.cancel_patch()
+			bench.refresh()
+		"LinkStateChanged":
+			var endpoint: Dictionary = fields.get("port", {})
+			var desc := "%s  /  %s" % [endpoint.get("owner_id", ""), endpoint.get("port_id", "")]
+			var up := bool(fields.get("link_up", false))
+			_log_event("Link up" if up else "Link down", desc)
+			if not up:
+				_notify("Link down", desc, &"warn")
+		"FootstepEmitted":
+			if fields.get("source_id") == "player":
+				_step += 1
+				audio.play("step_carpet_%d" % (1 + _step % 2), -20)
+		"CablePlugged", "CableUnplugged":
+			var id := str(fields.get("cable_id", ""))
+			var port: Dictionary = fields.get("port", {})
+			var socket := str(port.get("owner_id", ""))
+			if port.get("port_id") != null:
+				socket += "/" + str(port.port_id)
+			_patch_pose = .52
+			if event_name == "CablePlugged":
+				plug_seq.trigger(id, socket)
+				_notify("Lead connected", id + " → " + socket)
+			else:
+				held_lead = id
+				audio.play("rj45_click_out")
+				_notify("Lead released", id + " · " + socket)
+		"DoorAccessed":
+			var granted := bool(fields.get("granted", false))
+			world_loader.door_feedback(str(fields.get("door_id","")),granted)
+			_notify("Access granted" if granted else "Access denied", str(fields.get("door_id", "")), &"ok" if granted else &"warn")
+			audio.play("ui_click" if granted else "badge_beep_denied")
+		"AlertRaised":
+			_notify("Alert", str(fields.get("trigger", "Suspicious activity")), &"warn")
+	if event_name in ["AlertRaised", "CablePlugged", "CableUnplugged", "DoorAccessed", "DetectionLevelChanged"]:
+		_log_event(event_name, str(fields.get("cable_id", fields.get("door_id", fields.get("trigger", "")))))
+	fx.handle_event(event_name, fields)
+
+
+func _log_event(label: String, detail: String) -> void:
+	_events_log.append({"id": "e%d" % _events_log.size(), "name": label, "label": label,
+		"detail": detail, "t": (Time.get_ticks_msec() - _started_msec) / 1000.0})
+
+
+func _connection_failed(reason: String) -> void:
+	if _failed or _finished or _finishing:
+		return
+	_failed = true
+	_connecting = false
+	_close_station()
+	prompt_label.hide()
+	_controls.text = reason + "    ·    Esc   Return to menu"
+	audio.play("badge_beep_denied")
 
 
 func _process(delta: float) -> void:
+	if _finished or _finishing or _saving_exit:
+		return
+	if _debug_overlay.visible:
+		_debug_overlay.set_frame_time_ms(delta * 1000)
+	if sidecar.pid > 0 and not sidecar.is_running() and not _failed:
+		_connection_failed("The simulation stopped. Check the scenario and Python installation.")
+	if _connecting and (Time.get_ticks_msec() - _started_msec) > 8000:
+		_connection_failed("Could not reach the simulation. Check Python and the project dependencies.")
+	if Input.is_action_just_pressed(&"terminal_close"):
+		if terminal.visible and terminal._find.visible:
+			terminal.toggle_find()
+			return
+		if terminal.visible or bench.visible:
+			_close_station()
+		elif overlays.any_open():
+			overlays.close_all()
+		else:
+			return_to_menu()
+		return
+	if _failed or _connecting:
+		return
 	if _camera != null:
 		rack_cam.step(_camera, delta)
-	hand_lead.pin_start = player.position + Vector3(0.0, 1.0, 0.0)
-	hand_lead.step(delta)
-	interaction.update_focus(player.position)
+		var world_mode := rack_cam.mode == RackViewCamera.Mode.WORLD
+		_camera.set_process(world_mode)
+		_camera.set_process_unhandled_input(world_mode and not bench.visible and not overlays.any_open())
+		if world_mode and (player.position != _previous_pos or player.target_position != player.position):
+			_camera.pan_to(Vector2(player.position.x, player.position.z))
 
-	if Input.is_action_just_pressed(&"toggle_terminal"):
-		if terminal.visible:
-			terminal.visible = false
-		else:
-			terminal.open_device("sw1", "sw1>")
-		return
-	if Input.is_action_just_pressed(&"terminal_close"):
-		if terminal.visible:
-			terminal.visible = false
-		elif _camera != null and rack_cam.mode != RackViewCamera.Mode.WORLD:
-			rack_cam.exit_rack_view(_camera)
-		return
+	var movement := player.position - _previous_pos
+	_previous_pos = player.position
+	var travel := Vector2(movement.x, movement.z)
+	if travel.length_squared() > .000001:
+		player.face_direction(travel.normalized(), delta)
+	_patch_pose = maxf(0, _patch_pose - delta)
+	var action := "patch" if _patch_pose > 0 else ("typing" if terminal.visible else ("carry" if not held_lead.is_empty() else ""))
+	model.pose(travel.length(), delta, player.movement_mode, action)
+	var carrying := not held_lead.is_empty()
+	if carrying and not hand_lead.visible:
+		hand_lead.reset(model.hand.global_position)
+	hand_lead.visible = carrying
+	if carrying:
+		hand_lead.pin_start = model.hand.global_position
+		var ends: Array = store.get_fields("cable", held_lead).get("endpoints", [])
+		hand_lead.end_pinned = false
+		hand_lead.rope_length = 1.6
+		if ends.size() == 1:
+			var port_id := str(ends[0].owner_id)
+			if ends[0].get("port_id") != null:
+				port_id += ":" + str(ends[0].port_id)
+			if _port_positions.has(port_id):
+				hand_lead.end_pinned = true
+				hand_lead.pin_end = _port_positions[port_id]
+				hand_lead.rope_length = maxf(1.6, hand_lead.pin_start.distance_to(hand_lead.pin_end) + .25)
+		hand_lead.step(delta)
+		hand_lead.draw_lead()
 
+	var focus := interaction.update_focus(player.position)
+	var modal := bench.visible or terminal.visible or overlays.any_open()
+	_minimap.visible = not modal and store.last_seq >= 0
+	_toolbar.visible = not bench.visible and not terminal.visible
+	$HUD/ObjectivesPanel.visible = not bench.visible and not _last_rows.is_empty()
+	_controls.visible = not bench.visible and not terminal.visible
+	prompt_label.visible = not modal and not focus.is_empty()
+	if prompt_label.visible:
+		prompt_label.text = "[ %s ]    %s" % [input_layer.glyph_for_action(&"interact"), focus.label]
+	if Input.is_action_just_pressed(&"toggle_terminal") and not overlays.any_open():
+		if bench.visible:
+			_close_station()
+		elif not focus.is_empty():
+			_activate_interaction(focus.id)
+		return
+	if modal:
+		_move_delay = 0
+		return
+	if Input.is_action_just_pressed(&"interact") and not focus.is_empty():
+		_activate_interaction(focus.id)
+		return
+	var move := input_layer.movement_vector()
+	var mode := input_layer.movement_mode()
+	if move.length_squared() < .01:
+		_move_delay = 0.0
+		return
+	if store.last_seq >= 0:
+		_move_delay -= delta
+		if _move_delay <= 0.0:
+			var speed := 6.3 if mode == "run" else (2.0 if mode == "sneak" else 4.0)
+			_move_delay = 1.0 / speed
+			# The simulation accepts one cardinal step at a time.
+			if absf(move.x) > .25 and absf(move.y) > .25:
+				_last_step_axis = 1 - _last_step_axis
+				move[_last_step_axis] = 0
+			player.send_move_intent(move, mode)
+	elif not auto_start_sidecar:
+		player.movement_mode = mode
+		var speed := local_move_speed * (1.5 if mode == "run" else (.5 if mode == "sneak" else 1.0))
+		player.position = player.clamp_walkable(player.position + Vector3(move.x,0,move.y) * speed * delta)
+
+
+func _send_action(action: Dictionary) -> void:
+	var command := {"type": "command", "schema_version": 1, "seq": player.next_seq, "action": action}
+	player.next_seq += 1
+	if bridge.send_message(command) != OK:
+		_notify("Simulation unavailable", "The action could not be sent.", &"warn")
+		bench.refresh()
+
+
+func _activate_interaction(id: String) -> void:
+	if store.has_entity("door", id):
+		_send_action({"type":"interact", "target_id":id})
+		return
+	var node := world_loader.get_device_node(id)
+	if node == null:
+		return
+	player.face_direction(Vector2(node.position.x-player.position.x, node.position.z-player.position.z))
+	audio.play("ui_click")
+	bench.open_at(id, store, held_lead)
+	station.present(id,node.get_meta("device_kind"),palette,bench,coach,terminal)
+	station.sync_ports(store,_port_positions,node.position,_vlans,_active_leads)
+	if store.has_entity("device", id):
+		var kind: String = node.get_meta("device_kind")
+		if kind in ["switch", "router", "firewall"] and _camera != null:
+			audio.set_at_rack(true)
+			_camera.set_process(false)
+			rack_cam.enter_rack_view(_camera, node.position+Vector3(0,1.0,4.0), node.position+Vector3(0,.02,0))
+		terminal.open_device(id, id + ">")
+		_send_action({"type":"open_device", "device_id":id})
+		_sync_terminal()
+	else:
+		var first := bench._ports.get_child(0) as Button
+		if first != null:
+			first.grab_focus()
+	_refresh_coach()
+
+
+func _close_station() -> void:
+	station.hide()
+	audio.set_at_rack(false)
+	coach.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	coach.offset_left = -420.
+	coach.offset_top = -218.
+	coach.offset_right = -24.
+	coach.offset_bottom = -32.
+	terminal.hide()
+	bench.hide()
+	if _camera != null and rack_cam.mode != RackViewCamera.Mode.WORLD:
+		rack_cam.exit_rack_view(_camera)
+	_refresh_coach()
+
+
+func _sync_terminal() -> void:
 	if not terminal.visible:
-		var move := input_layer.movement_vector()
-		if move.length_squared() > 0.01:
-			player.face_direction(move, delta)
-			if bridge.state == BridgeClient.State.CONNECTED:
-				player.send_move_intent(move, input_layer.movement_mode())
-			else:
-				var speed := local_move_speed * (1.5 if input_layer.movement_mode() == "run" else (0.5 if input_layer.movement_mode() == "sneak" else 1.0))
-				player.position = player.clamp_walkable(player.position + Vector3(move.x, 0.0, move.y) * speed * delta)
-		if Input.is_action_just_pressed(&"interact") and interaction.has_prompt():
-			var target_id := str(interaction.get_prompt().get("id", ""))
-			_activate_interaction(target_id)
+		return
+	var ports: Array[Dictionary] = []
+	var topology: Array[Dictionary] = [{"id": terminal.device_id, "type": store.get_fields("device", terminal.device_id).get("device_kind", "")}]
+	for entry: Dictionary in store.entities_of_kind("port"):
+		var f: Dictionary = entry.fields
+		if f.owner_id == terminal.device_id:
+			ports.append({"name": str(f.port_id), "state": "up" if f.get("link_up", false) else "down",
+				"vlan": str(int(f.vlan)) if f.get("vlan") is float else str(f.get("vlan", "—"))})
+			if f.get("cable_id") != null:
+				for end: Dictionary in store.get_fields("cable", f.cable_id).get("endpoints", []):
+					if end.owner_id != f.owner_id:
+						topology.append({"id": "%s → %s" % [f.port_id, end.owner_id], "type": f.cable_id})
+	terminal.set_ports(ports)
+	terminal.set_topology(topology)
 
 
-func _activate_interaction(target_id: String) -> void:
-	if target_id == "rack" and _camera != null:
-		if rack_cam.mode == RackViewCamera.Mode.WORLD:
-			rack_cam.enter_rack_view(_camera, Vector3(-3.8, 1.5, 0.4), Vector3(-3.8, 1.4, -2.4))
-		else:
-			rack_cam.exit_rack_view(_camera)
-	elif target_id == "desk":
-		terminal.open_device("pc1", "operator@pc1:~$ ")
-	if not target_id.is_empty() and bridge.state == BridgeClient.State.CONNECTED:
-		bridge.send_message({
-			"type": "command",
-			"schema_version": 1,
-			"seq": player.next_seq,
-			"action": {"type": "interact", "target_id": target_id},
-		})
-		player.next_seq += 1
+func _show_demo(show_room: bool) -> void:
+	for section in ["Floor", "Walls", "DoorFrame", "Props", "Cables"]:
+		get_node(section).visible = show_room
 
 
 func _on_bridge_message(msg: Dictionary) -> void:
@@ -340,31 +844,217 @@ func _on_bridge_message(msg: Dictionary) -> void:
 
 
 func _on_snapshot_applied(_seq: int) -> void:
-	world_loader.load_snapshot({"schema_version": 1, "seq": store.last_seq, "entities": _all_entities()})
-	interaction.clear()
-	_register_default_interactions()
-	for dev: Dictionary in store.entities_of_kind("device"):
-		var id := str(dev.get("id", ""))
-		var node := world_loader.get_device_node(id)
-		if node != null:
-			interaction.register_target(id, node.position, "Open " + id, 2.5)
-	if store.has_entity("actor", "player"):
-		player.apply_server_state(store.get_fields("actor", "player"))
+	_connecting = false
+	_failed = false
+	_show_demo(false)
+	_controls.text = "WASD / arrows   Move     Shift   Run     Ctrl   Sneak     %s   Use     F3   Security     %s   Menu" % [
+		input_layer.glyph_for_action(&"interact"), input_layer.glyph_for_action(&"terminal_close")]
+	if MenuSession.mode == "sandbox":
+		_controls.text += "     F6   Save slots"
+		top_bar.timer_label.text = "SANDBOX"
+	_guide_vlan_created = false
+	var entities: Array = []
+	for kind in ["room", "door", "device", "port", "actor", "camera"]:
+		entities.append_array(store.entities_of_kind(kind))
+	world_loader.load_snapshot({"entities": entities})
+	_room_id = ""
+	_setup_map()
+	overlays.map_editor.load_layout(store)
+	_apply_player(store.get_fields("actor", "player"))
+	_previous_pos = player.position
+	player.show()
+	if _camera != null:
+		_camera.snap_to(Vector2(player.position.x, player.position.z))
+	_sync_network()
+	_apply_mission(store.get_fields("mission", "current"))
+	_capture_counts.clear()
+	_sync_telemetry(store.get_fields("telemetry", "current"),true)
+	overlays.cctv.set_cameras(store.entities_of_kind("camera"))
+	for camera: Dictionary in store.entities_of_kind("camera"):
+		overlays.cctv.set_status(camera.id, camera.fields.state)
+
+
+func _sync_telemetry(data: Dictionary, initial := false) -> void:
+	for packet: Dictionary in data.get("packets", []):
+		var stream: String = packet.get("stream_id","")
+		var sequence := int(packet.get("capture_index",0))
+		if sequence <= _capture_counts.get(stream,0):
+			continue
+		_capture_counts[stream] = sequence
+		if initial:
+			continue
+		for lead: Dictionary in packet.get("path",[]):
+			var ends: Array = store.get_fields("cable",lead.id).get("endpoints",[])
+			wiring.signal_on_lead(lead.id,lead.forward,ends)
+			station.signal_frame(lead.id,lead.forward,packet.get("protocol","Ethernet"))
+	overlays.security.set_accounts(data.get("accounts", []))
+	overlays.security.set_ad_events(data.get("events", []))
+	overlays.packets.set_packets(data.get("packets", []))
+	overlays.siem.set_events(data.get("alerts", []))
+
+
+func _apply_player(fields: Dictionary) -> void:
+	player.apply_server_state(fields)
+	var items: Array = fields.get("inventory", [])
+	if items != overlays.inventory._items:
+		overlays.inventory.set_items(items)
+		overlays.gadgets.set_gadgets(items.filter(func(i: Dictionary) -> bool: return i.kind not in ["cable", "Badge", "BlankCard"]))
+	_minimap.set_player(_map_position(player.target_position))
+	_update_guide_direction()
+	var room := str(fields.get("room_id", ""))
+	if room != _room_id or _room_id == "":
+		_room_id = room
+		var r := store.get_fields("room", room)
+		top_bar.set_location(str(r.get("name", room)), int(r.get("floor", 0)), int(r.get("floor", 0)) != 0)
+		interaction.clear()
+		for device: Node3D in world_loader.get_node("Devices").get_children():
+			if device.get_meta("room_id", "") == room:
+				var id := str(device.name)
+				var verb := "Patch " if device.get_meta("device_kind") == "wall_jack" else "Open "
+				interaction.register_target(id, device.position, verb + id, 2.45)
+		for door: Dictionary in store.entities_of_kind("door"):
+			if room in [door.fields.room_a_id, door.fields.room_b_id]:
+				interaction.register_target(door.id, world_loader.get_door_node(door.id).position, "Use " + str(door.id), 2.45)
 
 
 func _on_entity_updated(kind: String, id: String, fields: Dictionary) -> void:
 	if kind == "actor" and id == "player":
-		player.apply_server_state(fields)
+		_apply_player(fields)
+	elif kind in ["port", "cable"]:
+		_network_dirty = true
+	elif kind == "telemetry":
+		_sync_telemetry(fields)
+	elif kind == "actor":
+		world_loader.update_person(id, fields)
+	elif kind == "camera":
+		world_loader.update_camera(id, fields)
+		overlays.cctv.update_view(id, fields)
+		if overlays.cctv._status.get(id) != fields.state:
+			overlays.cctv.set_status(id, fields.state)
+	elif kind == "mission":
+		_apply_mission(fields)
 
 
-func _all_entities() -> Array:
-	var out: Array = []
-	for kind in ["room", "door", "device", "port", "cable", "actor"]:
-		out.append_array(store.entities_of_kind(kind))
-	return out
+func _map_position(point: Vector3) -> Vector2:
+	return (Vector2(point.x, point.z) - _map_origin) * _map_scale + Vector2(6,6)
+
+
+func _setup_map() -> void:
+	var area := Rect2()
+	var rooms: Array[Dictionary] = []
+	for entry: Dictionary in store.entities_of_kind("room"):
+		var b: Array = entry.fields.get("bounds", [])
+		if b.size() != 4:
+			continue
+		var rect := Rect2(b[0], b[1], b[2], b[3])
+		area = area.merge(rect) if area.has_area() else rect
+		rooms.append({"id":entry.id,"rect":rect})
+	if area.has_area():
+		_map_origin = area.position
+		_map_scale = minf(224.0/area.size.x, 116.0/area.size.y)
+		for room in rooms:
+			room.rect = Rect2((room.rect.position-_map_origin)*_map_scale + Vector2(6,6), room.rect.size*_map_scale)
+	_minimap.set_rooms(rooms)
+
+
+func _sync_network() -> void:
+	_network_dirty = false
+	var positions := {}
+	var vlans := {}
+	var live_devices := {}
+	var active_leads := {}
+	var indices := {}
+	for entry: Dictionary in store.entities_of_kind("port"):
+		var f: Dictionary = entry.fields
+		var device := world_loader.get_device_node(str(f.owner_id))
+		if device:
+			var offset := Vector3(-.42,.47,.28)
+			var kind: String = device.get_meta("device_kind")
+			if kind == "wall_jack":
+				offset = Vector3(0,1.10,.18)
+			elif kind in ["switch","router","firewall"]:
+				var n := int(indices.get(f.owner_id, 0))
+				indices[f.owner_id] = n+1
+				offset = Hardware.socket(n)
+			positions[entry.id] = device.position + offset
+			if f.get("link_up", false):
+				live_devices[f.owner_id] = true
+				if f.get("cable_id") != null:
+					active_leads[f.cable_id] = true
+		elif f.has("position"):
+			var index := int(indices.get(f.owner_id,0))
+			indices[f.owner_id] = index+1
+			positions[entry.id] = Vector3(float(f.position[0]),0,float(f.position[1]))+Hardware.socket(index,true)
+		if f.get("cable_id") != null and f.get("vlan") != null and str(f.vlan) != "trunk":
+			vlans[f.cable_id] = int(f.vlan)
+	var cables := store.entities_of_kind("cable")
+	for cable: Dictionary in cables:
+		if cable.fields.has("vlan"):
+			vlans[cable.id] = cable.fields.vlan
+	_port_positions = positions
+	_vlans = vlans
+	_active_leads = active_leads
+	if station.visible:
+		var device := world_loader.get_device_node(bench.target)
+		if device:
+			station.sync_ports(store,positions,device.position,vlans,active_leads)
+	wiring.reduced_motion = fx.reduced_motion or fx.reduced_flashing
+	wiring.sync_from_entities(cables, positions, vlans, active_leads)
+	wiring.rear_runs(store.entities_of_kind("port"), positions, vlans, active_leads)
+	var dots: Array[Dictionary] = []
+	for node: Node3D in world_loader.get_node("Devices").get_children():
+		dots.append({"pos":_map_position(node.position), "state":"up" if live_devices.has(str(node.name)) else "unknown"})
+		var lamp := node.get_node_or_null("StatusBar") as MeshInstance3D
+		if lamp == null:
+			lamp = node.get_node_or_null("Led") as MeshInstance3D
+		if lamp:
+			var up: bool = live_devices.has(str(node.name)) or store.get_fields("port", str(node.name)).get("cable_id") != null
+			var mat := lamp.material_override as StandardMaterial3D
+			mat.emission = palette.get_color(&"ok" if up else &"blue_team", &"Palette")
+			mat.albedo_color = mat.emission
+	_minimap.set_devices(dots)
+	if held_lead.is_empty() or store.get_fields("cable", held_lead).get("endpoints", []).size() >= 2:
+		held_lead = ""
+		for cable: Dictionary in cables:
+			if cable.fields.endpoints.size() < 2:
+				held_lead = str(cable.id)
+				break
+	bench.refresh()
+	_sync_terminal()
+	_refresh_coach()
+
+
+func _apply_mission(fields: Dictionary) -> void:
+	if fields.is_empty():
+		return
+	_mission = fields
+	top_bar.set_time_seconds(float(fields.seconds_left))
+	top_bar.set_detection(float(fields.detection)/100.0, str(fields.tier), palette)
+	top_bar.set_role(str(fields.role), palette)
+	var rows: Array[Dictionary] = []
+	rows.assign(fields.objectives)
+	if rows != _last_rows:
+		for row: Dictionary in rows:
+			var previous := objectives.get_objective(str(row.id))
+			if not previous.is_empty() and not previous.completed and row.completed:
+				audio.play("objective_complete")
+				_notify("Objective complete", str(row.id))
+				_log_event("Objective complete", str(row.id))
+		objectives.set_objectives(rows)
+		_last_rows = rows.duplicate(true)
+		_objective_title.text = "MISSION OBJECTIVES     %d / %d" % [objectives.completed_count(), rows.size()]
+		$HUD/ObjectivesPanel.show()
+		_refresh_coach()
+	if fields.outcome != "Running" and not _finished and not _finishing:
+		_finishing = true
+		_close_station()
+		overlays.close_all()
+		_notify("Mission complete" if fields.outcome == "Won" else "Mission ended", str(fields.outcome))
+		get_tree().create_timer(1.25).timeout.connect(finish_mission)
 
 
 func _launch_or_connect() -> void:
+	_started_msec = Time.get_ticks_msec()
 	var url := ""
 	var tok := ""
 	for arg in OS.get_cmdline_user_args():
@@ -374,3 +1064,130 @@ func _launch_or_connect() -> void:
 			tok = arg.substr(15)
 	if not url.is_empty() and not tok.is_empty():
 		bridge.connect_to_bridge(url, tok)
+		return
+	var scenario := ProjectSettings.globalize_path("res://../" + MenuSession.scenario_or_default())
+	tok = Crypto.new().generate_random_bytes(32).hex_encode()
+	sidecar.log_line.connect(func(line: String) -> void:
+		if line == "bridge:stdio":
+			bridge.local_sidecar = sidecar
+			bridge.state = BridgeClient.State.CONNECTED
+			bridge.connected.emit()
+		elif bridge.local_sidecar != null and line.begins_with("{"):
+			var message: Variant = JSON.parse_string(line)
+			if message is Dictionary:
+				bridge.message_received.emit(message)
+		elif line.begins_with("ws://127.0.0.1:"):
+			bridge.connect_to_bridge(line, tok)
+		else:
+			push_warning(line)
+	)
+	var args := PackedStringArray(["-m", "patchpanel.bridge", scenario, "--role", MenuSession.role.capitalize()])
+	if MenuSession.mode == "sandbox":
+		args.append("--sandbox")
+		var preset := str(MenuSession.sandbox_options.get("scenario", "small_office"))
+		if preset not in ["small_office", "perimeter", "datacenter"]:
+			preset = "small_office"
+		_sandbox_dir = ProjectSettings.globalize_path("user://sandbox/" + preset)
+		args.append_array(PackedStringArray(["--save-dir", _sandbox_dir, "--preset", preset,
+			"--slot", str(MenuSession.sandbox_options.get("slot", "auto"))]))
+		if MenuSession.sandbox_options.get("detection_enabled", false):
+			args.append("--exercise")
+	if sidecar.start(_find_python(), args, tok) < 0:
+		_connection_failed("Could not start Python. Install the project dependencies and retry.")
+
+
+func _find_python() -> String:
+	var venv := "res://../.venv/Scripts/python.exe" if OS.get_name() == "Windows" else "res://../.venv/bin/python"
+	var venv_abs := ProjectSettings.globalize_path(venv)
+	if FileAccess.file_exists(venv_abs):
+		return venv_abs
+	return "python" if OS.get_name() == "Windows" else "python3"
+
+
+func _input(event: InputEvent) -> void:
+	if overlays == null or not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if event.keycode == KEY_TAB and overlays.any_open():
+		if _sandbox_input(KEY_TAB) or overlays.handle_key(KEY_TAB):
+			get_viewport().set_input_as_handled()
+	elif bench.visible and event.keycode >= KEY_1 and event.keycode <= KEY_9 and event.alt_pressed:
+		bench.use_port(int(event.keycode) - KEY_1)
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and overlays != null and not bench.visible and not terminal.visible:
+		if _sandbox_input(event.keycode) or overlays.handle_key(event.keycode):
+			get_viewport().set_input_as_handled()
+			return
+	if _debug_overlay != null and _debug_overlay.handle_key_event(event):
+		get_viewport().set_input_as_handled()
+
+
+func _sandbox_input(key: Key) -> bool:
+	if key == KEY_F6 and _sandbox_dir.is_empty():
+		_notify("Sandbox", "Save slots are available during sandbox sessions.", &"warn")
+		return true
+	if not overlays.sandbox.is_open():
+		return false
+	var slot: String = overlays.sandbox.get_slot()
+	match key:
+		KEY_TAB:
+			overlays.sandbox.cycle_slot()
+		KEY_S:
+			_send_action({"type":"game_action", "operation":"save_sandbox", "target_id":slot})
+		KEY_L:
+			if not FileAccess.file_exists(_sandbox_dir.path_join(slot + ".json")):
+				overlays.sandbox.set_status("Empty slot")
+			else:
+				MenuSession.sandbox_options["slot"] = slot
+				get_tree().reload_current_scene.call_deferred()
+		_:
+			return false
+	return true
+
+
+## Leave the gameplay scene without recording a result.
+func return_to_menu() -> void:
+	if not _sandbox_dir.is_empty() and not _failed and not _connecting:
+		_saving_exit = true
+		_send_action({"type":"game_action", "operation":"save_sandbox", "target_id":"auto"})
+		get_tree().create_timer(2.0).timeout.connect(_save_timeout)
+		return
+	_leave_scene()
+
+
+func _save_timeout() -> void:
+	if _saving_exit:
+		_saving_exit = false
+		_sandbox_dir = ""
+		_notify("Save not confirmed", "Press Esc again to leave without saving.", &"warn")
+
+
+func _leave_scene() -> void:
+	_finished = true
+	sidecar.stop()
+	MenuSession.reset()
+	get_tree().change_scene_to_file(MenuSession.MENU_SCENE)
+
+
+## All objectives done: persist progress, hand the result to the Debrief screen, go back to the menu.
+func finish_mission() -> void:
+	if _finished:
+		return
+	_finished = true
+	var rows: Array = []
+	for item: Dictionary in objectives.get_all():
+		rows.append({"id": item.get("id", ""), "label": item.get("label", ""), "completed": bool(item.get("completed", false))})
+	var done := objectives.completed_count()
+	var total := maxi(objectives.total_count(), 1)
+	var score := int(round(100.0 * done / total))
+	var outcome := str(_mission.get("outcome", "Running"))
+	var stealth := 1.0 - float(_mission.get("detection", 0)) / 100.0
+	MenuSession.record_result(MenuSession.mission_id, score, roundi(stealth * 100), outcome == "Won")
+	var result := {"score": score, "outcome": outcome, "objectives": rows, "stealth": stealth,
+		"alert_fatigue": clampf(float(_mission.get("alert_fatigue", 0)) / 10.0, 0, 1),
+		"events": _events_log.duplicate(true)}
+	sidecar.stop()
+	MenuSession.pending_debrief = result
+	get_tree().change_scene_to_file(MenuSession.MENU_SCENE)

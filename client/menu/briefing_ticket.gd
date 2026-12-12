@@ -13,7 +13,7 @@ var _reporter: Label
 var _priority: Label
 var _description: Label
 var _acceptance: VBoxContainer
-var _chips: HBoxContainer
+var _chips: HFlowContainer
 var _tooltip: Label
 
 
@@ -37,13 +37,16 @@ func configure(palette: Theme, ui_theme: Theme) -> void:
 func open_from_node(node: Dictionary) -> void:
 	_mission_id = str(node.get("id", ""))
 	_title.text = str(node.get("title", _mission_id))
-	_reporter.text = "Reporter: Network Ops"
+	_reporter.text = "Network Ops    /    " + _mission_id.to_upper()
 	var difficulty := str(node.get("difficulty", "Standard"))
-	_priority.text = "Priority: %s" % difficulty
+	_priority.text = "Priority    /    %s" % difficulty
 	var goal := str(node.get("plain_goal", ""))
 	if goal.is_empty():
 		goal = str(node.get("briefing", "Complete the mission objectives."))
-	_description.text = "Description: %s" % goal
+	_description.text = goal
+	var details := str(node.get("briefing", "")).strip_edges()
+	if not details.is_empty() and details != goal:
+		_description.text += "\n\n" + details
 	for child in _acceptance.get_children():
 		_acceptance.remove_child(child)
 		child.queue_free()
@@ -52,7 +55,9 @@ func open_from_node(node: Dictionary) -> void:
 		criteria = ["Complete all listed objectives", "Stay within detection limits"]
 	for item: Variant in criteria:
 		var row := Label.new()
-		row.text = "• %s" % str(item)
+		row.text = "%02d      %s" % [_acceptance.get_child_count()+1, str(item)]
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.size.x = maxf(300.,_acceptance.size.x)
 		if _palette != null:
 			row.add_theme_color_override(&"font_color", _palette.get_color(&"text", &"Palette"))
 		_acceptance.add_child(row)
@@ -86,15 +91,23 @@ func get_mission_id() -> String:
 func _build() -> void:
 	var vbox := VBoxContainer.new()
 	vbox.name = "Body"
-	vbox.add_theme_constant_override(&"separation", 8)
+	vbox.add_theme_constant_override(&"separation", 15)
+	var strap := Label.new()
+	strap.text = "MISSION   /   BRIEFING"
+	if _palette:
+		strap.add_theme_color_override("font_color",_palette.get_color("blue_team","Palette"))
+	vbox.add_child(strap)
 
 	_title = Label.new()
 	_title.name = "Title"
+	_title.add_theme_font_size_override("font_size", 42)
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.text = "Briefing"
 	vbox.add_child(_title)
 
 	_reporter = Label.new()
 	_reporter.name = "Reporter"
+	_reporter.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_reporter)
 
 	_priority = Label.new()
@@ -103,19 +116,26 @@ func _build() -> void:
 
 	_description = Label.new()
 	_description.name = "Description"
+	_description.add_theme_font_size_override("font_size",20)
+	_description.add_theme_constant_override("line_spacing",5)
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_description)
 
 	var acc_title := Label.new()
 	acc_title.name = "AcceptanceTitle"
-	acc_title.text = "Acceptance criteria"
+	acc_title.text = "OBJECTIVES"
+	if _palette:
+		acc_title.add_theme_color_override("font_color",_palette.get_color("blue_team","Palette"))
+	vbox.add_child(HSeparator.new())
 	vbox.add_child(acc_title)
 
 	_acceptance = VBoxContainer.new()
 	_acceptance.name = "Acceptance"
+	_acceptance.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_acceptance.add_theme_constant_override("separation",7)
 	vbox.add_child(_acceptance)
 
-	_chips = HBoxContainer.new()
+	_chips = HFlowContainer.new()
 	_chips.name = "Chips"
 	vbox.add_child(_chips)
 
@@ -129,7 +149,15 @@ func _build() -> void:
 	actions.add_theme_constant_override(&"separation", 8)
 	var start := Button.new()
 	start.name = "Start"
-	start.text = "Start"
+	start.text = "Start mission     →"
+	start.custom_minimum_size.y = 56
+	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if _palette:
+		var action := StyleBoxFlat.new()
+		action.bg_color = _palette.get_color("blue_team","Palette")
+		action.set_corner_radius_all(6)
+		start.add_theme_stylebox_override("normal",action)
+		start.add_theme_color_override("font_color",_palette.get_color("ink","Palette"))
 	start.pressed.connect(func() -> void: start_pressed.emit())
 	var learn := Button.new()
 	learn.name = "LearnFirst"
@@ -163,7 +191,10 @@ func _apply_colors() -> void:
 	box.border_color = _palette.get_color(&"steel_500", &"Palette")
 	box.set_border_width_all(1)
 	box.set_corner_radius_all(4)
-	box.set_content_margin_all(12)
+	box.set_content_margin_all(36)
+	box.border_width_top = 4
+	box.border_color = _palette.get_color("blue_team","Palette")
+	box.shadow_size = 26
 	add_theme_stylebox_override(&"panel", box)
 	var text := _palette.get_color(&"text", &"Palette")
 	var fog := _palette.get_color(&"fog", &"Palette")

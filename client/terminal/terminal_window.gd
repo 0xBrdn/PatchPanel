@@ -25,8 +25,16 @@ var bridge_client: Node = null
 var _palette: Theme = null
 var _ui_theme: Theme = null
 var _output: RichTextLabel
+var _find := LineEdit.new()
 var _scanlines: Control
 var _input_line: LineEdit
+var _prompt_label := Label.new()
+var _station_title := Label.new()
+var _mode := Label.new()
+var _sessions := {}
+var _shortcuts := HBoxContainer.new()
+var _last_type := ""
+var _waiting_prefix := ""
 var _ghost_label: Label
 var _diagram: RichTextLabel
 var _why_panel: PanelContainer
@@ -62,10 +70,22 @@ func configure(palette: Theme, ui_theme: Theme) -> void:
 
 
 func open_device(target_device_id: String, initial_prompt: String = "> ") -> void:
+	if not device_id.is_empty():
+		_sessions[device_id] = {"history":history, "lines":lines}
 	device_id = target_device_id
+	history = []
+	lines = []
+	if _sessions.has(device_id):
+		history = _sessions[device_id].history
+		lines = _sessions[device_id].lines
+	_station_title.text = "  ●    " + device_id + "     /     CONSOLE"
+	_input_line.secret = false
 	prompt_text = initial_prompt
-	lines.clear()
+	_prompt_label.text = prompt_text
+	hide_why()
 	search_query = ""
+	_find.clear()
+	_find.hide()
 	history_index = -1
 	_draft = ""
 	_ghost_text = ""
@@ -76,23 +96,71 @@ func open_device(target_device_id: String, initial_prompt: String = "> ") -> voi
 	_rebuild_diagram()
 	if _input_line != null:
 		_input_line.text = ""
-		_input_line.grab_focus()
+		focus_input()
+
+
+func focus_input() -> void:
+	if not is_visible_in_tree() or not _input_line.is_inside_tree():
+		return
+	_input_line.grab_focus()
+	_input_line.edit()
+
+
+func _clear_output() -> void:
+	lines.clear()
+	_rebuild_output()
+	clear_ghost_suggestion()
+	focus_input.call_deferred()
+
+
+func _set_shortcuts(is_ios: bool) -> void:
+	var kind := "NetOS" if is_ios else "LINUX"
+	var in_config := "(config" in prompt_text
+	var key := kind + str(in_config)
+	if key == _last_type:
+		return
+	_last_type = key
+	for child in _shortcuts.get_children():
+		_shortcuts.remove_child(child)
+		child.queue_free()
+	var choices := {"Interfaces":"show interfaces status", "VLANs":"show vlan brief", "Clock":"show clock"}
+	if not is_ios:
+		choices = {"Interfaces":"ip -br addr", "System":"uname -a", "Uptime":"uptime"}
+	for label: String in choices:
+		var b := Button.new()
+		b.text = label
+		b.focus_mode = Control.FOCUS_NONE
+		var cmd: String = ("do " if in_config else "") + str(choices[label])
+		b.tooltip_text = cmd
+		b.pressed.connect(func() -> void:
+			if not _input_line.secret:
+				_apply_completion(cmd)
+				clear_ghost_suggestion()
+				focus_input()
+		)
+		_shortcuts.add_child(b)
 
 
 func submit_line(text: String) -> Dictionary:
 	if device_id.is_empty():
 		return {}
 	var cleaned := sanitize_paste(text)
-	if cleaned.is_empty() and not _ghost_text.is_empty():
+	if not _input_line.secret and cleaned.is_empty() and not _ghost_text.is_empty():
 		cleaned = sanitize_paste(_ghost_text)
-	if not cleaned.is_empty():
+	if not _input_line.secret and not cleaned.is_empty():
 		history.append(cleaned)
+		if history.size() > MAX_SCROLLBACK:
+			history.pop_front()
+	if cleaned == "clear" and not _input_line.secret:
+		_input_line.clear()
+		_clear_output()
+		return {}
 	history_index = -1
 	_draft = ""
 	_ghost_text = ""
 	_update_ghost_label()
 	_completion_candidates.clear()
-	var display := "%s%s" % [prompt_text, cleaned]
+	var display := prompt_text + ("" if _input_line.secret else cleaned)
 	_append_line(display)
 	var command := {
 		"type": "command",
@@ -110,6 +178,7 @@ func submit_line(text: String) -> Dictionary:
 		bridge_client.call("send_message", command)
 	if _input_line != null:
 		_input_line.text = ""
+		focus_input.call_deferred()
 	return command
 
 
@@ -119,11 +188,37 @@ func on_terminal_output(out_device_id: String, output: String, prompt: String, i
 	if not output.is_empty():
 		_append_line(output)
 	prompt_text = prompt
+	_prompt_label.text = prompt_text
+	_input_line.secret = prompt_text.strip_edges().to_lower().ends_with("password:")
+	if _input_line.secret:
+		clear_ghost_suggestion()
+	var is_ios := not "@" in prompt_text and not prompt_text.ends_with("$ ")
+	_mode.text = "LOCAL SHELL" if not is_ios else ("CONFIGURATION" if "(config" in prompt_text else ("PRIVILEGED" if "#" in prompt_text else "EXEC"))
+	if not _input_line.secret and not prompt_text.is_empty() and prompt_text != "Confirm: ":
+		_set_shortcuts(is_ios)
+	_shortcuts.visible = not _input_line.secret and not prompt_text.is_empty() and prompt_text != "Confirm: "
+	if _input_line.secret or prompt_text == "Confirm: ":
+		_mode.text = "AWAITING INPUT"
+	if lines.is_empty():
+		_rebuild_output()
 	if is_closed:
 		visible = false
 		closed.emit()
+	elif visible and _input_line.has_focus() and not _input_line.is_editing():
+		focus_input.call_deferred()
+
+
+func toggle_find() -> void:
+	if _find.visible:
+		_find.hide()
+		clear_search()
+		focus_input.call_deferred()
 	else:
-		_rebuild_output()
+		_find.show()
+		_find.grab_focus()
+		_find.edit()
+		_find.select_all()
+		set_search(_find.text)
 
 
 func set_search(query: String) -> void:
@@ -196,7 +291,7 @@ func get_visible_lines() -> Array[String]:
 
 func format_output_line(raw: String) -> String:
 	var escaped := _escape_bbcode(raw)
-	if raw.begins_with(prompt_text) or _looks_like_prompt_line(raw):
+	if (not prompt_text.is_empty() and raw.begins_with(prompt_text)) or _looks_like_prompt_line(raw):
 		return "[color=%s]%s[/color]" % [_hex_token(&"blue_team"), escaped]
 	var lower := raw.to_lower()
 	if lower.begins_with("%") or lower.contains("error") or lower.contains("invalid") or lower.contains("denied"):
@@ -251,6 +346,8 @@ func topology_count() -> int:
 
 
 func set_ghost_suggestion(text: String) -> void:
+	if _input_line.secret:
+		return
 	_ghost_text = text.strip_edges()
 	_update_ghost_label()
 
@@ -347,6 +444,7 @@ func request_tab_completion() -> void:
 	var prefix := ""
 	if _input_line != null:
 		prefix = _input_line.text
+	_waiting_prefix = prefix
 	completion_requested.emit(prefix)
 	if bridge_client != null and bridge_client.has_method("send_message"):
 		var command := {
@@ -387,10 +485,15 @@ func request_help(token: String = "") -> void:
 
 func on_help_response(lines_in: Array) -> void:
 	for entry in lines_in:
-		_append_line(str(entry))
+		lines.append(str(entry))
+	if lines.size() > MAX_SCROLLBACK:
+		lines.assign(lines.slice(-MAX_SCROLLBACK))
+	_rebuild_output()
 
 
 func on_completion_response(candidates: Array) -> void:
+	if bridge_client != null and _input_line.text != _waiting_prefix:
+		return
 	var typed: Array[String] = []
 	for c in candidates:
 		typed.append(str(c))
@@ -405,10 +508,39 @@ func _build_skin() -> void:
 	root_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root_box.add_theme_constant_override(&"separation", 4)
 
+	var header := HBoxContainer.new()
+	_station_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_station_title.text = "CONSOLE"
+	_station_title.add_theme_font_size_override("font_size", 22)
+	header.add_child(_station_title)
+	header.add_child(_mode)
+	var clear_button := Button.new()
+	clear_button.text = "Clear   ⌃L"
+	clear_button.focus_mode = Control.FOCUS_NONE
+	clear_button.pressed.connect(_clear_output)
+	header.add_child(clear_button)
+	if _palette:
+		_station_title.add_theme_color_override("font_color", _palette.get_color(&"blue_team", &"Palette"))
+		_mode.add_theme_color_override("font_color", _palette.get_color(&"fog", &"Palette"))
+		_prompt_label.add_theme_color_override("font_color", _palette.get_color(&"ok", &"Palette"))
+	header.add_theme_constant_override("separation", 20)
+	var search := Button.new()
+	search.text = "Find   ⌃F"
+	search.focus_mode = Control.FOCUS_NONE
+	search.pressed.connect(toggle_find)
+	header.add_child(search)
+	root_box.add_child(header)
+	_find.name = "Find"
+	_find.placeholder_text = "Filter console output    /    Enter to return"
+	_find.text_changed.connect(set_search)
+	_find.text_submitted.connect(func(_value: String) -> void: toggle_find())
+	_find.hide()
+	root_box.add_child(_find)
+	root_box.add_child(HSeparator.new())
 	var split := HSplitContainer.new()
 	split.name = "Split"
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.split_offset = 420
+	split.split_offset = 220
 
 	var left := Control.new()
 	left.name = "ScreenFrame"
@@ -421,6 +553,7 @@ func _build_skin() -> void:
 	_output.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_output.bbcode_enabled = true
 	_output.scroll_following = true
+	_output.add_theme_constant_override("line_separation",4)
 	_output.fit_content = false
 	_output.selection_enabled = true
 	_output.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -443,7 +576,12 @@ func _build_skin() -> void:
 	_diagram.fit_content = false
 	_diagram.scroll_active = true
 	_diagram.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_diagram.custom_minimum_size = Vector2(180.0, 0.0)
+	_diagram.custom_minimum_size = Vector2(258, 0.0)
+	if _palette:
+		var inset := StyleBoxFlat.new()
+		inset.bg_color = _palette.get_color(&"ink", &"Palette")
+		inset.set_content_margin_all(15)
+		_diagram.add_theme_stylebox_override("normal", inset)
 	split.add_child(_diagram)
 
 	root_box.add_child(split)
@@ -463,9 +601,18 @@ func _build_skin() -> void:
 
 	_input_line = LineEdit.new()
 	_input_line.name = "Input"
+	var mono := SystemFont.new()
+	mono.font_names = PackedStringArray(["JetBrains Mono", "Menlo", "Consolas", "DejaVu Sans Mono", "monospace"])
+	_input_line.add_theme_font_override("font", mono)
+	_prompt_label.add_theme_font_override("font", mono)
+	_output.add_theme_font_override("normal_font", mono)
+	_diagram.add_theme_font_override("normal_font", mono)
 	_input_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_input_line.placeholder_text = ""
+	_input_line.keep_editing_on_text_submit = true
 	_input_line.caret_blink = true
+	_input_line.custom_minimum_size.y = 50
+	_input_line.placeholder_text = "Type a command…"
 	if _ui_theme != null:
 		_input_line.theme = _ui_theme
 	_input_line.text_submitted.connect(func(t: String) -> void:
@@ -480,6 +627,7 @@ func _build_skin() -> void:
 		if not _ghost_text.is_empty() and not _input_line.text.is_empty():
 			clear_ghost_suggestion()
 	)
+	input_row.add_child(_prompt_label)
 	input_row.add_child(_input_line)
 
 	_ghost_label = Label.new()
@@ -489,6 +637,16 @@ func _build_skin() -> void:
 	input_row.add_child(_ghost_label)
 
 	root_box.add_child(input_row)
+	var help := HBoxContainer.new()
+	_shortcuts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	help.add_child(_shortcuts)
+	var keys := Label.new()
+	keys.text = "Tab  Complete     ?  Help     ↑ ↓  History"
+	if _palette:
+		keys.add_theme_color_override("font_color", _palette.get_color(&"fog", &"Palette"))
+	help.add_child(keys)
+	root_box.add_child(help)
+	root_box.add_theme_constant_override("separation", 12)
 	add_child(root_box)
 	_apply_text_colors()
 	_rebuild_diagram()
@@ -500,11 +658,12 @@ func _apply_frame_style() -> void:
 	var box := StyleBoxFlat.new()
 	box.bg_color = _palette.get_color(&"void", &"Palette")
 	box.border_color = _palette.get_color(&"blue_team", &"Palette")
-	box.set_border_width_all(2)
+	box.set_border_width_all(1)
+	box.border_width_top = 3
 	box.set_corner_radius_all(4)
-	box.set_content_margin_all(8)
+	box.set_content_margin_all(20)
 	box.shadow_color = _palette.get_color(&"blue_team", &"Palette")
-	box.shadow_color.a = 0.35
+	box.shadow_color.a = 0.12
 	box.shadow_size = 6
 	add_theme_stylebox_override(&"panel", box)
 	if _scanlines is _ScanlineOverlay and _palette != null:
@@ -515,7 +674,7 @@ func _apply_frame_style() -> void:
 		why_box.border_color = _palette.get_color(&"warn", &"Palette")
 		why_box.set_border_width_all(1)
 		why_box.set_corner_radius_all(4)
-		why_box.set_content_margin_all(8)
+		why_box.set_content_margin_all(20)
 		_why_panel.add_theme_stylebox_override(&"panel", why_box)
 
 
@@ -537,15 +696,22 @@ func _apply_text_colors() -> void:
 
 func _append_line(text: String) -> void:
 	lines.append(text)
-	while lines.size() > MAX_SCROLLBACK:
+	if lines.size() > MAX_SCROLLBACK:
 		lines.remove_at(0)
-	_rebuild_output()
+		_rebuild_output()
+	elif lines.size() == 1 or not search_query.is_empty():
+		_rebuild_output()
+	else:
+		_output.append_text(format_output_line(text) + "\n")
 
 
 func _rebuild_output() -> void:
 	if _output == null:
 		return
 	_output.clear()
+	if lines.is_empty() and not device_id.is_empty() and _palette:
+		var message := "Run ip -br addr to check the link. Type help for available commands." if "@" in prompt_text else "Run show interfaces status to check the link. Press ? for this mode."
+		_output.append_text("[color=%s]SESSION READY[/color]\n\n[color=%s]%s[/color]\n" % [_hex_token(&"ok"),_hex_token(&"fog"),message])
 	for line: String in get_visible_lines():
 		_output.append_text(format_output_line(line) + "\n")
 
@@ -588,7 +754,7 @@ func _rebuild_diagram() -> void:
 func _update_ghost_label() -> void:
 	if _ghost_label == null:
 		return
-	if _ghost_text.is_empty():
+	if _ghost_text.is_empty() or not _input_line.text.is_empty():
 		_ghost_label.text = ""
 	else:
 		_ghost_label.text = "  %s" % _ghost_text
@@ -597,7 +763,25 @@ func _update_ghost_label() -> void:
 func _on_input_gui(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
-		if key.keycode == KEY_UP:
+		if (key.ctrl_pressed or key.meta_pressed) and key.keycode == KEY_F:
+			toggle_find()
+			_input_line.accept_event()
+		elif (key.ctrl_pressed or key.meta_pressed) and key.keycode == KEY_L:
+			_clear_output()
+			_input_line.accept_event()
+		elif key.ctrl_pressed and key.keycode == KEY_U:
+			_input_line.clear()
+			clear_ghost_suggestion()
+			_input_line.accept_event()
+		elif _input_line.secret:
+			return
+		elif key.ctrl_pressed and key.keycode == KEY_R:
+			for i in range(history.size()-1, -1, -1):
+				if history[i].containsn(_input_line.text):
+					_apply_completion(history[i])
+					break
+			_input_line.accept_event()
+		elif key.keycode == KEY_UP:
 			history_up()
 			_input_line.accept_event()
 		elif key.keycode == KEY_DOWN:
@@ -609,17 +793,15 @@ func _on_input_gui(event: InputEvent) -> void:
 			else:
 				request_tab_completion()
 			_input_line.accept_event()
-		elif key.keycode == KEY_V and key.ctrl_pressed:
+		elif key.keycode == KEY_V and (key.ctrl_pressed or key.meta_pressed):
 			var clip := DisplayServer.clipboard_get()
 			if not clip.is_empty():
 				var sanitized := sanitize_paste(clip)
-				_input_line.text = _input_line.text + sanitized
-				_input_line.caret_column = _input_line.text.length()
+				_input_line.insert_text_at_caret(sanitized)
 			_input_line.accept_event()
 		elif key.unicode == 63:
-			if _input_line.text.ends_with("?") or _input_line.text.strip_edges().is_empty():
-				request_help(_input_line.text.strip_edges())
-				_input_line.accept_event()
+			request_help(_input_line.text)
+			_input_line.accept_event()
 
 
 func _on_meta_clicked(meta: Variant) -> void:
@@ -702,7 +884,7 @@ class _ScanlineOverlay:
 		if not _ready_color:
 			return
 		var c := line_color
-		c.a = 0.08
+		c.a = 0.027
 		var y := 0.0
 		while y < size.y:
 			draw_line(Vector2(0.0, y), Vector2(size.x, y), c, 1.0)

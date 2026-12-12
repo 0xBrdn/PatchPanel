@@ -2,6 +2,9 @@ class_name SecurityPanelOverlay
 extends CanvasLayer
 
 signal closed
+signal lock_requested(account: String, domain: String)
+
+var _selected := 0
 
 var _palette: Theme
 var _visible_ui: bool = false
@@ -45,6 +48,7 @@ func toggle() -> void:
 
 func set_accounts(accounts: Array) -> void:
 	_accounts = accounts.duplicate()
+	_selected = clampi(_selected, 0, maxi(0, _accounts.size() - 1))
 	_rebuild()
 
 
@@ -74,6 +78,20 @@ func cycle_tab() -> void:
 	_rebuild()
 
 
+func select_account(step: int) -> void:
+	if _tab == "directory" and not _accounts.is_empty():
+		_selected = posmod(_selected + step, _accounts.size())
+		_rebuild()
+
+
+func lock_selected() -> void:
+	if _tab != "directory" or _accounts.is_empty():
+		return
+	var account: Dictionary = _accounts[_selected]
+	if account.get("state") == "active":
+		lock_requested.emit(str(account.account), str(account.get("domain", "")))
+
+
 func _build() -> void:
 	_root = PanelContainer.new()
 	_root.name = "SecurityPanelRoot"
@@ -97,7 +115,7 @@ func _build() -> void:
 	_list = VBoxContainer.new()
 	scroll.add_child(_list)
 	_hint = Label.new()
-	_hint.text = "Tab cycle section · Esc close"
+	_hint.text = "Tab   Section    ↑ ↓   Account    L   Lock    Esc   Close"
 	vbox.add_child(_hint)
 	_apply_colors()
 
@@ -125,11 +143,26 @@ func _rebuild() -> void:
 		rows = _ad_events
 	else:
 		rows = _firewall_alerts
-	for row in rows:
+	if rows.is_empty():
+		var empty := Label.new()
+		empty.text = "No entries in this section"
+		_list.add_child(empty)
+	for i in rows.size():
+		var row: Variant = rows[i]
 		var label := Label.new()
 		if typeof(row) == TYPE_DICTIONARY:
 			if _tab == "directory":
-				label.text = "%s · %s" % [str(row.get("account", "")), str(row.get("state", ""))]
+				var button := Button.new()
+				var active: bool = row.get("state") == "active"
+				button.text = "%s %s    /    %s    ·    %s" % ["›" if i == _selected else " ", row.get("account", ""), row.get("domain", ""), "Lock" if active else "Locked"]
+				button.disabled = not active
+				button.pressed.connect(func() -> void:
+					_selected = i
+					lock_selected()
+				)
+				_list.add_child(button)
+				label.free()
+				continue
 			elif _tab == "ad":
 				label.text = "%s · %s" % [str(row.get("event", "")), str(row.get("account", ""))]
 			else:

@@ -17,6 +17,9 @@ var progress: float = 0.0
 
 var _saved_pos: Vector3 = Vector3.ZERO
 var _saved_rot: Vector3 = Vector3.ZERO
+var _saved_size := 0.0
+var _start_transform: Transform3D
+var _start_size := 0.0
 var _target_pos: Vector3 = Vector3.ZERO
 var _target_look: Vector3 = Vector3.ZERO
 
@@ -27,6 +30,9 @@ func enter_rack_view(camera: Camera3D, rack_front_pos: Vector3, rack_look_target
 	if mode == Mode.WORLD:
 		_saved_pos = camera.position
 		_saved_rot = camera.rotation
+		_saved_size = camera.size
+	_start_transform = camera.transform
+	_start_size = camera.size
 	_target_pos = rack_front_pos
 	_target_look = rack_look_target
 	progress = 0.0
@@ -36,6 +42,8 @@ func enter_rack_view(camera: Camera3D, rack_front_pos: Vector3, rack_look_target
 func exit_rack_view(camera: Camera3D) -> void:
 	if camera == null or mode == Mode.WORLD:
 		return
+	_start_transform = camera.transform
+	_start_size = camera.size
 	progress = 0.0
 	_set_mode(Mode.DOLLYING_OUT)
 
@@ -48,19 +56,16 @@ func step(camera: Camera3D, delta: float) -> void:
 
 	progress = clampf(progress + delta / maxf(dolly_duration_sec, 0.01), 0.0, 1.0)
 	var t := smoothstep(0.0, 1.0, progress)
-	if mode == Mode.DOLLYING_IN:
-		camera.position = _saved_pos.lerp(_target_pos, t)
-		if progress >= 1.0:
-			camera.position = _target_pos
-			if not camera.position.is_equal_approx(_target_look):
-				camera.look_at(_target_look, Vector3.UP)
-			_set_mode(Mode.RACK_VIEW)
-	elif mode == Mode.DOLLYING_OUT:
-		camera.position = _target_pos.lerp(_saved_pos, t)
-		if progress >= 1.0:
-			camera.position = _saved_pos
-			camera.rotation = _saved_rot
-			_set_mode(Mode.WORLD)
+	var entering := mode == Mode.DOLLYING_IN
+	var goal := Transform3D(Basis.from_euler(_saved_rot), _saved_pos)
+	if entering:
+		goal.origin = _target_pos
+		if not _target_pos.is_equal_approx(_target_look):
+			goal = goal.looking_at(_target_look, Vector3.UP)
+	camera.transform = _start_transform.interpolate_with(goal, t)
+	camera.size = lerpf(_start_size, 4.8 if entering else _saved_size, t)
+	if progress >= 1.0:
+		_set_mode(Mode.RACK_VIEW if entering else Mode.WORLD)
 
 
 func _set_mode(next_mode: Mode) -> void:

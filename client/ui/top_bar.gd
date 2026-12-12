@@ -24,11 +24,13 @@ func _init(ui_theme: Theme = null) -> void:
 
 	location_label = Label.new()
 	location_label.name = "Location"
+	location_label.add_theme_font_size_override("font_size",20)
 	location_label.text = "Office"
 	location_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	timer_label = Label.new()
 	timer_label.name = "Timer"
+	timer_label.add_theme_font_size_override("font_size",22)
 	timer_label.text = "00:00"
 
 	detection_label = Label.new()
@@ -39,7 +41,8 @@ func _init(ui_theme: Theme = null) -> void:
 	detection_bar.name = "DetectionMeter"
 	detection_bar.min_value = 0.0
 	detection_bar.max_value = 100.0
-	detection_bar.custom_minimum_size = Vector2(120.0, 14.0)
+	detection_bar.custom_minimum_size = Vector2(142.0, 10.0)
+	detection_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	detection_bar.show_percentage = false
 
 	for child: Control in [role_label, location_label, timer_label, detection_label, detection_bar]:

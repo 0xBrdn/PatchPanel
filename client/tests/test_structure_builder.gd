@@ -23,4 +23,6 @@ func run() -> void:
 	for part in ["LeftPost", "RightPost", "Lintel"]:
 		assert(door.get_node_or_null(part) != null)
 
+	for fixture: Node in [wall, corner, door]:
+		fixture.free()
 	quit(0)

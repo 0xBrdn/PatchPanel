@@ -24,6 +24,14 @@ var sandbox: SandboxOverlay
 
 
 func _init(palette: Theme = null) -> void:
+	# Legacy overlays use "ink" for foreground and "panel" for background.
+	if palette != null and not palette.has_color(&"panel", &"Palette"):
+		var overlay_palette := Theme.new()
+		var tokens := {"ink":"text", "panel":"ink", "line":"steel_500", "mute":"fog",
+			"accent":"blue_team", "info":"blue_team", "ok":"ok", "alarm":"alarm", "warn":"warn"}
+		for token in tokens:
+			overlay_palette.set_color(token, &"Palette", palette.get_color(tokens[token], &"Palette"))
+		palette = overlay_palette
 	_palette = palette
 	cctv = CctvWallOverlay.new(palette)
 	cctv.name = "CctvWallOverlay"
@@ -64,6 +72,16 @@ func configure(palette: Theme) -> void:
 
 
 func handle_key(keycode: int) -> bool:
+	var panels := {KEY_I: inventory, KEY_G: gadgets, KEY_V: cctv, KEY_F3: security,
+		KEY_F4: siem, KEY_P: packets, KEY_F5: map_editor, KEY_F6: sandbox}
+	if panels.has(keycode) and not panels[keycode].is_open():
+		close_all()
+	if map_editor.is_open() and keycode == KEY_TAB:
+		map_editor.cycle_tool()
+		return true
+	if map_editor.is_open() and keycode == KEY_E:
+		map_editor.export_yaml()
+		return true
 	if keycode == KEY_V:
 		cctv.toggle()
 		overlay_toggled.emit("cctv", cctv.is_open())
@@ -135,9 +153,22 @@ func handle_key(keycode: int) -> bool:
 	if inventory.is_open() and (keycode == KEY_ENTER or keycode == KEY_KP_ENTER):
 		inventory.quick_use()
 		return true
+	if security.is_open() and keycode in [KEY_UP, KEY_DOWN]:
+		security.select_account(-1 if keycode == KEY_UP else 1)
+		return true
+	if security.is_open() and keycode == KEY_L:
+		security.lock_selected()
+		return true
 	if security.is_open() and keycode == KEY_TAB:
 		security.cycle_tab()
 		return true
+	return false
+
+
+func any_open() -> bool:
+	for overlay in get_children():
+		if overlay.is_open():
+			return true
 	return false
 
 

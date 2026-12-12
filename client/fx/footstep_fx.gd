@@ -16,6 +16,7 @@ var _reduced_motion: bool = false
 var _last_surface: String = ""
 var _ripple: Polygon2D
 var _play_count: int = 0
+var _fade: Tween
 
 
 func _init(palette: Theme = null) -> void:
@@ -48,10 +49,19 @@ func on_footstep(payload: Dictionary) -> void:
 	if _reduced_motion:
 		footstep_played.emit(surface)
 		return
-	var pos: Vector2 = payload.get("position", Vector2.ZERO)
-	if typeof(pos) != TYPE_VECTOR2:
+	var pos: Variant = payload.get("position")
+	if pos is Array and pos.size() >= 2:
+		var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+		pos = camera.unproject_position(Vector3(pos[0], .01, pos[1])) if camera else Vector2(pos[0], pos[1])
+	if pos is not Vector2:
 		pos = Vector2(float(payload.get("x", 0.0)), float(payload.get("y", 0.0)))
 	_ripple.position = pos
+	_ripple.modulate.a = 1.0
+	if _fade:
+		_fade.kill()
+	if is_inside_tree():
+		_fade = create_tween()
+		_fade.tween_property(_ripple, "modulate:a", 0.0, .23)
 	_ripple.visible = true
 	_apply_surface(surface)
 	footstep_played.emit(surface)

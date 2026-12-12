@@ -1,5 +1,9 @@
 version: 1
 assets:
+- path: display_names.yaml
+  type: data
+  license: own-made
+  source: PatchPanel
 - path: codex/codex_pack.json
   type: data
   license: own-made
@@ -511,10 +515,3 @@ sounds:
   category: ui
   files:
   - sounds/ui/objective_complete.wav
-id: exits
-catalog: security
-mesh: exit_sign
-material_token: ok
-emissive_token: ok
-interactive: false
-license: own-made

@@ -10,11 +10,10 @@ from patchpanel.network.host import SupplicantConfig
 from patchpanel.network.radius import RadiusServer
 from patchpanel.network.switch import Switch
 from patchpanel.packets.frame import EthernetFrame
-from patchpanel.ui.linux_console import host_state
-from patchpanel.ui.room_map import RoomMap
+from patchpanel.ui.scenario_state import ScenarioState, host_state
 
 
-def configure_nac(layout: RoomMap, settings: NacSettings) -> None:
+def configure_nac(layout: ScenarioState, settings: NacSettings) -> None:
     domain = Domain(settings.domain)
     for name, password in settings.users.items():
         domain.add_user(name, password)

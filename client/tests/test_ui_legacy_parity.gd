@@ -27,14 +27,11 @@ func run() -> void:
 	for token in [&"panel", &"ink", &"mute", &"ok", &"warn", &"alarm", &"accent", &"line", &"info"]:
 		palette.set_color(token, &"Palette", Color(0.2, 0.2, 0.2, 1.0))
 
-	assert(MapEditorOverlay.new(palette) != null)
-	assert(SandboxOverlay.new(palette) != null)
-	assert(PacketInspectorOverlay.new(palette) != null)
-	assert(InventoryOverlay.new(palette) != null)
-	assert(GadgetWheelOverlay.new(palette) != null)
-	assert(CctvWallOverlay.new(palette) != null)
-	assert(SiemConsoleOverlay.new(palette) != null)
-	assert(SecurityPanelOverlay.new(palette) != null)
+	for script in [MapEditorOverlay, SandboxOverlay, PacketInspectorOverlay, InventoryOverlay,
+			GadgetWheelOverlay, CctvWallOverlay, SiemConsoleOverlay, SecurityPanelOverlay]:
+		var overlay: CanvasLayer = script.new(palette)
+		assert(overlay != null)
+		overlay.free()
 
 	var mgr := OverlayManager.new(palette)
 	root.add_child(mgr)

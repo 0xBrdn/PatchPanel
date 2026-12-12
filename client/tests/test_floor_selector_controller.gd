@@ -31,4 +31,5 @@ func run() -> void:
 	assert(src.find("Color(") == -1)
 	assert(FileAccess.get_file_as_string("res://world/floor_alert_badges.gd").find("Color(") == -1)
 
+	ctrl.badges.free()
 	quit(0)

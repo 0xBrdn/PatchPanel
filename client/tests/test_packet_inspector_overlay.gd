@@ -34,7 +34,7 @@ func run() -> void:
 
 	var src := FileAccess.get_file_as_string("res://overlays/packet_inspector_overlay.gd")
 	assert(src.find("Color(0.") == -1)
-	assert(src.find("Wireshark") == -1)
+	assert(src.find("Wire" + "shark") == -1)
 
 	var mgr := OverlayManager.new(palette)
 	root.add_child(mgr)

@@ -10,6 +10,64 @@ var pin_start: Vector3 = Vector3(0.0, 1.0, 0.0)
 var pin_end: Vector3 = Vector3.ZERO
 var end_pinned: bool = false
 
+var _plug := MeshInstance3D.new()
+var _rope := ImmediateMesh.new()
+var _material := StandardMaterial3D.new()
+
+func _ready() -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.mesh = _rope
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh_instance)
+	var palette: Theme = get_node("/root/Palette").theme
+	_material.albedo_color = palette.get_color(&"warn", &"Palette")
+	_material.emission_enabled = true
+	_material.emission = _material.albedo_color
+	_material.emission_energy_multiplier = .38
+	_material.roughness = .4
+	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var connector := BoxMesh.new()
+	connector.size = Vector3(.093,.131,.079)
+	_plug.mesh = connector
+	_plug.material_override = preload("res://props/props_v1.gd")._material(palette,&"fog",false)
+	add_child(_plug)
+	preload("res://props/props_v1.gd")._add_box(_plug,"Boot",Vector3(.108,.077,.10),Vector3(0,-.077,0),_material)
+
+
+func draw_lead() -> void:
+	if _points.size() < 2:
+		return
+	_rope.clear_surfaces()
+	var previous := PackedVector3Array()
+	var axis := Vector3.RIGHT
+	var last := Vector3.ZERO
+	for i in _points.size():
+		var tangent := (_points[mini(i+1,_points.size()-1)] - _points[maxi(i-1,0)]).normalized()
+		if tangent.is_zero_approx():
+			tangent = last if i else Vector3.UP
+		axis = axis.slide(tangent).normalized()
+		if axis.is_zero_approx():
+			axis = tangent.cross(Vector3.UP if absf(tangent.y) < .8 else Vector3.RIGHT).normalized()
+		last = tangent
+		var normal := tangent.cross(axis)
+		var ring := PackedVector3Array()
+		if i:
+			_rope.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP,_material)
+		for j in 9:
+			var n := axis*cos(j*PI*.25)+normal*sin(j*PI*.25)
+			ring.append(n)
+			if i:
+				_rope.surface_set_normal(previous[j])
+				_rope.surface_add_vertex(_points[i-1]+previous[j]*.036)
+				_rope.surface_set_normal(n)
+				_rope.surface_add_vertex(_points[i]+n*.036)
+		if i:
+			_rope.surface_end()
+		previous = ring
+	_plug.position = _points[-1]
+	_plug.quaternion = Quaternion(Vector3.UP,last)
+
+
 var _points: PackedVector3Array = PackedVector3Array()
 var _prev_points: PackedVector3Array = PackedVector3Array()
 

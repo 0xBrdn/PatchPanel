@@ -38,7 +38,7 @@ var _title: Label
 func _init(palette: Theme = null, ui_theme: Theme = null) -> void:
 	_palette = palette
 	_ui_theme = ui_theme
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 
@@ -202,49 +202,55 @@ func set_ambient_running(running: bool) -> void:
 
 
 func _build() -> void:
-	var root_box := VBoxContainer.new()
+	var root_box := Control.new()
 	root_box.name = "Root"
 	root_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_box.add_theme_constant_override(&"separation", 16)
-
-	_title = Label.new()
-	_title.name = "Title"
-	_title.text = "PATCH BAY"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root_box.add_child(_title)
-
-	var stage := HBoxContainer.new()
+	root_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stage := Control.new()
 	stage.name = "Stage"
-	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage.add_theme_constant_override(&"separation", 24)
-
+	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_caption(root_box,"NETWORK   /   OPERATIONS",.076,.093,18,&"blue_team")
+	_title = _caption(root_box,"PATCHPANEL",.073,.121,78,&"text")
+	_title.name = "Title"
+	var display := FontVariation.new()
+	display.base_font = ThemeDB.fallback_font
+	display.variation_embolden = .94
+	display.spacing_glyph = 2
+	_title.add_theme_font_override("font",display)
 	_desk = PanelContainer.new()
 	_desk.name = "Desk"
-	var desk_body := VBoxContainer.new()
+	_desk.anchor_left = .076
+	_desk.anchor_top = .252
+	var desk_body := HBoxContainer.new()
 	desk_body.name = "DeskBody"
+	desk_body.add_theme_constant_override("separation",18)
 	var desk_lbl := Label.new()
 	desk_lbl.name = "DeskLabel"
-	desk_lbl.text = "DESK"
+	desk_lbl.text = "TEAM"
 	desk_body.add_child(desk_lbl)
 	_role_cards = RoleKeycards.new(_palette, _ui_theme)
 	_role_cards.name = "RoleKeycards"
 	_role_cards.role_changed.connect(func(role: StringName) -> void:
 		role_changed.emit(role)
 	)
+	for card: Button in _role_cards.get_children():
+		card.custom_minimum_size.x = 115
 	desk_body.add_child(_role_cards)
 	_desk.add_child(desk_body)
 	stage.add_child(_desk)
-
 	_rack = PanelContainer.new()
 	_rack.name = "Rack"
-	_rack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rack.anchor_left = .076
+	_rack.anchor_top = .342
+	_rack.anchor_right = .359
+	_rack.anchor_bottom = .81
 	var rack_body := VBoxContainer.new()
 	rack_body.name = "RackBody"
-	rack_body.add_theme_constant_override(&"separation", 8)
-	var rack_lbl := Label.new()
-	rack_lbl.name = "RackLabel"
-	rack_lbl.text = "PATCH PANEL"
-	rack_body.add_child(rack_lbl)
+	rack_body.add_theme_constant_override(&"separation", 10)
+	_caption(root_box,"↑   ↓    Navigate       Enter    Select",.076,.888,17,&"fog")
+	_caption(root_box,"01    /    PATCH   BAY",.506,.093,17,&"blue_team")
+	_caption(root_box,"Drag to rotate      •      Scroll to zoom",.608,.888,17,&"fog")
 
 	for entry: Dictionary in ENTRIES:
 		var id: StringName = entry["id"]
@@ -252,7 +258,10 @@ func _build() -> void:
 		_focus_order.append(id)
 		var jack := Button.new()
 		jack.name = "Jack_" + str(id)
-		jack.text = label_text
+		jack.text = "   %02d       %s" % [_focus_order.size(),label_text]
+		jack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		jack.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		jack.add_theme_font_size_override("font_size",22)
 		jack.focus_mode = Control.FOCUS_ALL
 		if _ui_theme != null:
 			jack.theme = _ui_theme
@@ -299,34 +308,41 @@ func _refresh_jack_style(entry_id: StringName) -> void:
 	if not _jacks.has(entry_id) or _palette == null:
 		return
 	var jack: Button = _jacks[entry_id]["button"]
-	var token := get_jack_glow_token(entry_id)
-	var col := _palette.get_color(token, &"Palette")
-	jack.add_theme_color_override(&"font_color", col)
-	jack.add_theme_color_override(&"font_hover_color", col)
-	jack.add_theme_color_override(&"font_pressed_color", _palette.get_color(&"ok", &"Palette"))
-	jack.add_theme_color_override(&"font_focus_color", _palette.get_color(&"blue_team", &"Palette"))
+	var selected := is_jack_focused(entry_id) or is_jack_hovered(entry_id)
+	var cyan := _palette.get_color(&"blue_team",&"Palette")
+	var ink := _palette.get_color(&"ink",&"Palette")
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = cyan if selected else _palette.get_color(&"steel_900",&"Palette")
+	bg.border_color = cyan if selected else _palette.get_color(&"steel_500",&"Palette")
+	bg.set_border_width_all(1)
+	bg.border_width_left = 5
+	bg.set_corner_radius_all(7)
+	bg.content_margin_left = 18 if selected else 10
+	if selected:
+		bg.shadow_size = 12
+		bg.shadow_color = cyan * .18
+	for state in ["normal","pressed","hover","focus"]:
+		jack.add_theme_stylebox_override(state,bg)
+	for key in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
+		jack.add_theme_color_override(key,ink if selected else _palette.get_color(&"text",&"Palette"))
+
+
+func _caption(parent: Control, content: String, x: float, y: float, pt: int, token: StringName) -> Label:
+	var label := Label.new()
+	label.text = content
+	label.anchor_left = x
+	label.anchor_top = y
+	label.add_theme_font_size_override("font_size",pt)
+	if _palette:
+		label.add_theme_color_override("font_color",_palette.get_color(token,&"Palette"))
+	parent.add_child(label)
+	return label
 
 
 func _apply_colors() -> void:
 	if _palette == null:
 		return
-	if _title != null:
-		_title.add_theme_color_override(&"font_color", _palette.get_color(&"text", &"Palette"))
 	for id: StringName in _focus_order:
 		_refresh_jack_style(id)
-	if _desk != null:
-		var desk_box := StyleBoxFlat.new()
-		desk_box.bg_color = _palette.get_color(&"ink", &"Palette")
-		desk_box.border_color = _palette.get_color(&"steel_500", &"Palette")
-		desk_box.set_border_width_all(1)
-		desk_box.set_corner_radius_all(4)
-		desk_box.set_content_margin_all(12)
-		_desk.add_theme_stylebox_override(&"panel", desk_box)
-	if _rack != null:
-		var rack_box := StyleBoxFlat.new()
-		rack_box.bg_color = _palette.get_color(&"steel_900", &"Palette")
-		rack_box.border_color = _palette.get_color(&"steel_500", &"Palette")
-		rack_box.set_border_width_all(1)
-		rack_box.set_corner_radius_all(4)
-		rack_box.set_content_margin_all(12)
-		_rack.add_theme_stylebox_override(&"panel", rack_box)
+	_desk.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	_rack.add_theme_stylebox_override("panel",StyleBoxEmpty.new())

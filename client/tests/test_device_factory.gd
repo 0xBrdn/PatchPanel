@@ -32,4 +32,6 @@ func run() -> void:
 	var mesh := fallback.get_node_or_null("PlaceholderMesh") as MeshInstance3D
 	assert(mesh != null and mesh.mesh is BoxMesh)
 
+	for fixture: Node in [template, known, fallback]:
+		fixture.free()
 	quit(0)

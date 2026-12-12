@@ -4,7 +4,7 @@ import msgspec
 
 from patchpanel.core.spatial.noise import MovementMode
 
-type EntityKind = Literal["room", "door", "device", "port", "cable", "actor"]
+type EntityKind = Literal["room", "door", "device", "port", "cable", "actor", "mission", "telemetry", "camera"]
 type SequenceNumber = Annotated[int, msgspec.Meta(ge=0)]
 
 
@@ -69,8 +69,24 @@ class TerminalInput(msgspec.Struct, frozen=True, forbid_unknown_fields=True, tag
     text: str
 
 
+class TerminalComplete(msgspec.Struct, frozen=True, forbid_unknown_fields=True, tag="terminal_complete"):
+    device_id: str
+    prefix: str
+
+
+class TerminalHelp(msgspec.Struct, frozen=True, forbid_unknown_fields=True, tag="terminal_help"):
+    device_id: str
+    token: str
+
+
+class GameAction(msgspec.Struct, frozen=True, forbid_unknown_fields=True, tag="game_action"):
+    operation: Literal["lock_account", "isolate_host", "use_gadget", "save_sandbox"]
+    target_id: str
+    domain: str = ""
+
+
 class Command(Envelope, tag="command"):
-    action: MoveIntent | Interact | Plug | Unplug | OpenDevice | TerminalInput
+    action: MoveIntent | Interact | Plug | Unplug | OpenDevice | TerminalInput | TerminalComplete | TerminalHelp | GameAction
 
 
 type ServerMessage = Snapshot | Diff | Event

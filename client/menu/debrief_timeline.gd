@@ -1,5 +1,5 @@
 class_name DebriefTimeline
-extends HBoxContainer
+extends HFlowContainer
 
 signal event_selected(event_id: String)
 
@@ -7,6 +7,8 @@ var _palette: Theme
 var _ui_theme: Theme
 var _events: Array[Dictionary] = []
 var _detail: Label
+var _page := 0
+const PAGE_SIZE := 8
 
 
 func _init(palette: Theme = null, ui_theme: Theme = null) -> void:
@@ -23,6 +25,7 @@ func configure(palette: Theme, ui_theme: Theme) -> void:
 
 
 func set_events(events: Array[Dictionary]) -> void:
+	_page = 0
 	_events = events.duplicate(true)
 	_rebuild()
 
@@ -49,7 +52,18 @@ func _rebuild() -> void:
 			continue
 		remove_child(child)
 		child.queue_free()
-	for event: Dictionary in _events:
+	var first := _page * PAGE_SIZE
+	if _events.size() > PAGE_SIZE:
+		for step: int in [-1, 1]:
+			var page := Button.new()
+			page.text = "Earlier" if step < 0 else "Later"
+			page.disabled = first == 0 if step < 0 else first + PAGE_SIZE >= _events.size()
+			page.pressed.connect(func() -> void:
+				_page += step
+				_rebuild()
+			)
+			add_child(page)
+	for event: Dictionary in _events.slice(first, first+PAGE_SIZE):
 		var id := str(event.get("id", ""))
 		var btn := Button.new()
 		btn.name = "Event_" + id

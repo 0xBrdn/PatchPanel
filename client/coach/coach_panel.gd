@@ -53,6 +53,7 @@ func set_suggestion(command: String) -> void:
 func clear_suggestion() -> void:
 	_suggestion = ""
 	_suggestion_label.text = ""
+	_suggestion_label.hide()
 	_accept_btn.visible = false
 
 
@@ -92,6 +93,7 @@ func _build() -> void:
 	_suggestion_label = Label.new()
 	_suggestion_label.name = "Suggestion"
 	_suggestion_label.text = ""
+	_suggestion_label.hide()
 	vbox.add_child(_suggestion_label)
 
 	var row := HBoxContainer.new()
@@ -151,6 +153,7 @@ func _update_suggestion_visibility(force_show: bool = false) -> void:
 		_suggestion_label.text = ""
 		_accept_btn.visible = false
 		return
+	_suggestion_label.show()
 	_suggestion_label.text = "Try: %s" % _suggestion
 	_accept_btn.visible = true
 	if force_show:

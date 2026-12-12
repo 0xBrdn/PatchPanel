@@ -13,6 +13,9 @@ var _status: Dictionary = {}
 var _root: Control
 var _title: Label
 var _grid: GridContainer
+var _preview: SubViewport
+var _lens: Camera3D
+var _display: TextureRect
 var _badge: Label
 var _hint: Label
 
@@ -32,6 +35,8 @@ func configure(palette: Theme) -> void:
 func set_visible_ui(show: bool) -> void:
 	_visible_ui = show
 	visible = show
+	if _preview:
+		_preview.render_target_update_mode = SubViewport.UPDATE_ALWAYS if show and _display.visible else SubViewport.UPDATE_DISABLED
 	if _root:
 		_root.visible = show
 
@@ -49,6 +54,34 @@ func set_cameras(cameras: Array) -> void:
 	if _active_index >= _cameras.size():
 		_active_index = 0
 	_rebuild_grid()
+
+
+func update_view(id: String, fields: Dictionary) -> void:
+	if not fields.has("position"):
+		return
+	for entry in _cameras:
+		if entry is Dictionary and entry.id == id:
+			entry.fields = fields
+	if id != get_active_camera_id():
+		return
+	if not _preview:
+		_preview = SubViewport.new()
+		_preview.size = Vector2i(640, 360)
+		_preview.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_preview.gui_disable_input = true
+		add_child(_preview)
+		_lens = Camera3D.new()
+		_lens.keep_aspect = Camera3D.KEEP_WIDTH
+		_preview.add_child(_lens)
+		_display.texture = _preview.get_texture()
+	var origin := Vector3(fields.position[0], 2.2, fields.position[1])
+	var direction := Vector3.RIGHT.rotated(Vector3.UP, -deg_to_rad(float(fields.heading)))
+	_lens.position = origin + direction*.46
+	_lens.look_at(origin + direction*maxf(1, float(fields.range)*.68) - Vector3.UP*1.35)
+	_lens.fov = clampf(float(fields.fov), 20, 120)
+	_lens.far = maxf(2, float(fields.range)+.5)
+	_display.visible = true
+	_preview.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _visible_ui else SubViewport.UPDATE_DISABLED
 
 
 func set_feed(camera_id: String, snapshot: ImageTexture) -> void:
@@ -107,10 +140,17 @@ func _build() -> void:
 	_badge.text = "no feed"
 	vbox.add_child(_badge)
 
+	_display = TextureRect.new()
+	_display.visible = false
+	_display.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_display.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	vbox.add_child(_display)
+
 	_grid = GridContainer.new()
 	_grid.columns = 2
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	vbox.add_child(_grid)
 
 	_hint = Label.new()
@@ -139,9 +179,13 @@ func _rebuild_grid() -> void:
 	for child in _grid.get_children():
 		child.queue_free()
 	if _cameras.is_empty():
-		_badge.text = "no cameras"
+		_display.hide()
+		_badge.text = "No cameras in this scenario"
 		return
 	var active_id := get_active_camera_id()
+	var entry: Variant = _cameras[_active_index]
+	if entry is Dictionary and entry.has("fields"):
+		update_view(active_id, entry.fields)
 	var st := str(_status.get(active_id, "unknown"))
 	_badge.text = "%s · %s" % [active_id, st]
 	for i in _cameras.size():

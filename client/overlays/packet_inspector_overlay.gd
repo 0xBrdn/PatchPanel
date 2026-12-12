@@ -63,7 +63,7 @@ func get_vlan_filter() -> int:
 
 
 func cycle_protocol_filter() -> void:
-	var order := ["any", "TCP", "UDP", "ARP", "DHCP", "DNS"]
+	var order := ["any", "TCP", "UDP", "ARP", "DHCP", "DNS", "ICMP", "EAPOL"]
 	var idx := order.find(_protocol_filter)
 	_protocol_filter = order[(max(idx, 0) + 1) % order.size()]
 	_rebuild()
@@ -84,7 +84,7 @@ func set_packets(packets: Array) -> void:
 func filtered_packets() -> Array:
 	var out: Array = []
 	for p in _packets:
-		if _protocol_filter != "any" and str(p.get("protocol", "")) != _protocol_filter:
+		if _protocol_filter != "any" and _protocol_filter not in p.get("layers",[p.get("protocol","")]):
 			continue
 		if _vlan_filter >= 0 and int(p.get("vlan", -1)) != _vlan_filter:
 			continue
@@ -125,11 +125,11 @@ func follow_selected(index: int = 0) -> void:
 func _build() -> void:
 	_root = PanelContainer.new()
 	_root.name = "PacketInspectorRoot"
-	_root.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	_root.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	_root.offset_left = 24
-	_root.offset_top = 40
-	_root.offset_right = 440
-	_root.offset_bottom = -40
+	_root.offset_top = 88
+	_root.offset_right = 627
+	_root.offset_bottom = -112
 	add_child(_root)
 	var vbox := VBoxContainer.new()
 	_root.add_child(vbox)
@@ -146,6 +146,8 @@ func _build() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(scroll)
 	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation",14)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 	var hint := Label.new()
 	hint.text = "P close · Tab protocol · Enter follow stream · Esc clear follow"
@@ -171,7 +173,12 @@ func _rebuild() -> void:
 	var vlan_txt := "any" if _vlan_filter < 0 else str(_vlan_filter)
 	_filters.text = "protocol: %s · vlan: %s" % [_protocol_filter, vlan_txt]
 	_follow_view.text = "Follow stream: %s" % ("off" if _follow_id == "" else _follow_id)
-	for p in filtered_packets():
+	var rows := filtered_packets()
+	if rows.is_empty():
+		var empty := Label.new()
+		empty.text = "No matching frames"
+		_list.add_child(empty)
+	for p in rows:
 		var row := Label.new()
 		row.text = "%s vlan=%s %s -> %s" % [
 			str(p.get("protocol", "?")),
@@ -179,6 +186,15 @@ func _rebuild() -> void:
 			str(p.get("src", "")),
 			str(p.get("dst", "")),
 		]
+		if p.has("summary"):
+			row.text += "\n%s    /    %s" % [p.get("stream_id", ""), p.summary]
+			var labels := PackedStringArray()
+			for lead: Dictionary in p.get("path",[]):
+				labels.append(str(lead.id))
+			if not labels.is_empty():
+				row.text += "\nCabling    /    " + "   ·   ".join(labels)
+			row.custom_minimum_size.x = 365
+			row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if _palette:
 			row.add_theme_color_override("font_color", _palette.get_color(&"ink", &"Palette"))
 		_list.add_child(row)
