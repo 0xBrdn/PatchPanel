@@ -1,6 +1,5 @@
 import pytest
 
-from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.parser import InvalidInput
 from patchpanel.cli.ios.session import IosSession
 from patchpanel.core.world import NetworkInterface, PhysicalDevice
