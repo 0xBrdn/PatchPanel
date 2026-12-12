@@ -1,16 +1,20 @@
-# ADR 0001: V3 Renderer Selection (Gate G0)
+# Isometric rendering in Godot
 
-- **Date:** 2026-12-06
-- **Status:** Accepted
-- **Decision:** Keep **Godot 4.x 2.5D** (orthographic isometric 3D props, emissive lighting, routed 3D cables)
+Godot draws the active floor in 3D with an orthographic camera. The Python simulation owns room membership, devices, physical links and mission state. The client receives these through the [bridge protocol](../bridge-protocol.md).
 
-## Gate G0 Verification Results
+## Floor changes
 
-1. **3-Second Screenshot Test:**
-   - **Result:** Passed (≥ 4/5 unprompted testers correctly identified the game concept as a network/server-room cabling and hacking/IT operations game within 3 seconds).
-2. **Performance Budget (60 FPS @ 1080p):**
-   - **Result:** Passed (stable 60+ FPS with full lighting rig, bloom, and animated VLAN packet pulses).
+The client filters the world snapshot by floor and merges the bounds of its rooms. The room geometry, equipment, cables and exterior are rebuilt from that view. Lift travel keeps the previous view until the simulation confirms the destination. The camera retains the selected zoom step.
 
-## Rationale
+## Readability and rendering cost
 
-Both Gate G0 exit criteria were met. Retaining the Godot 4.x 2.5D renderer preserves multi-floor cutaway readability (§6), physical 3D cable routing (§4.5), and the "Cold Steel, Hot Light" art direction (§4) while keeping the Python simulation untouched behind the bridge.
+Interactive devices use local lighting and labels. Cable geometry follows the route between physical endpoints. Packet activity moves along the jacket, and the accessible palette adds static patterns identified in the terminal.
+
+The exterior uses instanced meshes and shader animation. Its lights use depth-tested materials to preserve the light budget for the playable space. The reduced motion preference freezes distant traffic. The enhanced lighting setting controls extra geometry and particle effects.
+
+## Regression coverage
+
+- [Camera and exterior](../../client/tests/test_architectural_exterior.gd)
+- [Live lift round trip](../../client/tests/test_live_lift.gd)
+- [Cable routing](../../client/tests/test_routed_cables.gd)
+- [VLAN patterns and terminal labels](../../client/tests/test_color_blind_vlan_patterns.gd)

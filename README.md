@@ -116,6 +116,8 @@ Run these commands from the repository root with the virtual environment active.
 
 ## Architecture
 
+See the [renderer design](docs/decisions/0001-renderer.md) and [bridge protocol](docs/bridge-protocol.md) for the boundary between the client and the simulation.
+
 | Location | Responsibility |
 | --- | --- |
 | [client](client/) | Godot scenes, actors, consoles, room rendering, sound and player settings |
