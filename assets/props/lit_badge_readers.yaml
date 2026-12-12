@@ -1,7 +1,0 @@
-id: lit_badge_readers
-catalog: security
-mesh: badge_reader
-material_token: steel_700
-emissive_token: ok
-interactive: true
-license: own-made

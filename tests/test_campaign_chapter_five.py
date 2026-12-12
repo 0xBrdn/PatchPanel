@@ -1,16 +1,16 @@
 from ipaddress import IPv4Address
 from pathlib import Path
 
+from patchpanel.bridge.gameplay import Gameplay
 from patchpanel.cli.ios.session import IosSession
 from patchpanel.core.mission_monitor import Outcome
 from patchpanel.packets.frame import L3Payload, TcpSegment
-from patchpanel.ui.menu import scenarios
 
 
 def test_vendor_tunnel_preserves_https_after_containment() -> None:
-    root = Path(__file__).resolve().parents[1] / "scenarios"
-    chapter = next(s for s in scenarios(root) if s.path and s.path.name.startswith("05-supply-chain"))
-    layout, mission = chapter.start("Blue")
+    chapter = next((Path(__file__).resolve().parents[1] / "scenarios/campaign").glob("05-supply-chain*.yaml"))
+    game = Gameplay(chapter, "Blue")
+    layout, mission = game.services, game.monitor
     assert mission is not None and mission.outcome == Outcome.RUNNING
     vendor = layout.ios_devices["VENDOR"].routing
     core = layout.ios_devices["CORE"]

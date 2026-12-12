@@ -21,6 +21,19 @@ def _room_locations(world: World) -> dict[str, tuple[str, int]]:
 
 def _room_entities(world: World) -> list[Entity]:
     locations = _room_locations(world)
+    lifts = {}
+    if world.campus:
+        for car in world.campus.elevators:
+            stops = [world.campus.landing_room(p) for p in car.landings]
+            layout = car.layout()
+            for landing, room_id in zip(car.landings, stops, strict=True):
+                lifts[room_id] = {
+                    "id": car.id,
+                    "tile": [landing.x, landing.y],
+                    "stops": stops,
+                    "door_seconds": layout.door_ticks * world.clock.tick_seconds,
+                    "seconds_per_floor": layout.ticks_per_floor * world.clock.tick_seconds,
+                }
     entities: list[Entity] = []
     for room in sorted(world.rooms, key=lambda item: item.id):
         building_id, floor_number = locations.get(room.id, ("main", 0))
@@ -40,6 +53,7 @@ def _room_entities(world: World) -> list[Entity]:
                     "name": room.name,
                     "building_id": building_id,
                     "floor": floor_number,
+                    **({"lift": lifts[room.id]} if room.id in lifts else {}),
                     "ambient_light": room.lighting.ambient,
                     "light_sources": sources,
                 },

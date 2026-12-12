@@ -40,8 +40,7 @@ def test_invalid_scenario_batch_preserves_world(override: dict[str, object]) -> 
 
 
 def test_scenario_start_spawns_configured_npc(tmp_path: Path) -> None:
-    pytest.importorskip("pygame")
-    from patchpanel.ui.menu import Scenario
+    from patchpanel.bridge.gameplay import Gameplay
 
     path = tmp_path / "office.yaml"
     path.write_text("""\
@@ -56,7 +55,7 @@ npcs:
     clothing: {it_vest: true}
     inventory: [{type: badge, id: staff, level: 2}]
 """, encoding="utf-8")
-    layout, _ = Scenario("Office", path).start("Blue")
+    layout = Gameplay(path)
     npc, = [actor for actor in layout.world.actors if isinstance(actor, NPC)]
     assert (npc.id, npc.role, npc.position) == ("lee", Role.IT_TECHNICIAN, (5, 6))
     assert npc.clothing.it_vest and npc.badge_level == 2

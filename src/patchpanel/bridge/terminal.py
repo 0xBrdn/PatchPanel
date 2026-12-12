@@ -1,12 +1,16 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from patchpanel.bridge.schema import Event as BridgeEvent, TerminalInput
+from patchpanel.bridge.completion import BUILTINS, shell_options, switch_options
+from patchpanel.bridge.schema import Event as BridgeEvent
+from patchpanel.bridge.schema import TerminalComplete, TerminalHelp, TerminalInput
 from patchpanel.bridge.snapshot import SCHEMA_VERSION
-from os.path import commonprefix
-
-from patchpanel.bridge.schema import TerminalComplete, TerminalHelp
-from patchpanel.cli.ios.parser import complete_line, format_command_error, IncompleteCommand, InvalidInput, resolve_help
+from patchpanel.cli.ios.parser import (
+    IncompleteCommand,
+    InvalidInput,
+    format_command_error,
+    resolve_help,
+)
 from patchpanel.cli.ios.session import IosSession
 from patchpanel.cli.linux.parser import LinuxShell
 
@@ -123,28 +127,19 @@ class TerminalChannel:
         endpoint = self._endpoints.get(action.device_id)
         if not endpoint:
             raise ValueError("Open the device first")
-        if isinstance(endpoint, _LinuxEndpoint):
-            builtins = {"help", "env", "export", "exit", "history", "whoami", "unset"}
-            commands = sorted(set(endpoint.shell.commands) | builtins)
         if isinstance(action, TerminalComplete):
-            if isinstance(endpoint, _IosEndpoint):
-                result = complete_line(action.prefix, endpoint.session.commands(for_help=True),
-                                       [p.id for p in endpoint.session.switch.device.interfaces] if endpoint.session.switch else [])
-            else:
-                prefix = action.prefix
-                if prefix.startswith(("ip ", "ethtool ")):
-                    names = endpoint.shell.state.interfaces
-                    commands = [f"ethtool {name}" for name in names] + [
-                        f"ip {sub}" for sub in ("link", "addr", "route", "neigh", "-br addr", "-br link", "-s link")
-                    ]
-                matches = [cmd for cmd in commands if cmd.startswith(prefix)]
-                result = commonprefix(matches)
-                if len(matches) > 1 and result == prefix:
-                    return "TerminalCompletion", {"device_id": action.device_id, "candidates": matches}
-            return "TerminalCompletion", {"device_id": action.device_id, "candidates": [result] if result else []}
+            prefix = action.prefix
+            matches = []
+            if not endpoint.closed and len(prefix) <= 512 and "\n" not in prefix:
+                matches = (switch_options(prefix, endpoint.session) if isinstance(endpoint, _IosEndpoint)
+                           else shell_options(prefix, endpoint.shell))
+            # Bound replies even when a simulated directory contains many long names.
+            candidates = [m for m in matches if len(m.encode()) <= 768][:32]
+            return "TerminalCompletion", {"device_id": action.device_id, "candidates": candidates, "prefix": prefix[:512]}
         if isinstance(endpoint, _IosEndpoint):
             lines = resolve_help(action.token.rstrip("?") + "?", endpoint.session.commands(for_help=True))
         else:
+            commands = sorted(set(endpoint.shell.commands) | BUILTINS)
             prefix = action.token.strip("? ")
             if prefix == "ip" or prefix.startswith("ip "):
                 commands = ["ip addr", "ip link", "ip -br addr", "ip -br link", "ip -s link", "ip route", "ip neigh"]

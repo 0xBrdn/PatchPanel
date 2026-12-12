@@ -1,4 +1,4 @@
-"""Render PatchPanel's four-bar music stems and seamless room tones."""
+"""Render PatchPanel's seamless eight-second room tones."""
 
 import math
 import struct
@@ -8,9 +8,8 @@ from pathlib import Path
 from random import Random
 
 RATE = 22050
-BAR = 2
-DURATION = 4 * BAR
-ASSETS = Path(__file__).resolve().parents[1] / "assets"
+DURATION = 8
+ASSETS = Path(__file__).resolve().parents[1] / "client" / "audio"
 
 
 def sine(cycles: float) -> float:
@@ -40,6 +39,11 @@ def ambience(name: str) -> Callable[[float], float]:
     if name == "hvac":
         return lambda t: .11 * sine(50 * t) + (.46 + .08 * sine(t / 8)) * rumble(t) + .08 * air(t)
 
+    if name == "roof_wind":
+        return lambda t: (.37 + .15 * sine(t / 8) + .05 * sine(t / 2)) * (
+            rumble(t) + .31 * air(t) + .18 * sine(196 * t + .7 * sine(t / 4))
+        )
+
     def murmur(t: float) -> float:
         voices = 0.0
         for i, pitch in enumerate((119, 156, 196)):
@@ -49,29 +53,6 @@ def ambience(name: str) -> Callable[[float], float]:
         return voices + .13 * rumble(t)
 
     return murmur
-
-
-def music(stem: str, t: float) -> float:
-    bar = int(t // BAR)
-    root = (50, 46, 53, 48)[bar]
-    beat = t % BAR
-    if stem == "explore":
-        notes, length, offset = (0, 7, 12, 7), .5, 12
-    elif stem == "tension":
-        notes, length, offset = (0, 7, 0, 10, 0, 7, 3, 7), .25, 0
-    elif stem == "critical":
-        notes, length, offset = (0, 0, 7, 3), .5, -12
-    else:
-        notes, length, offset = (7, 3), 1.0, 12
-    step = int(beat / length)
-    age = beat - step * length
-    frequency = 440 * 2 ** ((root + notes[step] + offset - 69) / 12)
-    envelope = math.sin(math.pi * age / length) ** 2
-    phase = age * frequency
-    tone = .45 * sine(phase) + .12 * sine(2 * phase)
-    if stem == "critical":
-        tone += .22 * sine(3 * phase) + .1 * sine(5 * phase)
-    return envelope * tone
 
 
 def render(path: Path, sample: Callable[[float], float]) -> None:
@@ -85,10 +66,8 @@ def render(path: Path, sample: Callable[[float], float]) -> None:
 
 
 def generate(root: Path) -> None:
-    for name in ("server_fans", "hvac", "open_space_murmur"):
-        render(root / "sounds" / "ambience" / f"{name}.wav", ambience(name))
-    for stem in ("explore", "tension", "critical", "calm_after"):
-        render(root / "music" / f"music_{stem}.wav", lambda t: music(stem, t))
+    for name in ("server_fans", "hvac", "open_space_murmur", "roof_wind"):
+        render(root / f"{name}.wav", ambience(name))
 
 
 if __name__ == "__main__":

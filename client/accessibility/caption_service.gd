@@ -21,6 +21,14 @@ const CUE_TEXT := {
 	"step_tile": "Footstep",
 	"step_metal": "Footstep",
 	"jack_snap": "Jack snap",
+	"lift_open": "Lift doors opening",
+	"lift_close": "Lift doors closing",
+	"lift_travel": "Lift moving",
+	"lift_bell": "Lift arrived",
+	"link_up": "Link up",
+	"link_down": "Link down",
+	"door_open": "Door opening",
+	"door_close": "Door closing",
 	"toast": "Notification",
 	"ui_click": "Click",
 	"objective_complete": "Objective complete",
@@ -64,6 +72,15 @@ func show_cue(cue_id: String) -> void:
 	if not _enabled:
 		return
 	var text := str(CUE_TEXT.get(cue_id, cue_id))
+	# Keep short mechanical sequences aligned with their visible phase.
+	if cue_id.begins_with("lift_") or cue_id == "alarm_security":
+		_label.text = text
+		_label.visible = true
+		_timer = HOLD_SEC
+		caption_shown.emit(text)
+		return
+	if text in _queue or (_label.visible and _label.text == text):
+		return
 	_queue.append(text)
 	if not _label.visible:
 		_pop_next()

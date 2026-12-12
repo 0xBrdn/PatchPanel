@@ -1,16 +1,17 @@
 from pathlib import Path
 
+from patchpanel.bridge.gameplay import Gameplay
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.session import IosSession
 from patchpanel.cli.linux.parser import LinuxShell
 from patchpanel.core.cabling import EthernetCable, PortRef
 from patchpanel.core.mission_monitor import Outcome
-from patchpanel.ui.menu import scenarios
 
 
 def test_service_ticket_replay_requires_the_terminal_session() -> None:
-    choices = scenarios(Path(__file__).resolve().parents[1] / "scenarios")
-    layout, mission = next(s for s in choices if s.name.startswith("Skirmish · 07")).start("Red")
+    scenario = next((Path(__file__).resolve().parents[1] / "scenarios/skirmish").glob("07-*.yaml"))
+    game = Gameplay(scenario, "Red")
+    layout, mission = game.services, game.monitor
     shell = LinuxShell(layout.linux_hosts["review-terminal"])
     assert shell.execute("kerberoast").exit_code == 1
     player = layout.world.actors[0]
@@ -26,8 +27,9 @@ def test_service_ticket_replay_requires_the_terminal_session() -> None:
 
 
 def test_guest_port_requires_bidirectional_monitoring_and_inspection() -> None:
-    choices = scenarios(Path(__file__).resolve().parents[1] / "scenarios")
-    layout, mission = next(s for s in choices if s.name.startswith("Skirmish · 08")).start("Blue")
+    scenario = next((Path(__file__).resolve().parents[1] / "scenarios/skirmish").glob("08-*.yaml"))
+    game = Gameplay(scenario, "Blue")
+    layout, mission = game.services, game.monitor
     console = IosSession("SW-B", IosMode.CONFIG, layout.ios_devices["SW-B"])
     console.execute("ip arp inspection vlan 1")
     console.execute("monitor session 1 source interface Gi0/2 rx")

@@ -19,7 +19,13 @@ Every message carries `type`, `schema_version` (`1`), and a nonnegative monotoni
 | Server → Client | `event` | `name`: `str`, `fields`: `dict` (V2 `EventBus` events, terminal output and assistance, `ActionFeedback`, `CommandRejected`) |
 | Client → Server | `command` | `action`: `move_intent`, `interact`, `plug`, `unplug`, `open_device`, `terminal_input`, `terminal_complete`, `terminal_help`, `game_action` |
 
-The `mission/current` entity carries objectives, time remaining, detection and outcome. The `telemetry/current` entity carries bounded lists of accounts, directory events, captured frames and alerts. `game_action` accepts an operation (`lock_account`, `isolate_host`, `use_gadget` or `save_sandbox`), a `target_id` and an optional `domain`. The client renders confirmed changes from the next diff.
+The `mission/current` entity carries objectives, time remaining, detection and outcome. The `telemetry/current` entity carries bounded lists of accounts, directory events, captured frames and alerts. `game_action` accepts an operation (`lock_account`, `isolate_host`, `use_gadget`, `save_sandbox` or `take_lift`), a `target_id` and an optional `domain`. The client renders confirmed changes from the next diff.
+
+A room supplies its `floor`, tile `bounds` and interior `obstacles`. The client can draw movement inside the current tile immediately and request one cardinal step as the player crosses a tile boundary. The player’s `move_seq` acknowledges the most recent movement command, including a blocked step. The reported room and tile remain authoritative.
+
+For `terminal_complete`, send the current `device_id` and the `prefix` to the left of the caret. The `TerminalCompletion` event echoes both fields and returns up to 32 candidate lines. The client keeps the remainder of the line and ignores late replies if the input, caret or device has changed. Lookups use the current session’s command mode or simulated filesystem. No command runs during completion.
+
+At a lift, `room.lift` supplies an `id`, a landing `tile` and a list of destination room IDs in `stops`. The display uses `door_seconds` and `seconds_per_floor` from the scenario clock. Send `take_lift` with the destination room as `target_id`. The simulation verifies the landing and the cabling, then sets `actor.in_transit` while the car travels. Switch the cutaway on the confirmed room change.
 
 The last 24 captures include a per-interface `capture_index`, `stream_id`, decoded `layers` and a `path` array. Each path entry has a cable `id` and a boolean `forward` relative to the endpoint order in the cable entity. This is the physical path between the capturing interface and its attached peer, including passive panel wiring. The client treats the first snapshot as history and only animates new indices. Capture records keep the path seen on first observation even if a cable moves later.
 

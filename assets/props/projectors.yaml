@@ -1,7 +1,0 @@
-id: projectors
-catalog: meeting
-mesh: projector
-material_token: steel_500
-emissive_token: blue_team
-interactive: true
-license: own-made

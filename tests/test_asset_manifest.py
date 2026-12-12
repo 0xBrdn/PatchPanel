@@ -15,6 +15,14 @@ def test_every_shipped_asset_has_a_license_entry() -> None:
     assert entries.keys() == files - {"manifest.yaml", "CREDITS.md"}
 
 
+def test_godot_assets_are_local_and_covered_by_the_manifest() -> None:
+    root = ASSETS.parent / "client"
+    entries = load_asset_manifest(root / "manifest.yaml")
+    files = [root / "codex_pack.json", root / "theme/v3.yaml", *(root / "audio").glob("*.wav")]
+    assert entries.keys() == {path.relative_to(root).as_posix() for path in files}
+    assert not any(path.is_symlink() for path in files)
+
+
 @pytest.fixture
 def manifest(tmp_path: Path) -> Path:
     root = tmp_path / "assets"

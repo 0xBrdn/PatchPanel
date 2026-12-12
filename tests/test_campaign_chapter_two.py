@@ -3,21 +3,19 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("pygame")
-
+from patchpanel.bridge.gameplay import Gameplay
 from patchpanel.cli.ios.session import IosSession
 from patchpanel.cli.linux.parser import LinuxShell
 from patchpanel.core.mission_monitor import Outcome
 from patchpanel.packets.frame import EthernetFrame, L2Payload, L3Payload, TcpSegment
-from patchpanel.ui.menu import scenarios
 
 pytestmark = pytest.mark.v1
 
 
 def test_chapter_two_enforces_perimeter_policy():
-    root = Path(__file__).resolve().parents[1] / "scenarios"
-    chapter = next(s for s in scenarios(root) if s.path and s.path.name.startswith("02-"))
-    layout, mission = chapter.start("Blue")
+    chapter = next((Path(__file__).resolve().parents[1] / "scenarios/campaign").glob("02-*.yaml"))
+    game = Gameplay(chapter, "Blue")
+    layout, mission = game.services, game.monitor
     assert not any(mission.results.values())
     devices = layout.ios_devices
     for name in ("SW1", "SW2"):
@@ -49,4 +47,4 @@ def test_chapter_two_enforces_perimeter_policy():
     assert mission.advance(1000) == Outcome.RUNNING
     assert LinuxShell(layout.linux_hosts["web"]).execute("systemctl stop telnet").exit_code == 0
     assert mission.advance(1000) == Outcome.WON
-    assert not any(chapter.start("Blue")[1].results.values())
+    assert not any(Gameplay(chapter, "Blue").monitor.results.values())

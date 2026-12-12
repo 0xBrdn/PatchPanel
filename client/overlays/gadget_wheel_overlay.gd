@@ -99,7 +99,7 @@ func _build() -> void:
 	_list = VBoxContainer.new()
 	vbox.add_child(_list)
 	_hint = Label.new()
-	_hint.text = "G close · Up/Down · Enter select · Click slot"
+	_hint.text = preload("res://input/input_layer.gd").shortcut("gadget_wheel") + " close · Up/Down · Enter select · Click slot"
 	vbox.add_child(_hint)
 	_apply_colors()
 

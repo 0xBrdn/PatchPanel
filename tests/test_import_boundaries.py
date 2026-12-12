@@ -11,14 +11,9 @@ SOURCES = sorted(path.relative_to(PACKAGE) for path in PACKAGE.rglob("*.py"))
 def test_import_boundaries(path: Path) -> None:
     layer = path.parts[0]
     network_modules = {"socket", "asyncio", "http", "ssl", "websockets", "aiohttp"}
-    if layer in {"ui", "audio"}:
-        forbidden = set()
-    elif layer == "bridge":
-        forbidden = {"subprocess"}
-    else:
-        forbidden = network_modules | {"subprocess"}
-    if layer != "ui" and path != Path("audio/backends/pygame_backend.py"):
-        forbidden.add("pygame")
+    forbidden = {"pygame", "subprocess"}
+    if layer != "bridge":
+        forbidden |= network_modules
 
     tree = ast.parse((PACKAGE / path).read_text(encoding="utf-8"), filename=str(path))
     os_names: set[str] = set()
@@ -28,7 +23,7 @@ def test_import_boundaries(path: Path) -> None:
             os_names.update(alias.asname or "os" for alias in node.names if alias.name == "os")
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
             modules = [node.module or ""]
-            if layer not in {"ui", "audio"} and node.module == "os":
+            if node.module == "os":
                 for alias in node.names:
                     assert alias.name not in {"system", "*"}, f"{path}:{node.lineno} imports os.{alias.name}"
         else:
@@ -37,7 +32,6 @@ def test_import_boundaries(path: Path) -> None:
         for module in modules:
             assert module.partition(".")[0] not in forbidden, f"{path}:{node.lineno} imports {module}"
 
-    if layer not in {"ui", "audio"}:
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Attribute) and node.attr == "system" and isinstance(node.value, ast.Name):
-                assert node.value.id not in os_names, f"{path}:{node.lineno} uses os.system"
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr == "system" and isinstance(node.value, ast.Name):
+            assert node.value.id not in os_names, f"{path}:{node.lineno} uses os.system"

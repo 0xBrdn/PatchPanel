@@ -1,7 +1,0 @@
-id: ups
-catalog: it
-mesh: ups_unit
-material_token: steel_700
-emissive_token: warn
-interactive: true
-license: own-made

@@ -8,7 +8,7 @@ from pathlib import Path
 from random import Random
 
 RATE = 22050
-OUTPUT = Path(__file__).resolve().parents[1] / "assets" / "sounds"
+OUTPUT = Path(__file__).resolve().parents[1] / "client" / "audio"
 
 
 @dataclass(frozen=True)
@@ -31,17 +31,19 @@ CUES = {
     "badge_beep_denied": (Pulse(0, .16, 330, .04, .75), Pulse(.18, .21, 233, .08, .74)),
     "door_open": (Pulse(0, .06, 610, .65, .7), Pulse(.06, .38, 170, .24, .48, 80)),
     "door_close": (Pulse(0, .22, 130, .25, .6, -45), Pulse(.16, .18, 68, .25, .92)),
-    "door_lock": (Pulse(0, .08, 810, .44, .6), Pulse(.09, .11, 282, .42, .76)),
     "key_mech": (Pulse(0, .031, 1670, .75, .72), Pulse(.042, .039, 748, .57, .41)),
     "alarm_security": tuple(Pulse(i * .24, .23, 680, 0, .75, 340) for i in range(3)),
     "siem_alert": (Pulse(0, .19, 1047, 0, .64), Pulse(.1, .26, 1568, 0, .4)),
-    "gadget_badusb": (Pulse(0, .04, 910, .58, .64), Pulse(.06, .1, 980, .02, .44)),
-    "gadget_lan_tap": (Pulse(0, .055, 820, .77, .6), Pulse(.095, .06, 1130, .65, .62)),
-    "gadget_jammer": (Pulse(0, .28, 230, .7, .66, 420),),
-    "gadget_rfid_cloner": (Pulse(0, .14, 890, .08, .6, 510), Pulse(.15, .12, 1470, 0, .53)),
-    "gadget_implant": (Pulse(0, .065, 490, .55, .66), Pulse(.08, .18, 560, .12, .45, 80)),
-    "jack_snap": (Pulse(0, .028, 1450, .7, .72), Pulse(.03, .055, 980, .35, .55, -400)),
-    "toast": (Pulse(0, .04, 720, .15, .55), Pulse(.05, .12, 980, 0, .45)),
+    "lift_open": (Pulse(0, .058, 402, .64, .5), Pulse(.026, .32, 154, .47, .6, 125),
+                  Pulse(.25, .12, 88, .28, .52, -45)),
+    "lift_close": (Pulse(0, .31, 254, .52, .45, -105), Pulse(.255, .16, 92, .35, .9, -35),
+                   Pulse(.29, .085, 384, .6, .32)),
+    "lift_travel": (Pulse(0, .94, 54, .12, .68, 51), Pulse(.07, .79, 156, .2, .22, 111),
+                    Pulse(.25, .68, 91, .21, .22, -32)),
+    "lift_bell": (Pulse(0, .68, 988, 0, .58), Pulse(0, .47, 1982, 0, .13),
+                  Pulse(.146, .82, 659, 0, .46), Pulse(.15, .55, 1319, 0, .12)),
+    "link_up": (Pulse(0, .09, 760, 0, .5), Pulse(.055, .125, 1140, 0, .47)),
+    "link_down": (Pulse(0, .12, 570, 0, .44), Pulse(.087, .14, 380, 0, .45)),
     "ui_click": (Pulse(0, .022, 1580, .55, .6), Pulse(.02, .03, 820, .4, .35)),
     "objective_complete": (Pulse(0, .08, 660, 0, .55), Pulse(.07, .14, 990, 0, .5), Pulse(.18, .12, 1320, 0, .35)),
 }
@@ -67,12 +69,11 @@ def render(pulses: tuple[Pulse, ...], seed: str) -> bytes:
 
 def generate(root: Path) -> None:
     for cue, pulses in CUES.items():
-        folder = root / ("ui" if cue in ("key_mech", "siem_alert", "toast", "ui_click", "jack_snap", "objective_complete") else "sfx")
-        folder.mkdir(parents=True, exist_ok=True)
+        root.mkdir(parents=True, exist_ok=True)
         variants = 3 if cue.startswith("step_") or cue == "key_mech" else 1
         for index in range(variants):
             name = f"{cue}_{index + 1}" if variants > 1 else cue
-            with wave.open(str(folder / f"{name}.wav"), "wb") as stream:
+            with wave.open(str(root / f"{name}.wav"), "wb") as stream:
                 stream.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
                 stream.writeframes(render(pulses, name))
 

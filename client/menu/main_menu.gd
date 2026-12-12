@@ -203,6 +203,7 @@ func _open_settings() -> void:
 		return
 	_settings_return = _screen if _screen != "debrief" else "patch_bay"
 	_show("settings")
+	flow.get_node("Settings").operator_role = str(patch_bay.get_role())
 	flow.open_settings()
 
 

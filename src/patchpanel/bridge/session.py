@@ -63,6 +63,7 @@ class BridgeSession:
         self._on_shutdown = on_shutdown
 
         self._seq = 0
+        self._move_seq = -1
         self._baseline: Snapshot | None = None
         self._last_diff_at: float | None = None
         self._closed = False
@@ -214,6 +215,9 @@ class BridgeSession:
 
     def handle_command(self, command: Command) -> None:
         action = command.action
+        # A blocked step still needs an acknowledgement to release client prediction.
+        if self.gameplay and isinstance(action, MoveIntent):
+            self._move_seq = command.seq
         try:
             if isinstance(action, GameAction) and self.gameplay:
                 message = self.gameplay.game_action(action)
@@ -237,6 +241,10 @@ class BridgeSession:
         switches = self.gameplay.services.ios_devices
         cable_vlans = {}
         for e in snapshot.entities:
+            if e.kind == "actor" and e.id == "player":
+                e.fields["move_seq"] = self._move_seq
+            if e.kind == "room":
+                e.fields["obstacles"] = self.gameplay.obstacles.get(e.id, [])
             if e.kind == "device" and e.id in switches:
                 e.fields["vlans"] = sorted(switches[e.id].vlans)
             if e.kind != "port" or e.fields["port_kind"] != "interface":

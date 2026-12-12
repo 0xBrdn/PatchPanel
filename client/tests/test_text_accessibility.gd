@@ -16,7 +16,7 @@ func run() -> void:
 	text.set_ui_scale(2.0)
 	assert(is_equal_approx(text.ui_scale, 1.50))
 	text.set_dyslexia_font(true)
-	assert(text.font_path().find("dyslexia") != -1)
+	assert(text.dyslexia_font)
 	assert(text.briefing_font_size() >= text.body_font_size())
 
 	var palette := Theme.new()

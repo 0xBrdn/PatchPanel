@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import yaml
@@ -21,10 +20,10 @@ ALLOWED_LICENSES = {
 }
 
 
-def load_manifest() -> list[dict]:
-    if not MANIFEST.is_file():
-        raise SystemExit(f"missing manifest: {MANIFEST}")
-    data = yaml.safe_load(MANIFEST.read_text(encoding="utf-8")) or {}
+def load_manifest(manifest: Path) -> list[dict]:
+    if not manifest.is_file():
+        raise SystemExit(f"missing manifest: {manifest}")
+    data = yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}
     assets = data.get("assets") or []
     if not isinstance(assets, list):
         raise SystemExit("manifest assets must be a list")
@@ -32,8 +31,12 @@ def load_manifest() -> list[dict]:
 
 
 def audit() -> list[str]:
+    return _audit(MANIFEST) + _audit(ROOT / "client" / "manifest.yaml")
+
+
+def _audit(manifest: Path) -> list[str]:
     problems: list[str] = []
-    assets = load_manifest()
+    assets = load_manifest(manifest)
     credits_text = CREDITS.read_text(encoding="utf-8") if CREDITS.is_file() else ""
     for entry in assets:
         if not isinstance(entry, dict):
@@ -51,7 +54,7 @@ def audit() -> list[str]:
             problems.append(f"{path}: unsupported license {license_name}")
         if not source:
             problems.append(f"{path}: missing source")
-        target = ROOT / "assets" / path
+        target = manifest.parent / path
         if not target.is_file():
             problems.append(f"{path}: file missing on disk")
         if path and path not in credits_text and license_name not in {"own-made", "cc0"}:

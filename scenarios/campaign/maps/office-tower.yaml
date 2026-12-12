@@ -1,0 +1,83 @@
+schema_version: 2
+campus:
+  buildings:
+    - id: main
+      floors:
+        - {number: -1, room_ids: [plant]}
+        - {number: 0, room_ids: [office]}
+        - {number: 1, room_ids: [gallery]}
+  elevators:
+    - id: Lift-A
+      starting_floor: 0
+      door_ticks: 18
+      ticks_per_floor: 42
+      landings:
+        - {building_id: main, floor_number: -1, room_id: plant, x: 11, y: 5}
+        - {building_id: main, floor_number: 0, room_id: office, x: 11, y: 5}
+        - {building_id: main, floor_number: 1, room_id: gallery, x: 11, y: 5}
+rooms:
+  - {id: office, name: Small Office}
+  - {id: plant, name: Cooling plant}
+  - {id: gallery, name: Operations gallery}
+racks:
+  - {id: network-rack, room_id: office}
+  - {id: plant-rack, room_id: plant}
+  - {id: ops-rack, room_id: gallery}
+wall_jacks:
+  - {id: J1, room_id: office}
+panels:
+  - id: PP1
+    rack_id: network-rack
+    wall_jack_by_front_port: {A1: J1}
+devices:
+  - id: SW1
+    kind: switch
+    room_id: office
+    rack_id: network-rack
+    interfaces:
+      - {id: Gi0/1, speed_mbps: 1000}
+      - {id: Gi0/2, speed_mbps: 1000}
+  - id: desk-pc
+    kind: workstation
+    room_id: office
+    interfaces:
+      - {id: eth0, speed_mbps: 1000, mac_address: "02:00:00:00:01:01"}
+  - id: CHILL-01
+    kind: switch
+    room_id: plant
+    rack_id: plant-rack
+    interfaces: [{id: Gi0/1, speed_mbps: 1000}, {id: Gi0/2, speed_mbps: 1000}]
+  - id: pumps
+    kind: workstation
+    room_id: plant
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:02:01:01"}]
+  - id: OPS-01
+    kind: switch
+    room_id: gallery
+    rack_id: ops-rack
+    interfaces: [{id: Gi0/1, speed_mbps: 1000}, {id: Gi0/2, speed_mbps: 1000}]
+  - id: dispatch
+    kind: workstation
+    room_id: gallery
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:02:02:01"}]
+  - id: weather
+    kind: workstation
+    room_id: gallery
+    interfaces: [{id: eth0, speed_mbps: 1000, mac_address: "02:00:00:02:02:02"}]
+actors:
+  - id: player
+    room_id: office
+    position: [14, 10]
+    inventory:
+      - {id: desk-lead, type: cable}
+cables:
+  - id: rack-lead
+    ports:
+      - {owner_id: SW1, port_id: Gi0/1}
+      - {owner_id: PP1, port_id: A1}
+  - id: coolant-feed
+    ports: [{owner_id: CHILL-01, port_id: Gi0/1}, {owner_id: pumps, port_id: eth0}]
+  - id: ops-feed
+    ports: [{owner_id: OPS-01, port_id: Gi0/1}, {owner_id: dispatch, port_id: eth0}]
+  - id: weather-feed
+    ports: [{owner_id: OPS-01, port_id: Gi0/2}, {owner_id: weather, port_id: eth0}]

@@ -18,10 +18,21 @@ static func display(diodes := false, seed := 0.0) -> ShaderMaterial:
 	return mat
 
 
+static var _low_motion := false
+static var _configured := false
+
+
+static func configure(settings: ConfigFile) -> void:
+	_low_motion = settings.get_value("settings", "reduced_motion", false) or settings.get_value("settings", "reduced_flashing", false)
+	_configured = true
+
+
 static func low_motion() -> bool:
-	var settings := ConfigFile.new()
-	settings.load("user://patchbay_settings.cfg")
-	return settings.get_value("settings", "reduced_motion", false) or settings.get_value("settings", "reduced_flashing", false)
+	if not _configured:
+		var settings := ConfigFile.new()
+		settings.load("user://patchbay_settings.cfg")
+		configure(settings)
+	return _low_motion
 
 
 static func rack(root: Node3D, palette: Theme) -> void:

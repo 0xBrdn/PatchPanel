@@ -44,6 +44,17 @@ func tap(action: StringName) -> void:
 	await process_frame
 
 
+func press_tab(reverse := false) -> void:
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_TAB
+		key.shift_pressed = reverse
+		key.pressed = down
+		Input.parse_input_event(key)
+		Input.flush_buffered_events()
+	await process_frame
+
+
 func run() -> void:
 	OS.set_environment("PATCHPANEL_SIDECAR", "1")
 	# A blank progress key keeps the player's actual campaign untouched.
@@ -64,6 +75,22 @@ func run() -> void:
 		return
 	await tap("interact")
 	await wait_for(func(): return "operator@" in main.terminal.prompt_text, "workstation prompt")
+	var line: LineEdit = main.terminal.get_node("Body/InputRow/Input")
+	line.text = "cat /etc/hos | head"
+	line.caret_column = "cat /etc/hos".length()
+	await press_tab()
+	await wait_for(func(): return line.text == "cat /etc/hostname | head", "inline path completion")
+	assert(line.has_focus() and line.is_editing())
+	line.text = "ip "
+	line.caret_column = line.text.length()
+	await press_tab()
+	await wait_for(func(): return main.terminal.get_completion_candidates().size() > 2, "argument suggestions")
+	var options: Array = main.terminal.get_completion_candidates()
+	await press_tab()
+	assert(line.text == options[0])
+	await press_tab(true)
+	assert(line.text == options[-1] and line.is_editing())
+	line.clear()
 	main.bench._ports.get_child(0).pressed.emit()
 	await wait_for(func(): return main.hand_lead.end_pinned, "first plug")
 	assert(main.terminal.get_node("Body/InputRow/Input").is_editing())
@@ -80,7 +107,14 @@ func run() -> void:
 	await tap("interact")
 	await wait_for(func(): return main.terminal.prompt_text == "SW1>", "switch prompt")
 	var input: LineEdit = main.terminal.get_node("Body/InputRow/Input")
-	for cmd in ["enable", "configure terminal", "vlan 20", "exit", "interface Gi0/1", "switchport access vlan 20"]:
+	input.text = "ena"
+	input.caret_column = 3
+	await press_tab()
+	await wait_for(func(): return input.text.strip_edges() == "enable", "switch completion")
+	input.text_submitted.emit(input.text)
+	await wait_for(func(): return main.terminal.prompt_text == "SW1#", "enabled prompt")
+	assert(input.is_editing() and input.has_focus())
+	for cmd in ["configure terminal", "vlan 20", "exit", "interface Gi0/1", "switchport access vlan 20"]:
 		await wait_for(func(): return main.terminal.get_ghost_text() == cmd, "suggestion for " + cmd)
 		input.text_submitted.emit("")
 	await wait_for(func(): return main._mission.outcome == "Won", "mission victory")
@@ -89,7 +123,7 @@ func run() -> void:
 		push_error("Mission did not return to the debrief")
 		quit(1)
 		return
-	# The mixer releases the two room loops after the scene has changed.
+	# The mixer releases the room loops after the scene has changed.
 	await create_timer(.2).timeout
 	print("Live mission passed")
 	quit(0)

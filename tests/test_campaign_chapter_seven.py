@@ -2,19 +2,19 @@ from pathlib import Path
 
 import pytest
 
+from patchpanel.bridge.gameplay import Gameplay
 from patchpanel.core.cabling import EthernetCable, PortRef
 from patchpanel.core.mission_monitor import Outcome
 from patchpanel.core.mission_score import score_mission
-from patchpanel.ui.menu import scenarios
 
 
 @pytest.mark.parametrize(("noise", "outcome"), [(10, Outcome.WON), (11, Outcome.RUNNING)])
 def test_review_link_replays_directory_session_under_stealth_cap(noise: int, outcome: Outcome) -> None:
-    root = Path(__file__).resolve().parents[1] / "scenarios"
-    chapter = next(s for s in scenarios(root) if s.path and s.path.name.startswith("07-red-team"))
+    chapter = next((Path(__file__).resolve().parents[1] / "scenarios/campaign").glob("07-red-team*.yaml"))
     with pytest.raises(ValueError, match="Red"):
-        chapter.start("Blue")
-    layout, mission = chapter.start("Red")
+        Gameplay(chapter, "Blue")
+    game = Gameplay(chapter, "Red")
+    layout, mission = game.services, game.monitor
     assert mission is not None
     world = layout.world
     player = world.actors[0]

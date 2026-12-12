@@ -1,21 +1,22 @@
 # PyInstaller spec for PatchPanel simulation sidecar
-block_cipher = None
+from pathlib import Path
+
+src = Path(SPECPATH).parent / "src"
 
 a = Analysis(
-    ['../src/patchpanel/__main__.py'],
-    pathex=['../src'],
+    [str(src / "patchpanel/bridge/__main__.py")],
+    pathex=[str(src)],
     binaries=[],
-    datas=[],
+    datas=[(str(src / "patchpanel/siem/*.yaml"), "patchpanel/siem"),
+           (str(src / "patchpanel/core/detection/*.yaml"), "patchpanel/core/detection")],
     hiddenimports=['patchpanel'],
     excludes=[],
-    cipher=block_cipher,
 )
-pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
     a.binaries,
-    a.zipfiles,
     a.datas,
     name='patchpanel-sidecar',
     debug=False,

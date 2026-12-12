@@ -137,7 +137,10 @@ func _on_canvas_draw() -> void:
 		var state_name: String = str(device.get("state", "unknown")).to_lower()
 		var token: StringName = STATE_TOKENS.get(state_name, &"fog")
 		var col: Color = _palette.get_color(token, &"Palette")
-		_canvas.draw_circle(pos, 3.0, col)
+		if state_name == "lift":
+			_canvas.draw_rect(Rect2(pos-Vector2(5,5), Vector2(10,10)), _palette.get_color(&"warn", &"Palette"), false, 2)
+		else:
+			_canvas.draw_circle(pos, 3.0, col)
 
 	if _player.is_finite():
 		_canvas.draw_arc(_player, 6, 0, TAU, 20, _palette.get_color(&"text", &"Palette"), 2, true)

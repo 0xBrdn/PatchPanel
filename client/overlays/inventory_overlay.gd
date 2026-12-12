@@ -93,7 +93,7 @@ func _build() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 	_hint = Label.new()
-	_hint.text = "I close · Up/Down · Enter quick-use"
+	_hint.text = preload("res://input/input_layer.gd").shortcut("inventory") + " close · Up/Down · Enter quick-use"
 	vbox.add_child(_hint)
 	_apply_colors()
 

@@ -5,12 +5,16 @@ from pathlib import Path
 
 import msgspec
 
-from patchpanel.bridge.session import BridgeSession
-from patchpanel.bridge.validation import CommandIntake, MAX_MESSAGE_BYTES, encode_message
 from patchpanel.bridge.gameplay import Gameplay
+from patchpanel.bridge.session import BridgeSession
+from patchpanel.bridge.validation import (
+    MAX_MESSAGE_BYTES,
+    CommandIntake,
+    encode_message,
+)
 
 
-async def serve(scenario: Path, token: str, role='Blue', sandbox=False, **options) -> None:
+async def serve(scenario: Path, token: str, role=None, sandbox=False, **options) -> None:
     game = Gameplay(scenario, role, sandbox=sandbox, **options)
     session = BridgeSession(game.world, token=token, gameplay=game)
     try:
@@ -40,7 +44,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("scenario", type=Path)
     parser.add_argument("--bridge-token", required=True)
-    parser.add_argument("--role", choices=["Blue", "Red"], default="Blue")
+    parser.add_argument("--role", choices=["Blue", "Red"])
     parser.add_argument("--sandbox", action="store_true")
     parser.add_argument("--preset", choices=["small_office", *Gameplay.PRESETS], default="small_office")
     parser.add_argument("--save-dir", type=Path)

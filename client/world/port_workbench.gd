@@ -38,7 +38,7 @@ func _init() -> void:
 	body.add_child(_scroll)
 	_scroll.add_child(_ports)
 	var close := Button.new()
-	close.text = "Back to floor   ·   Esc"
+	close.text = "Back to floor"
 	close.pressed.connect(func() -> void: close_requested.emit())
 	body.add_child(close)
 	hide()

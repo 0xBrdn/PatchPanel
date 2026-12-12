@@ -1,70 +1,112 @@
 extends Node
-
+## One-shot pool and continuous room stems. Gains are linear in the settings file.
 signal cue_played(cue: String)
+
+const EFFECTS := [
+	"key_mech_1", "key_mech_2", "key_mech_3", "ui_click", "objective_complete",
+	"rj45_click_in", "rj45_click_out", "badge_beep_denied", "badge_beep_ok",
+	"step_carpet_1", "step_carpet_2", "step_carpet_3",
+	"step_tile_1", "step_tile_2", "step_tile_3", "step_metal_1", "step_metal_2", "step_metal_3",
+	"lift_open", "lift_close", "lift_travel", "lift_bell", "door_open", "door_close",
+	"alarm_security", "siem_alert", "link_up", "link_down",
+]
+const STEMS := ["hvac", "server_fans", "open_space_murmur", "roof_wind"]
 
 var _players: Array[AudioStreamPlayer] = []
 var _streams: Dictionary = {}
+var _stems: Dictionary = {}
+var _volumes: Dictionary
 var _next := 0
-var _fans: AudioStreamPlayer
+var _floor := 0
 var _mix: Tween
 var _key := 0
-var _last_key_ms := 0
+var _step := 0
+var _last_key_ms := -100
 var _muted := false
 
 
 func _ready() -> void:
-	for cue in ["key_mech_1","key_mech_2","key_mech_3","ui_click", "objective_complete", "rj45_click_in", "rj45_click_out",
-			"badge_beep_denied", "step_carpet_1", "step_carpet_2"]:
-		var path := "res://audio/" + str(cue) + ".wav"
-		if ResourceLoader.exists(path):
-			_streams[cue] = load(path)
-	for i in 4:
+	for cue: String in EFFECTS:
+		_streams[cue] = load("res://audio/" + cue + ".wav")
+	for i in 8:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
 
 
+static func level_for(volumes: Dictionary, group: String, muted: bool) -> float:
+	if muted:
+		return 0.
+	return clampf(volumes.get("master", 1.), 0., 1.) * clampf(volumes.get(group, 1.), 0., 1.)
+
+
+func gain(group: String) -> float:
+	return level_for(_volumes, group, _muted)
+
+
 func play(cue: String, db: float = -9.0) -> void:
-	if _muted or not _streams.has(cue):
+	if not _streams.has(cue):
+		return
+	cue_played.emit(cue)
+	var volume := gain("typing" if cue.begins_with("key_mech") else "effects")
+	if volume <= 0.:
 		return
 	var player := _players[_next]
 	_next = (_next + 1) % _players.size()
 	player.stream = _streams[cue]
-	player.volume_db = db
+	player.volume_db = db + linear_to_db(volume)
 	player.play()
-	cue_played.emit(cue)
 
 
 func start_room(settings: ConfigFile) -> void:
-	_muted = settings.get_value("settings","mute_sound",false)
-	if _muted:
+	_muted = settings.get_value("settings", "mute_sound", false)
+	_volumes = settings.get_value("settings", "volumes", {})
+	if gain("ambience") == 0.:
 		return
-	_room_loop("hvac", -27.)
-	_fans = _room_loop("server_fans", -39.)
-
-
-func _room_loop(cue: String, level: float) -> AudioStreamPlayer:
-	var player := AudioStreamPlayer.new()
-	add_child(player)
-	var path := "res://audio/" + cue + ".wav"
-	if ResourceLoader.exists(path):
-		var stream := load(path).duplicate() as AudioStreamWAV
+	for cue: String in STEMS:
+		var player := AudioStreamPlayer.new()
+		add_child(player)
+		var stream := load("res://audio/" + cue + ".wav").duplicate() as AudioStreamWAV
 		stream.loop_begin = 0
-		stream.loop_end = roundi(stream.get_length()*stream.mix_rate)
+		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		player.stream = stream
-		player.volume_db = level
+		player.volume_db = -80.
 		player.play()
-	return player
+		_stems[cue] = player
+	set_at_rack(false)
+
+
+func set_level(level: int) -> void:
+	_floor = level
+	set_at_rack(false)
 
 
 func set_at_rack(near: bool) -> void:
-	if not _fans:
+	if _stems.is_empty():
 		return
 	if _mix:
 		_mix.kill()
-	_mix = create_tween()
-	_mix.tween_property(_fans,"volume_db",-21.0 if near else -39.,.46)
+	var bed := {
+		"hvac": -26. if _floor == 0 else -33.,
+		"server_fans": -21. if near else (-25. if _floor < 0 else -41.),
+		"open_space_murmur": -32. if _floor == 0 and not near else -80.,
+		"roof_wind": -26. if _floor > 0 else -80.,
+	}
+	_mix = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	for cue: String in STEMS:
+		_mix.tween_property(_stems[cue], "volume_db", bed[cue] + linear_to_db(gain("ambience")), .64)
+
+
+func footstep(surface: String, mode: String) -> void:
+	# The default office grid uses carpet even on the service and gallery decks.
+	var material := "carpet"
+	if surface in ["metal_grating", "raised_floor"] or (_floor < 0 and surface == "carpet"):
+		material = "metal"
+	elif surface in ["tile", "concrete"] or _floor > 0:
+		material = "tile"
+	_step = (_step + 1) % 3
+	play("step_%s_%d" % [material, _step + 1], -28. if mode == "sneak" else (-15. if mode == "run" else -20.))
 
 
 func keystroke(_text: String) -> void:
@@ -72,8 +114,8 @@ func keystroke(_text: String) -> void:
 	if now - _last_key_ms < 58:
 		return
 	_last_key_ms = now
-	_key = (_key+1)%3
-	play("key_mech_%d" % (_key+1),-22.)
+	_key = (_key + 1) % 3
+	play("key_mech_%d" % (_key+1), -22.)
 
 
 func _exit_tree() -> void:

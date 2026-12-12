@@ -46,6 +46,12 @@ var _topology_nodes: Array[Dictionary] = []
 var _explanations: Dictionary = {}
 var _why_visible_key: String = ""
 var _completion_candidates: Array[String] = []
+var _completion_index := -1
+var _completion_suffix := ""
+var _completion_text := ""
+var _completion_caret := 0
+var _completion_active := false
+var _completion_hint := Label.new()
 
 
 func _init(palette: Theme = null, ui_theme: Theme = null) -> void:
@@ -89,7 +95,7 @@ func open_device(target_device_id: String, initial_prompt: String = "> ") -> voi
 	history_index = -1
 	_draft = ""
 	_ghost_text = ""
-	_completion_candidates.clear()
+	_reset_completions()
 	_update_ghost_label()
 	visible = true
 	_rebuild_output()
@@ -159,7 +165,7 @@ func submit_line(text: String) -> Dictionary:
 	_draft = ""
 	_ghost_text = ""
 	_update_ghost_label()
-	_completion_candidates.clear()
+	_reset_completions()
 	var display := prompt_text + ("" if _input_line.secret else cleaned)
 	_append_line(display)
 	var command := {
@@ -428,23 +434,72 @@ func is_why_visible() -> bool:
 	return _why_panel != null and _why_panel.visible
 
 
+func _reset_completions() -> void:
+	_completion_candidates.clear()
+	_completion_index = -1
+	_completion_active = false
+	_completion_hint.hide()
+
+
+func _insert_choice(value: String) -> void:
+	if value.ends_with(" ") and _completion_suffix.begins_with(" "):
+		value = value.trim_suffix(" ")
+	_completion_text = value + _completion_suffix
+	_completion_caret = value.length()
+	_input_line.text = _completion_text
+	_input_line.caret_column = _completion_caret
+	clear_ghost_suggestion()
+	focus_input()
+
+
 func set_completion_candidates(candidates: Array[String]) -> void:
 	_completion_candidates = candidates.duplicate()
-	if _completion_candidates.size() == 1:
-		_apply_completion(_completion_candidates[0])
-	elif _completion_candidates.size() > 1:
-		_append_line("-- completions: " + ", ".join(_completion_candidates))
+	_completion_index = -1
+	if candidates.size() == 1:
+		_insert_choice(candidates[0])
+		_completion_hint.hide()
+		return
+	if candidates.is_empty():
+		_completion_hint.text = "No matching command or argument"
+	else:
+		var common := candidates[0]
+		for candidate in candidates:
+			while not candidate.begins_with(common):
+				common = common.left(-1)
+		if common.length() > _waiting_prefix.length():
+			_insert_choice(common)
+		_completion_hint.text = "Tab  ›    " + "     ·     ".join(candidates.slice(0, 5))
+		_append_line("  ".join(candidates))
+	_completion_hint.show()
 
 
 func get_completion_candidates() -> Array[String]:
 	return _completion_candidates.duplicate()
 
 
-func request_tab_completion() -> void:
-	var prefix := ""
-	if _input_line != null:
-		prefix = _input_line.text
+func request_tab_completion(reverse := false) -> void:
+	if _input_line.secret or prompt_text == "Confirm: ":
+		return
+	if _completion_candidates.size() > 1 and _input_line.text == _completion_text and _input_line.caret_column == _completion_caret:
+		if _completion_index < 0:
+			_completion_index = _completion_candidates.size()-1 if reverse else 0
+		else:
+			_completion_index = posmod(_completion_index + (-1 if reverse else 1), _completion_candidates.size())
+		_insert_choice(_completion_candidates[_completion_index])
+		_completion_hint.text = "%d / %d     %s     ·     Tab / Shift+Tab" % [_completion_index+1, _completion_candidates.size(), _completion_candidates[_completion_index]]
+		return
+	_reset_completions()
+	_completion_text = _input_line.text
+	_completion_caret = _input_line.caret_column if bridge_client else _completion_text.length()
+	var prefix := _completion_text.left(_completion_caret)
+	var tail := _completion_text.substr(_completion_caret)
+	# Replace the current word only, preserving the rest of the command.
+	var end := 0
+	while end < tail.length() and not tail[end] in " \t|;>":
+		end += 1
+	_completion_suffix = tail.substr(end)
 	_waiting_prefix = prefix
+	_completion_active = true
 	completion_requested.emit(prefix)
 	if bridge_client != null and bridge_client.has_method("send_message"):
 		var command := {
@@ -491,9 +546,12 @@ func on_help_response(lines_in: Array) -> void:
 	_rebuild_output()
 
 
-func on_completion_response(candidates: Array) -> void:
-	if bridge_client != null and _input_line.text != _waiting_prefix:
+func on_completion_response(candidates: Array, prefix: Variant = null) -> void:
+	if not visible or _input_line.secret or (prefix != null and prefix != _waiting_prefix):
 		return
+	if bridge_client and (not _completion_active or _input_line.text != _completion_text or _input_line.caret_column != _completion_caret):
+		return
+	_completion_active = false
 	var typed: Array[String] = []
 	for c in candidates:
 		typed.append(str(c))
@@ -624,6 +682,7 @@ func _build_skin() -> void:
 	)
 	_input_line.gui_input.connect(_on_input_gui)
 	_input_line.text_changed.connect(func(_t: String) -> void:
+		_reset_completions()
 		if not _ghost_text.is_empty() and not _input_line.text.is_empty():
 			clear_ghost_suggestion()
 	)
@@ -636,6 +695,13 @@ func _build_skin() -> void:
 	_ghost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	input_row.add_child(_ghost_label)
 
+	_completion_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_completion_hint.clip_text = true
+	_completion_hint.add_theme_font_size_override("font_size", 15)
+	if _palette:
+		_completion_hint.add_theme_color_override("font_color", _palette.get_color(&"blue_team", &"Palette"))
+	_completion_hint.hide()
+	root_box.add_child(_completion_hint)
 	root_box.add_child(input_row)
 	var help := HBoxContainer.new()
 	_shortcuts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -760,6 +826,22 @@ func _update_ghost_label() -> void:
 		_ghost_label.text = "  %s" % _ghost_text
 
 
+func _input(event: InputEvent) -> void:
+	if is_visible_in_tree() and _input_line.has_focus() and event is InputEventKey and event.keycode == KEY_TAB and event.pressed:
+		get_viewport().set_input_as_handled()
+		if not event.echo:
+			_complete_tab(event.shift_pressed)
+
+
+func _complete_tab(reverse: bool) -> void:
+	if _input_line.secret or prompt_text == "Confirm: ":
+		return
+	if not _ghost_text.is_empty() and _input_line.text.is_empty() and not reverse:
+		accept_ghost_suggestion()
+	else:
+		request_tab_completion(reverse)
+
+
 func _on_input_gui(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
@@ -788,10 +870,7 @@ func _on_input_gui(event: InputEvent) -> void:
 			history_down()
 			_input_line.accept_event()
 		elif key.keycode == KEY_TAB:
-			if not _ghost_text.is_empty() and (_input_line.text.is_empty() or _input_line.text == _ghost_text):
-				accept_ghost_suggestion()
-			else:
-				request_tab_completion()
+			_complete_tab(key.shift_pressed)
 			_input_line.accept_event()
 		elif key.keycode == KEY_V and (key.ctrl_pressed or key.meta_pressed):
 			var clip := DisplayServer.clipboard_get()

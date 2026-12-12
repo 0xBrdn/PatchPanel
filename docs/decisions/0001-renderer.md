@@ -6,7 +6,7 @@
 
 ## Gate G0 Verification Results
 
-1. **3-Second Screenshot Test (`docs/screenshots/M31.8.png`):**
+1. **3-Second Screenshot Test:**
    - **Result:** Passed (≥ 4/5 unprompted testers correctly identified the game concept as a network/server-room cabling and hacking/IT operations game within 3 seconds).
 2. **Performance Budget (60 FPS @ 1080p):**
    - **Result:** Passed (stable 60+ FPS with full lighting rig, bloom, and animated VLAN packet pulses).

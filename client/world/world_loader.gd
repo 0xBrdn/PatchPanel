@@ -1,12 +1,20 @@
 class_name WorldLoader
 extends Node3D
 
+signal sound(cue: String)
+
 const Props := preload("res://props/props_v1.gd")
 const Details := preload("res://world/office_details.gd")
 const Structure := preload("res://world/structure_builder.gd")
 
+const Exterior := preload("res://world/architectural_exterior.gd")
+const LiftModel := preload("res://world/lift_model.gd")
+var lifts := {}
+var _base_floor := 0
+
 const FLOOR_SHADER := preload("res://render/floor_panels.gdshader")
 
+var detailed := true
 var palette: Theme
 var _markers: Dictionary = {}
 var _focused := ""
@@ -47,6 +55,7 @@ func clear_world() -> void:
 		for child in container.get_children():
 			container.remove_child(child)
 			child.queue_free()
+	lifts.clear()
 	_goal = null
 	_people.clear()
 	_cameras.clear()
@@ -57,7 +66,8 @@ func clear_world() -> void:
 	_devices.clear()
 
 
-func load_snapshot(snapshot: Dictionary) -> void:
+func load_snapshot(snapshot: Dictionary, base_floor := 0, floor_bounds := Rect2()) -> void:
+	_base_floor = base_floor
 	clear_world()
 	var entities: Array = snapshot.get("entities", [])
 	palette = get_node("/root/Palette").theme
@@ -78,7 +88,24 @@ func load_snapshot(snapshot: Dictionary) -> void:
 			var node := _build_room(id, fields, room_index, openings)
 			_rooms[id] = node
 			_rooms_root.add_child(node)
+			var bounds: Array = fields.get("bounds", [])
+			if bounds.size() == 4:
+				var half := Vector3(bounds[2],0,bounds[3])*.5
+				preload("res://world/atmosphere.gd").install(node, palette, half, int(fields.get("floor",0)),
+					get_parent().get_node_or_null("LightBudget"), _animate, detailed)
 			room_index += 1
+			if fields.has("lift"):
+				var info: Dictionary = fields.lift
+				var car := LiftModel.new()
+				car.name = info.id
+				car.position = Vector3(info.tile[0], 0, info.tile[1])
+				_extras.add_child(car)
+				car.build(palette, int(fields.floor), _animate)
+				car.sound.connect(sound.emit)
+				lifts[info.id] = car
+				_add_marker(car, info.id, "LIFT", 3.24)
+				_markers[info.id].text = "LIFT   /   B1    G    L1"
+				_markers[info.id].position.z = -.79
 			var fixtures: Dictionary = fields.get("fixtures", {})
 			for key: String in fixtures:
 				var tile: Array = fixtures[key]
@@ -124,6 +151,12 @@ func load_snapshot(snapshot: Dictionary) -> void:
 					if not budget.attach(task,node,&"device"):
 						task.free()
 
+	if floor_bounds.has_area():
+		var exterior := Exterior.new()
+		exterior.name = "Exterior"
+		_extras.add_child(exterior)
+		exterior.build(floor_bounds, base_floor, palette, _animate, detailed)
+
 
 func get_room_node(id: String) -> Node3D:
 	return _rooms.get(id, null)
@@ -141,15 +174,19 @@ func _build_room(id: String, fields: Dictionary, index: int, openings: Array) ->
 	var node := Node3D.new()
 	node.name = id
 	var floor_num := int(fields.get("floor", 0))
-	node.position = Vector3(index * 12.0, floor_num * 4.0, 0)
+	node.position = Vector3(index * 12.0, (floor_num - _base_floor) * 4.0, 0)
 	var bounds: Array = fields.get("bounds", [])
 	if bounds.size() == 4:
 		var half := Vector3(float(bounds[2]), 0, float(bounds[3])) * .5
-		node.position = Vector3(float(bounds[0]) - .5 + half.x, floor_num * 4.0, float(bounds[1]) - .5 + half.z)
+		node.position = Vector3(float(bounds[0]) - .5 + half.x, (floor_num - _base_floor) * 4.0, float(bounds[1]) - .5 + half.z)
 		var floor_mat := ShaderMaterial.new()
 		floor_mat.shader = FLOOR_SHADER
 		floor_mat.set_shader_parameter("room_half", Vector2(half.x,half.z))
 		floor_mat.set_shader_parameter("steel", palette.get_color(&"steel_500", &"Palette").lightened(.15))
+		floor_mat.set_shader_parameter("deck", floor_num)
+		floor_mat.set_shader_parameter("animate", _animate)
+		var guide := &"ok" if floor_num < 0 else (&"warn" if floor_num > 0 else &"blue_team")
+		floor_mat.set_shader_parameter("guide", palette.get_color(guide, &"Palette"))
 		floor_mat.set_shader_parameter("seam", palette.get_color(&"steel_700", &"Palette"))
 		Props._add_box(node, "Slab", Vector3(2*half.x,.25,2*half.z), Vector3(0,-.125,0), floor_mat)
 		var wall := Props._material(palette, &"steel_500", false)
@@ -173,7 +210,7 @@ func _build_room(id: String, fields: Dictionary, index: int, openings: Array) ->
 					node.add_child(segment)
 					Props._add_box(segment, "Skirting", Vector3(end-start,.18,.24), Vector3(0,-1.14,0), trim)
 					Props._add_box(segment, "Crown", Vector3(end-start,.12,.27), Vector3(0,1.22,0), trim)
-					Details.wall(segment,palette,end-start,axis==1,index+1)
+					Details.wall(segment,palette,end-start,axis==1,index+1,floor_num)
 				start = cut + .7
 	node.set_meta("room_name", str(fields.get("name", id)))
 	node.set_meta("building_id", str(fields.get("building_id", "main")))
@@ -202,6 +239,10 @@ func focus_target(id: String) -> void:
 	if _markers.has(_focused):
 		_markers[_focused].modulate = palette.get_color(&"text", &"Palette")
 		_markers[_focused].scale = Vector3.ONE
+	if lifts.has(_focused):
+		lifts[_focused].set_open(false)
+	if lifts.has(id):
+		lifts[id].set_open(true)
 	_focused = id
 	if _markers.has(id):
 		_markers[id].modulate = palette.get_color(&"blue_team", &"Palette")
@@ -273,7 +314,7 @@ func _build_device(id: String, fields: Dictionary) -> Node3D:
 func guide_to(id: String) -> void:
 	if _goal:
 		_goal.hide()
-	var device := get_device_node(id)
+	var device: Node3D = lifts.get(id, get_device_node(id))
 	if not device:
 		return
 	if not _goal:

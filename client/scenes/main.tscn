@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/isometric_camera.gd" id="2_camera"]
@@ -6,6 +6,16 @@
 [ext_resource type="Script" path="res://lighting/light_budget.gd" id="4_budget"]
 [ext_resource type="Shader" path="res://render/vignette.gdshader" id="5_vignette"]
 [ext_resource type="Script" path="res://cables/routed_cable.gd" id="6_cable"]
+[ext_resource type="Shader" path="res://render/district.gdshader" id="7_district"]
+
+[sub_resource type="ShaderMaterial" id="DistrictMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("7_district")
+
+[sub_resource type="QuadMesh" id="DistrictPlane"]
+resource_local_to_scene = true
+material = SubResource("DistrictMaterial")
+size = Vector2(2, 2)
 
 [sub_resource type="Gradient" id="NormalGrade"]
 offsets = PackedFloat32Array(0, 0.2, 0.55, 1)
@@ -128,3 +138,10 @@ script = ExtResource("4_budget")
 [node name="IsometricCamera" type="Camera3D" parent="."]
 current = true
 script = ExtResource("2_camera")
+
+[node name="District" type="MeshInstance3D" parent="IsometricCamera"]
+position = Vector3(0, 0, -140)
+cast_shadow = 0
+ignore_occlusion_culling = true
+gi_mode = 0
+mesh = SubResource("DistrictPlane")

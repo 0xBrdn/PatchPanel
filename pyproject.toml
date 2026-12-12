@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "patchpanel"
 dynamic = ["version"]
-description = "A 2D sandbox for physical network infrastructure and cybersecurity."
+description = "Simulation and Godot bridge for the PatchPanel network infrastructure game."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "LicenseRef-PatchPanel-Player"
@@ -15,12 +15,9 @@ dependencies = ["PyYAML>=6", "msgspec>=0.19"]
 patchpanel-validate = "patchpanel.core.scenario:main"
 
 [project.optional-dependencies]
-ui = ["pygame"]
-audio = ["pygame"]
 test = ["pytest"]
 
 [tool.setuptools.package-data]
-"patchpanel.audio" = ["event_sounds.yaml"]
 "patchpanel.siem" = ["baseline.yaml", "ransomware_exercise.yaml"]
 "patchpanel.core.detection" = ["tool_noise.yaml"]
 

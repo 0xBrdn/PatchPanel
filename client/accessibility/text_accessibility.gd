@@ -25,12 +25,6 @@ func briefing_font_size() -> int:
 	return body_font_size() + (2 if dyslexia_font else 0)
 
 
-func font_path() -> String:
-	if dyslexia_font:
-		return "res://assets/fonts/dyslexia_body.ttf"
-	return "res://assets/fonts/default_body.ttf"
-
-
 func contrast_ok(fg: Color, bg: Color) -> bool:
 	var l1 := _rel_luminance(fg)
 	var l2 := _rel_luminance(bg)

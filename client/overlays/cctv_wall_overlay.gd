@@ -154,7 +154,7 @@ func _build() -> void:
 	vbox.add_child(_grid)
 
 	_hint = Label.new()
-	_hint.text = "V close · Left/Right switch camera"
+	_hint.text = preload("res://input/input_layer.gd").shortcut("cctv") + " close · Left/Right switch camera"
 	vbox.add_child(_hint)
 	_apply_colors()
 
