@@ -1,8 +1,7 @@
 class_name DetectionVignetteFx
 extends CanvasLayer
 
-## Detection vignette intensity + music-state hooks for §9 / M42.5.
-## Grades: normal -> tension -> critical (maps elevated/lockdown from sim).
+## Map simulation alert levels to vignette intensity and music cues.
 
 signal grade_changed(grade: String)
 signal music_state_changed(state: String)

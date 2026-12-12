@@ -1,4 +1,4 @@
-# Additive optional objective + coach hint for M39.9 (does not replace base scenario).
+# Optional basement objective and lift guidance for the office scenario.
 schema_version: 2
 optional_objectives:
   - id: Visit basement server room
