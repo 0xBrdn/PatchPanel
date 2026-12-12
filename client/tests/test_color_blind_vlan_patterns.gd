@@ -1,32 +1,39 @@
 extends SceneTree
 
-const ColorBlindSupport := preload("res://accessibility/color_blind.gd")
-const VlanPatternDraw := preload("res://accessibility/vlan_pattern_draw.gd")
+const Patterns := preload("res://accessibility/vlan_pattern_draw.gd")
+const Cable := preload("res://cables/routed_cable.gd")
+const Terminal := preload("res://terminal/terminal_window.gd")
 
 
 func _initialize() -> void:
-	call_deferred("run")
+	run.call_deferred()
 
 
 func run() -> void:
-	var cb := ColorBlindSupport.new()
-	assert(cb.resolve_sprite_key("office_plant") == "office_plant")
-	cb.set_enabled(true)
-	assert(cb.resolve_sprite_key("office_plant") == "office_plant_color_blind_safe")
-	assert(cb.sprite_suffix() == "_color_blind_safe")
-
-	var seen: Dictionary = {}
-	for vlan in range(0, 10):
-		var pattern := VlanPatternDraw.pattern_for(vlan)
-		seen[pattern] = true
-		assert(VlanPatternDraw.dash_lengths(pattern).size() >= 2)
-		var legend := cb.vlan_legend_text(vlan)
-		assert(legend.find(str(vlan)) != -1)
-		assert(legend.find(pattern) != -1)
-	assert(seen.size() >= 3)
-
-	assert(cb.encode_status("ok").find("solid") != -1)
-	assert(cb.encode_status("alarm").find("braid") != -1)
-
-	print("test_color_blind_vlan_patterns OK")
-	quit(0)
+	var palette := root.get_node("Palette")
+	var terminal := Terminal.new(palette.theme)
+	root.add_child(terminal)
+	var seen := {}
+	for enabled: bool in [true, false]:
+		palette.set_color_blind_safe(enabled)
+		for slot: int in palette.vlan_colors.size():
+			var vlan := slot + 16
+			var pattern := Patterns.pattern_for(vlan)
+			var cable := Cable.new()
+			cable.route = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT])
+			cable.vlan_slot = slot
+			cable.traffic = 0.
+			root.add_child(cable)
+			var marks: Variant = cable._jacket.get_shader_parameter("marks")
+			if enabled:
+				assert(marks == Patterns.dash_lengths(pattern))
+				assert(not seen.has(marks))
+				seen[marks] = true
+			else:
+				assert(marks == null or marks == Vector4.ZERO)
+			terminal.set_ports([{"name":"Gi0/1", "state":"up", "vlan":str(vlan)}])
+			assert(terminal.get_diagram_text().contains(" · " + pattern) == enabled)
+			cable.free()
+	terminal.free()
+	print("VLAN jacket patterns and terminal labels agree")
+	quit()

@@ -7,6 +7,7 @@ signal completion_requested(prefix: String)
 signal help_requested(token: String)
 signal why_toggled(error_key: String, visible: bool)
 
+const Patterns := preload("res://accessibility/vlan_pattern_draw.gd")
 const MAX_SCROLLBACK := 500
 const KEYWORDS: Array[String] = [
 	"show", "configure", "interface", "vlan", "trunk", "access",
@@ -801,10 +802,13 @@ func _rebuild_diagram() -> void:
 		_diagram.append_text("• %s [%s]\n" % [_escape_bbcode(nid), _escape_bbcode(ntype)])
 	if not _ports.is_empty():
 		_diagram.append_text("\n[color=%s]PORTS[/color]\n" % title_col)
+		var show_patterns := is_inside_tree() and bool(get_node("/root/Palette").color_blind_safe)
 		for port: Dictionary in _ports:
 			var name := str(port.get("name", "?"))
 			var state := str(port.get("state", "unknown")).to_lower()
 			var vlan := str(port.get("vlan", "-"))
+			if show_patterns and vlan.is_valid_int():
+				vlan += " · " + Patterns.pattern_for(int(vlan))
 			var col := fog_col
 			if state == "up":
 				col = ok_col

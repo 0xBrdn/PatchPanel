@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 
 uniform vec4 vlan_color : source_color;
+uniform vec4 marks = vec4(0.0);
 uniform float flow = 0.0;
 uniform float phase = 0.0;
 uniform float burst = 0.0;
@@ -20,6 +21,14 @@ void fragment() {
 	float activity = pow(max(0.0, cos(s * direction * 7.0 - TIME * 22.0 + phase)), 8.0);
 	float pulse = (head * 1.6 + core * 2.5) * flow + burst * activity * 3.8;
 	vec3 tint = vlan_color.rgb;
+	// Static jacket markings stay readable when packet motion is disabled.
+	float period = dot(marks, vec4(1.0));
+	if (period > 0.0) {
+		float offset = mod(s, period);
+		float second = marks.x + marks.y;
+		bool ink = offset < marks.x || (offset >= second && offset < second + marks.z);
+		tint = ink ? mix(tint, vec3(1.0), 0.34) : tint * 0.33;
+	}
 	ALBEDO = tint * (0.32 + braid - ribs * 0.11) + vec3(0.028);
 	ROUGHNESS = 0.36;
 	METALLIC = 0.26;

@@ -3,6 +3,7 @@ extends Node
 const SOURCE := "res://theme/v3.yaml"
 
 var theme := Theme.new()
+var color_blind_safe := false
 var vlan_colors := PackedColorArray()
 var _tokens: Dictionary
 var _safe_tokens: Dictionary
@@ -21,6 +22,7 @@ func _ready() -> void:
 
 
 func set_color_blind_safe(enabled: bool) -> void:
+	color_blind_safe = enabled
 	for token in _tokens:
 		var hex: String = _safe_tokens.get(token, _tokens[token]) if enabled else _tokens[token]
 		theme.set_color(token.replace("-", "_"), &"Palette", Color.html(hex))
