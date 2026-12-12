@@ -16,7 +16,34 @@ def macchanger(state: ShellState, command: Command, stdin: str) -> CommandResult
 
 def ip(state: ShellState, command: Command, stdin: str) -> CommandResult:
     lines = []
-    if command.args in (("a",), ("addr",), ("address",)):
+    args = list(command.args)
+    brief = bool(args and args[0] in ("-br", "-brief"))
+    stats = bool(args and args[0] in ("-s", "-stats"))
+    if brief or stats:
+        args.pop(0)
+    if stats and (not args or args[0] not in ("link", "l")):
+        return CommandResult(stderr="usage: ip -s link [show] [dev NAME]\n", exit_code=1)
+    if len(args) >= 2 and args[1] in ("show", "list"):
+        args.pop(1)
+    if args and args[0] in ("link", "l", "addr", "a", "address") and (brief or args[0] in ("link", "l")):
+        link = args[0] in ("link", "l")
+        selected = args[1:]
+        if selected and selected[0] == "dev":
+            selected = selected[1:]
+        for name, (host, prefix) in state.interfaces.items():
+            if selected and selected != [name]:
+                continue
+            nic = host.interface
+            status = "UP" if nic.admin_up and nic.link_up else "DOWN"
+            value = host.mac if link else (f"{host.address}/{prefix}" if host.address else "")
+            lines.append(f"{name:<16} {status:<8} {value}")
+        if stats:
+                frames = state.captures[name].snapshot()
+                sent = sum(entry.frame.source_mac == host.mac for entry in frames)
+                lines.append(f"    Captured packets: RX {len(frames) - sent}  TX {sent}")
+        if selected and not lines:
+            return CommandResult(stderr="ip: unknown interface\n", exit_code=1)
+    elif tuple(args) in (("a",), ("addr",), ("address",)):
         lines.extend(("1: lo: <LOOPBACK,UP,LOWER_UP> state UNKNOWN", "    inet 127.0.0.1/8 scope host lo"))
         for index, (name, (host, prefix)) in enumerate(state.interfaces.items(), 2):
             nic = host.interface
@@ -30,7 +57,7 @@ def ip(state: ShellState, command: Command, stdin: str) -> CommandResult:
             lines.append(f"    link/ether {host.mac}")
             if host.address is not None:
                 lines.append(f"    inet {host.address}/{prefix} scope global {name}")
-    elif command.args in (("r",), ("route",)):
+    elif tuple(args) in (("r",), ("route",)):
         for name, (host, prefix) in state.interfaces.items():
             if host.address is None or not host.interface.admin_up or not host.interface.link_up:
                 continue
@@ -38,7 +65,7 @@ def ip(state: ShellState, command: Command, stdin: str) -> CommandResult:
                 lines.append(f"default via {host.lease.gateway} dev {name} proto dhcp")
             network = IPv4Network((host.address, prefix), strict=False)
             lines.append(f"{network} dev {name} proto kernel scope link src {host.address}")
-    elif command.args in (("neigh",), ("neighbor",)):
+    elif tuple(args) in (("neigh",), ("neighbor",)):
         for name, (host, _) in state.interfaces.items():
             for address, mac in sorted(host.arp_cache.items()):
                 lines.append(f"{address} dev {name} lladdr {mac} REACHABLE")

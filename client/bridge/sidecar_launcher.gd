@@ -44,6 +44,15 @@ func is_running() -> bool:
 	return pid > 0 and OS.is_process_running(pid)
 
 
+func send_command(payload: Dictionary) -> Error:
+	if _stdio == null:
+		return ERR_CONNECTION_ERROR
+	var data := (JSON.stringify(payload) + "\n").to_utf8_buffer()
+	if data.size() > 65537:
+		return ERR_INVALID_DATA
+	return OK if _stdio.store_buffer(data) else ERR_FILE_CANT_WRITE
+
+
 func poll_logs() -> PackedStringArray:
 	var captured := PackedStringArray()
 	for i in 2:
@@ -56,7 +65,8 @@ func poll_logs() -> PackedStringArray:
 		while newline >= 0:
 			var line: String = _pending[i].slice(0, newline).get_string_from_utf8().strip_edges()
 			_pending[i] = _pending[i].slice(newline + 1)
-			logs.append(line)
+			if not line.begins_with("{"):
+				logs.append(line)
 			captured.append(line)
 			log_line.emit(line)
 			newline = _pending[i].find(10)

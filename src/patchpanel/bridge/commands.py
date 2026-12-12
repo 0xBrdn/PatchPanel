@@ -6,6 +6,7 @@ from patchpanel.bridge.schema import (
 )
 from patchpanel.core.actor import Actor
 from patchpanel.core.cabling import EthernetCable, PortRef as CorePortRef
+from patchpanel.core.scenario import MapLayout
 from patchpanel.core.spatial.grid import TileGrid
 from patchpanel.core.topology import World
 from patchpanel.core.world import Door, PhysicalDevice
@@ -30,12 +31,14 @@ class CommandDispatcher:
         world: World,
         *,
         actor_id: str | None = None,
+        layout: MapLayout | None = None,
         grids: Mapping[str, TileGrid] | None = None,
         on_open_device: Callable[[PhysicalDevice], None] | None = None,
         on_terminal_input: Callable[[TerminalInput], bool] | None = None,
     ) -> None:
         self._world = world
         self._actor_id = actor_id
+        self._layout = layout
         self._grids = dict(grids) if grids is not None else {}
         self._on_open_device = on_open_device
         self._on_terminal_input = on_terminal_input
@@ -133,7 +136,15 @@ class CommandDispatcher:
         actor = self._actor()
         door = self._find_door(action.target_id)
         if door is not None:
-            return actor.move_through(door, actor.position, self._world.cabling.events)
+            arrival = actor.position
+            if self._layout and door.id in self._layout.doors:
+                dx, dz = self._layout.doors[door.id]
+                if max(abs(dx - arrival[0]), abs(dz - arrival[1])) > 2:
+                    return False
+                other = door.room_b_id if actor.room_id == door.room_a_id else door.room_a_id
+                x, z, w, h = self._layout.rooms[other]
+                arrival = (max(x+1, min(dx, x+w-2)), max(z+1, min(dz, z+h-2)))
+            return actor.move_through(door, arrival, self._world.cabling.events)
         device = self._find_device(action.target_id)
         if device is not None:
             if device.room_id != actor.room_id:

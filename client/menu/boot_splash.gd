@@ -5,6 +5,7 @@ signal finished
 
 var _palette: Theme
 var _label: Label
+var _progress := ProgressBar.new()
 var _running: bool = false
 var _elapsed: float = 0.0
 var duration: float = 1.2
@@ -43,11 +44,21 @@ func is_running() -> bool:
 func _build() -> void:
 	_label = Label.new()
 	_label.name = "Title"
-	_label.text = "PATCH PANEL"
+	_label.text = "P A T C H P A N E L"
+	_label.add_theme_font_size_override("font_size",56)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_label)
+	_progress.anchor_left = .33
+	_progress.anchor_right = .67
+	_progress.anchor_top = .56
+	_progress.anchor_bottom = .56
+	_progress.custom_minimum_size.y = 5
+	_progress.show_percentage = false
+	_label.add_child(_progress)
+	_progress.offset_top = 54
+	_progress.offset_bottom = 60
 	_apply_colors()
 	set_process(false)
 
@@ -56,6 +67,7 @@ func _process(delta: float) -> void:
 	if not _running:
 		return
 	_elapsed += delta
+	_progress.value = clampf(_elapsed/duration,0,1)*100.
 	if _elapsed >= duration:
 		_complete()
 

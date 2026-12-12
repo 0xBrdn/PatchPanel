@@ -18,6 +18,9 @@ var _title: Label
 var _tool_label: Label
 var _status: Label
 var _list: VBoxContainer
+var _board: Control
+var _wire_start := ""
+const CELL := 30
 
 
 func _init(palette: Theme = null) -> void:
@@ -47,6 +50,82 @@ func toggle() -> void:
 	set_visible_ui(not _visible_ui)
 
 
+func load_layout(store: StateStore) -> void:
+	_rooms.clear()
+	_props.clear()
+	_ports.clear()
+	_cables.clear()
+	_selected = ""
+	for entry: Dictionary in store.entities_of_kind("room"):
+		var bounds: Array = entry.fields.get("bounds", [])
+		if bounds.size() == 4:
+			_rooms.append({"id":entry.id, "cell":bounds.slice(0, 2), "extent":bounds.slice(2)})
+	for entry: Dictionary in store.entities_of_kind("device"):
+		if entry.fields.has("position"):
+			_props.append({"id":entry.id, "cell":entry.fields.position})
+	for entry: Dictionary in store.entities_of_kind("port"):
+		_ports.append({"id":entry.id, "owner":entry.fields.owner_id})
+		if entry.fields.get("port_kind") == "wall_jack" and entry.fields.has("position"):
+			_props.append({"id":entry.id, "cell":entry.fields.position})
+	for entry: Dictionary in store.entities_of_kind("cable"):
+		var ends: Array = entry.fields.endpoints
+		if ends.size() == 2:
+			var renderer := preload("res://cables/cable_renderer.gd")
+			_cables.append({"id":entry.id, "a":renderer._endpoint_key(ends[0]), "b":renderer._endpoint_key(ends[1])})
+	_refresh_list()
+
+
+func set_status(text: String) -> void:
+	_status.text = text
+
+
+func _draw_board() -> void:
+	if not _palette:
+		return
+	var edge := _palette.get_color(&"line", &"Palette")
+	for axis in 2:
+		var step := Vector2.RIGHT if axis == 0 else Vector2.DOWN
+		var along := Vector2(0, _board.size.y) if axis == 0 else Vector2(_board.size.x, 0)
+		for i in ceili(_board.size[axis] / CELL):
+			_board.draw_line(step*i*CELL, step*i*CELL+along, edge, 1)
+	for entry in _rooms + _props:
+		var pos := Vector2(entry.cell[0], entry.cell[1])*CELL
+		var extent: Array = entry.get("extent", [1,1])
+		var col := _palette.get_color(&"ok" if entry.id == _selected else &"accent", &"Palette")
+		var rect := Rect2(pos, Vector2(extent[0],extent[1])*CELL)
+		if entry.has("extent"):
+			_board.draw_rect(rect, col, false, 2)
+		else:
+			_board.draw_rect(rect, col)
+		_board.draw_string(ThemeDB.fallback_font, pos+Vector2(3,-4), str(entry.id), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
+
+
+func _place(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	var cell := Vector2i(event.position / CELL)
+	match _tool:
+		"room":
+			place_room("room-%d" % (_rooms.size()+1),cell)
+		"prop":
+			place_prop("prop-%d" % (_props.size()+1),cell)
+		"port":
+			for item: Dictionary in _props:
+				if item.cell == [cell.x,cell.y]:
+					place_port("port-%d" % (_ports.size()+1),item.id)
+					return
+			set_status("Click an equipment cell to add a port")
+		"select":
+			for item in _props + _rooms:
+				if item.id == _selected:
+					item.cell = [cell.x,cell.y]
+					_refresh_list()
+					return
+			set_status("Pick a room or equipment row, then click its new cell")
+		"cable":
+			set_status("Select two ports in the list to connect them")
+
+
 func set_tool(tool_name: String) -> void:
 	if tool_name in ["room", "prop", "port", "cable", "select"]:
 		_tool = tool_name
@@ -64,7 +143,7 @@ func cycle_tool() -> void:
 
 
 func place_room(room_id: String, cell: Vector2i) -> void:
-	_rooms.append({"id": room_id, "cell": [cell.x, cell.y]})
+	_rooms.append({"id": room_id, "cell": [cell.x, cell.y], "extent": [4, 4]})
 	_selected = room_id
 	_refresh_list()
 
@@ -130,6 +209,8 @@ func export_yaml() -> String:
 	lines.append("rooms:")
 	for r in _rooms:
 		lines.append("  - id: %s" % str(r.get("id", "")))
+		var extent: Array = r.get("extent", [4, 4])
+		lines.append("    extent: [%s, %s]" % [str(extent[0]), str(extent[1])])
 		var cell = r.get("cell", [0, 0])
 		lines.append("    cell: [%s, %s]" % [str(cell[0]), str(cell[1])])
 	lines.append("props:")
@@ -147,8 +228,8 @@ func export_yaml() -> String:
 		lines.append("    a: %s" % str(c.get("a", "")))
 		lines.append("    b: %s" % str(c.get("b", "")))
 	var text := "\n".join(lines) + "\n"
+	_status.text = "Exported"
 	exported.emit(text)
-	_status.text = "exported"
 	return text
 
 
@@ -172,13 +253,23 @@ func _build() -> void:
 	_status = Label.new()
 	_status.text = "ready"
 	vbox.add_child(_status)
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(body)
+	_board = Control.new()
+	_board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_board.clip_contents = true
+	_board.draw.connect(_draw_board)
+	_board.gui_input.connect(_place)
+	body.add_child(_board)
 	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.x = 385
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(scroll)
+	body.add_child(scroll)
 	_list = VBoxContainer.new()
 	scroll.add_child(_list)
 	var hint := Label.new()
-	hint.text = "Tab tool · E export · Esc close"
+	hint.text = "Tab   Tool     Click   Place on grid     Select   Pick a row then move it     Cable   Pick two ports     E   Export layout     Esc   Close"
 	vbox.add_child(hint)
 	_apply_colors()
 
@@ -196,6 +287,7 @@ func _apply_colors() -> void:
 
 
 func _refresh_list() -> void:
+	_board.queue_redraw()
 	for c in _list.get_children():
 		c.queue_free()
 	for r in _rooms:
@@ -209,7 +301,21 @@ func _refresh_list() -> void:
 
 
 func _add_row(kind: String, id: String) -> void:
-	var row := Label.new()
+	var row := Button.new()
+	row.focus_mode = Control.FOCUS_NONE
+	row.pressed.connect(func() -> void:
+		_selected = id
+		if _tool == "cable" and kind == "port":
+			if _wire_start.is_empty():
+				_wire_start = id
+				set_status("Connect " + id + " to a second port")
+			elif _wire_start != id:
+				wire_cable("lead-%d" % (_cables.size()+1), _wire_start, id)
+				_wire_start = ""
+				set_status("Connected")
+				return
+		_refresh_list()
+	)
 	row.text = "%s: %s%s" % [kind, id, " *" if id == _selected else ""]
 	if _palette:
 		row.add_theme_color_override("font_color", _palette.get_color(&"ink", &"Palette"))

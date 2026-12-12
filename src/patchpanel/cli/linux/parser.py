@@ -124,6 +124,7 @@ class LinuxShell:
             from patchpanel.cli.linux.ufw import ufw
             from patchpanel.cli.linux.iptables import iptables
             from patchpanel.cli.linux.filesystem import COMMANDS
+            from patchpanel.cli.linux.utilities import COMMANDS as UTILITIES
             from patchpanel.cli.linux.network import ip, macchanger, ss
             from patchpanel.cli.linux.netscan import netscan
             from patchpanel.cli.linux.curl import curl
@@ -133,7 +134,7 @@ class LinuxShell:
             from patchpanel.cli.linux.tcpdump import tcpdump
             from patchpanel.cli.linux.wpa import wpa_cli
 
-            commands = {**COMMANDS, "curl": curl, "openssl": openssl, "ssh-keygen": keygen, "iptables": iptables, "ufw": ufw, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
+            commands = {**COMMANDS, **UTILITIES, "curl": curl, "openssl": openssl, "ssh-keygen": keygen, "iptables": iptables, "ufw": ufw, "ip": ip, "ss": ss, "ping": ping, "traceroute": traceroute,
                         "dig": dig, "nslookup": nslookup, "systemctl": systemctl, "journalctl": journalctl,
                         "tcpdump": tcpdump, "wpa_cli": wpa_cli, "netscan": netscan, "nmap": netscan,
                         "macchanger": macchanger, "ldapsearch": directory_command,
@@ -198,6 +199,8 @@ class LinuxShell:
                 self.cron_edit = (state, (source or "").splitlines())
                 return CommandResult((source or "") + "Append entries, :clear, :wq to save, or :q! to cancel.\n")
             return CommandResult(stderr="Usage: crontab -e|-l\n", exit_code=2)
+        if name == "help":
+            return CommandResult("  ".join(sorted(set(self.commands) | {"history", "env", "whoami", "printenv", "exit"})) + "\n")
         if name == "history":
             return CommandResult("".join(f"{n:5}  {line}\n" for n, line in enumerate(self.history, 1)))
         if name == "whoami":

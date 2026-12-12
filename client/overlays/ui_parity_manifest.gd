@@ -7,7 +7,7 @@ const LEGACY_TO_V3 := {
 	"editor": "client/overlays/map_editor_overlay.gd",
 	"preferences": "client preferences / settings UI",
 	"linux_console": "client device console (Linux)",
-	"ios_console": "client device console (IOS)",
+	"ios_console": "client device console (switch OS)",
 	"packet_inspector": "client/overlays/packet_inspector_overlay.gd",
 	"briefing": "client briefing ticket UI",
 	"inventory": "client/overlays/inventory_overlay.gd",
@@ -35,11 +35,11 @@ static func discover_legacy_screens(legacy_root: String = "res://../src/patchpan
 	if dir == null:
 		return required_legacy_screens()
 	dir.list_dir_begin()
-	var name := dir.get_next()
-	while name != "":
-		if not dir.current_is_dir() and name.ends_with(".py") and not name.starts_with("_"):
-			found.append(name.replace(".py", ""))
-		name = dir.get_next()
+	var entry: String = dir.get_next()
+	while entry != "":
+		if not dir.current_is_dir() and entry.ends_with(".py") and not entry.begins_with("_"):
+			found.append(entry.replace(".py", ""))
+		entry = dir.get_next()
 	dir.list_dir_end()
 	if found.is_empty():
 		return required_legacy_screens()

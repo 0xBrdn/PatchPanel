@@ -1,18 +1,27 @@
 shader_type spatial;
+render_mode cull_disabled;
 
 uniform vec4 vlan_color : source_color;
-uniform float mark_width;
-instance uniform float segment_length;
-instance uniform float segment_start;
-varying float distance_along;
-
-void vertex() {
-	distance_along = segment_start + VERTEX.y + segment_length * 0.5;
-}
+uniform float flow = 0.0;
+uniform float phase = 0.0;
+uniform float burst = 0.0;
+uniform float direction = 1.0;
+uniform bool linked = false;
 
 void fragment() {
-	float mark = 1.0 - smoothstep(mark_width, mark_width + 0.06, fract(distance_along / 0.55));
-	ALBEDO = vlan_color.rgb * 0.35;
-	EMISSION = vlan_color.rgb * mix(0.35, 1.25, mark);
-	ROUGHNESS = 0.7;
+	// Arc length in metres keeps the signal continuous through bends.
+	float s = UV.x;
+	float edge = 1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0);
+	float ribs = smoothstep(0.75, 0.97, cos(s * 36.0));
+	float braid = cos(s * 124.0 + UV.y * 37.699) * 0.035;
+	float train = fract((s * direction - TIME * (1.3 + flow) + phase) * 0.52);
+	float head = smoothstep(0.78, 0.995, train);
+	float core = smoothstep(0.947, 0.998, train);
+	float activity = pow(max(0.0, cos(s * direction * 7.0 - TIME * 22.0 + phase)), 8.0);
+	float pulse = (head * 1.6 + core * 2.5) * flow + burst * activity * 3.8;
+	vec3 tint = vlan_color.rgb;
+	ALBEDO = tint * (0.32 + braid - ribs * 0.11) + vec3(0.028);
+	ROUGHNESS = 0.36;
+	METALLIC = 0.26;
+	EMISSION = tint * ((linked ? 0.53 : 0.10) + 0.36 * edge * edge + pulse) + vec3(pulse * 0.36);
 }

@@ -8,14 +8,13 @@ from patchpanel.ad.auth import AuthenticationService
 from patchpanel.cli.linux.state import JournalEntry
 from patchpanel.core.events import LinkStateChanged
 from patchpanel.core.scenario import DirectoryReplay
-from patchpanel.ui.linux_console import host_state
+from patchpanel.ui.scenario_state import ScenarioState, host_state
 from patchpanel.core.events import PortRef
 from patchpanel.packets.arp import ArpRequest
 from patchpanel.packets.frame import EthernetFrame
-from patchpanel.ui.room_map import RoomMap
 
 
-def load_incident(layout: RoomMap, settings: IncidentSettings) -> None:
+def load_incident(layout: ScenarioState, settings: IncidentSettings) -> None:
     domain = Domain(settings.domain)
     domain.add_user(settings.account, token_urlsafe())
     domain.add_group(settings.privileged_group, privileged=True)
@@ -46,7 +45,7 @@ def load_incident(layout: RoomMap, settings: IncidentSettings) -> None:
         raise ValueError("Incident observer link is down")
     observer.captures[settings.observer.port_id].record(settings.observer, outgoing)
 
-def load_directory_replay(layout: RoomMap, replay: DirectoryReplay) -> None:
+def load_directory_replay(layout: ScenarioState, replay: DirectoryReplay) -> None:
     world = layout.world
     host = host_state(layout, replay.terminal.owner_id)
     domain = Domain(replay.domain)

@@ -35,6 +35,8 @@ func _init(palette: Theme = null) -> void:
 	_label.visible = false
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_label.offset_left = -192
+	_label.offset_right = 192
 	_label.offset_top = -96
 	_label.offset_bottom = -64
 	add_child(_label)
@@ -97,4 +99,8 @@ func _process(delta: float) -> void:
 func _apply_colors() -> void:
 	if _palette == null or _label == null:
 		return
-	_label.add_theme_color_override("font_color", _palette.get_color(&"ink", &"Palette"))
+	var box := StyleBoxFlat.new()
+	box.bg_color = _palette.get_color(&"ink", &"Palette")
+	box.set_content_margin_all(6)
+	_label.add_theme_stylebox_override("normal", box)
+	_label.add_theme_color_override("font_color", _palette.get_color(&"text", &"Palette"))

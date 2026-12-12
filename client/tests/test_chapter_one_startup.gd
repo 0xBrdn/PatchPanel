@@ -6,6 +6,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
+	OS.set_environment("PATCHPANEL_SIDECAR", "1")
 	var main := preload("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	var deadline := Time.get_ticks_msec() + 8000

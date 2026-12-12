@@ -18,9 +18,9 @@ func run() -> void:
 	assert(term.has_scanlines())
 	assert(term.is_bbcode_enabled())
 	assert(term.is_text_crisp())
-	assert(term.get_node("Body/ScreenFrame/Output") is RichTextLabel)
-	assert(term.get_node("Body/ScreenFrame/Scanlines") != null)
-	assert(term.get_node("Body/Input") is LineEdit)
+	assert(term.get_node("Body/Split/ScreenFrame/Output") is RichTextLabel)
+	assert(term.get_node("Body/Split/ScreenFrame/Scanlines") != null)
+	assert(term.get_node("Body/InputRow/Input") is LineEdit)
 
 	var src := FileAccess.get_file_as_string("res://terminal/terminal_window.gd")
 	assert(src.find("Color(") == -1)

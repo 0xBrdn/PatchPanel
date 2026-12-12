@@ -140,6 +140,10 @@ def _port_entities(world: World) -> list[Entity]:
 
 def _cable_entities(world: World) -> list[Entity]:
     cables_by_id: dict[str, EthernetCable] = {cable.id: cable for cable in world.cables}
+    for actor in world.actors:
+        for item in actor.inventory:
+            if isinstance(item, EthernetCable):
+                cables_by_id.setdefault(item.id, item)
     for cable in world.cabling.connected_cables():
         cables_by_id.setdefault(cable.id, cable)
 
@@ -170,6 +174,9 @@ def _actor_entities(world: World) -> list[Entity]:
             "in_transit": actor.in_transit,
             "is_npc": isinstance(actor, NPC),
         }
+        if actor.inventory:
+            fields["inventory"] = [{"id": item.id, "kind": "cable" if isinstance(item, EthernetCable)
+                                    else type(item).__name__} for item in actor.inventory]
         if isinstance(actor, NPC):
             fields["role"] = actor.role.value
             fields["state"] = actor.state.value
@@ -193,6 +200,15 @@ def build_snapshot(world: World, seq: int = 0, *, layout: MapLayout | None = Non
         for entity in entities:
             if entity.kind == "room" and entity.id in layout.rooms:
                 entity.fields["bounds"] = list(layout.rooms[entity.id])
+                if entity.id in layout.break_fixtures:
+                    entity.fields["fixtures"] = {k: list(v) for k, v in layout.break_fixtures[entity.id].items()}
+            elif entity.kind == "door" and entity.id in layout.doors:
+                entity.fields["position"] = list(layout.doors[entity.id])
+            elif entity.kind == "port":
+                if entity.id in layout.jacks:
+                    entity.fields["position"] = list(layout.jacks[entity.id])
+                elif entity.fields.get("rack_id") in layout.racks:
+                    entity.fields["position"] = list(layout.racks[entity.fields["rack_id"]])
             elif entity.kind == "device":
                 position = layout.host_tiles.get(entity.id) or layout.racks.get(str(entity.fields["rack_id"]))
                 if position is not None:

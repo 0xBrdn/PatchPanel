@@ -5,12 +5,12 @@ from time import monotonic
 import msgspec
 
 from patchpanel.bridge.schema import (
-    BridgeMessage, Command, Interact, MoveIntent, OpenDevice, Plug, ServerMessage, TerminalInput, Unplug,
+    BridgeMessage, Command, GameAction, Interact, MoveIntent, OpenDevice, Plug, ServerMessage, TerminalComplete, TerminalHelp, TerminalInput, Unplug,
 )
 
 MAX_MESSAGE_BYTES = 64 * 1024
 COMMANDS_PER_SECOND = {
-    MoveIntent: 60, Interact: 10, Plug: 10, Unplug: 10, OpenDevice: 10, TerminalInput: 30,
+    MoveIntent: 60, Interact: 10, Plug: 10, Unplug: 10, OpenDevice: 10, TerminalInput: 30, TerminalComplete: 15, TerminalHelp: 15, GameAction: 10,
 }
 
 _command_decoder = msgspec.json.Decoder(Command)

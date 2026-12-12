@@ -26,4 +26,6 @@ func run() -> void:
 	assert(modal.get_node("ModalBox/Actions/ConfirmButton").text == "Confirm")
 	assert(modal.get_node("ModalBox/Actions/CancelButton").text == "Cancel")
 
+	for fixture: Node in [tip, chip, toast, modal]:
+		fixture.free()
 	quit(0)

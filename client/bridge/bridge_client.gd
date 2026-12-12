@@ -22,6 +22,8 @@ var token: String = ""
 var state: State = State.DISCONNECTED
 var reconnect_attempts: int = 0
 
+var local_sidecar: Node
+var _command_seq := 0
 var _peer: WebSocketPeer = WebSocketPeer.new()
 var _manual_close: bool = false
 var _reconnect_timer: float = 0.0
@@ -57,13 +59,19 @@ func disconnect_from_bridge(code: int = 1000, reason: String = "Client closing")
 
 
 func send_message(payload: Dictionary) -> Error:
+	if payload.get("type") == "command":
+		payload = payload.duplicate()
+		payload["seq"] = _command_seq
+		_command_seq += 1
+	if local_sidecar != null and state == State.CONNECTED:
+		return local_sidecar.send_command(payload)
 	if state != State.CONNECTED or _peer.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		return ERR_CONNECTION_ERROR
 	return _peer.send_text(JSON.stringify(payload))
 
 
 func poll(delta: float = 0.0) -> void:
-	if state == State.DISCONNECTED:
+	if state == State.DISCONNECTED or local_sidecar != null:
 		return
 	if state == State.RECONNECTING:
 		_reconnect_timer -= delta

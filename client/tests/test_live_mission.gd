@@ -1,0 +1,95 @@
+extends SceneTree
+## Exercise the same controls, port buttons and terminal used during play.
+## Requires the Python package installed as described in the README.
+
+const Session := preload("res://menu/menu_session.gd")
+var main
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func wait_for(predicate: Callable, label: String) -> void:
+	var deadline := Time.get_ticks_msec() + 8000
+	while not predicate.call():
+		if Time.get_ticks_msec() >= deadline:
+			push_error("Live mission stalled at " + label)
+			quit(1)
+			await process_frame
+			return
+		await process_frame
+
+
+func move_to(x: int, y: int) -> void:
+	var pos: Vector3 = main.player.target_position
+	while pos.x != x or pos.z != y:
+		var action := "move_right" if pos.x < x else "move_left"
+		if pos.x == x:
+			action = "move_down" if pos.z < y else "move_up"
+		Input.action_press(action)
+		await wait_for(func(): return main.player.target_position != pos, "moving from " + str(pos))
+		Input.action_release(action)
+		pos = main.player.target_position
+		await process_frame
+	await wait_for(func(): return main.player.position == pos, "walking to " + str(pos))
+	await process_frame
+
+
+func tap(action: StringName) -> void:
+	Input.action_press(action)
+	await process_frame
+	await process_frame
+	Input.action_release(action)
+	await process_frame
+
+
+func run() -> void:
+	OS.set_environment("PATCHPANEL_SIDECAR", "1")
+	# A blank progress key keeps the player's actual campaign untouched.
+	Session.begin_mission("", "blue", "scenarios/campaign/01-small-office-lan-and-cabling.yaml")
+	main = preload("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	current_scene = main
+	await wait_for(func(): return main.store.last_seq >= 0, "initial snapshot")
+	Input.action_press("run")
+	if not main.player.has_node("LeftArm/Elbow") or not main.player.has_node("RightLeg/Knee"):
+		push_error("Missing operator joints")
+		quit(1)
+		return
+	await move_to(19, 7)
+	if main.model.phase <= 0 or main.interaction.get_prompt().id != "desk-pc":
+		push_error("Movement did not update animation or interaction target")
+		quit(1)
+		return
+	await tap("interact")
+	await wait_for(func(): return "operator@" in main.terminal.prompt_text, "workstation prompt")
+	main.bench._ports.get_child(0).pressed.emit()
+	await wait_for(func(): return main.hand_lead.end_pinned, "first plug")
+	assert(main.terminal.get_node("Body/InputRow/Input").is_editing())
+	await tap("terminal_close")
+	await move_to(19, 5)
+	await tap("interact")
+	main.bench._ports.get_child(0).pressed.emit()
+	await wait_for(func(): return main.objectives.completed_count() == 2, "link up")
+	await wait_for(func(): return main.wiring.is_plugged("desk-lead") and not main.hand_lead.visible, "lead routing")
+	assert(main.wiring._rear.has("J1") and main.wiring._rear["J1"].linked)
+	await tap("terminal_close")
+	await move_to(7, 8)
+	Input.action_release("run")
+	await tap("interact")
+	await wait_for(func(): return main.terminal.prompt_text == "SW1>", "switch prompt")
+	var input: LineEdit = main.terminal.get_node("Body/InputRow/Input")
+	for cmd in ["enable", "configure terminal", "vlan 20", "exit", "interface Gi0/1", "switchport access vlan 20"]:
+		await wait_for(func(): return main.terminal.get_ghost_text() == cmd, "suggestion for " + cmd)
+		input.text_submitted.emit("")
+	await wait_for(func(): return main._mission.outcome == "Won", "mission victory")
+	await wait_for(func(): return current_scene != main and current_scene != null, "scene transition")
+	if current_scene.current_screen() != "debrief":
+		push_error("Mission did not return to the debrief")
+		quit(1)
+		return
+	# The mixer releases the two room loops after the scene has changed.
+	await create_timer(.2).timeout
+	print("Live mission passed")
+	quit(0)

@@ -27,4 +27,6 @@ func run() -> void:
 	var slider := UiWidgetsCore.make_slider(80.0, 150.0, 100.0, ui_theme)
 	assert(slider.min_value == 80.0 and slider.max_value == 150.0 and slider.value == 100.0)
 
+	for fixture: Node in [btn, panel, tabs, toggle, slider]:
+		fixture.free()
 	quit(0)

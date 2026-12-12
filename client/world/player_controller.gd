@@ -15,6 +15,7 @@ var bridge_client: Node = null
 var room_bounds: Rect2 = Rect2(-5.3, -3.3, 10.7, 6.8)
 var obstacle_rects: Array[Rect2] = []
 
+var movement_mode := "walk"
 var _has_server_state: bool = false
 
 
@@ -68,7 +69,8 @@ func send_move_intent(direction: Vector2, mode: String = "walk") -> Dictionary:
 
 
 func apply_server_state(fields: Dictionary) -> void:
-	var raw_pos: Variant = fields.get("position", [0, 0])
+	movement_mode = str(fields.get("movement_mode", movement_mode))
+	var raw_pos: Variant = fields.get("position")
 	if typeof(raw_pos) != TYPE_ARRAY:
 		return
 	var pos: Array = raw_pos
@@ -83,5 +85,5 @@ func apply_server_state(fields: Dictionary) -> void:
 func step_interpolation(delta: float) -> void:
 	if not _has_server_state or delta <= 0.0:
 		return
-	var alpha := clampf(delta * interpolation_speed, 0.0, 1.0)
-	position = position.lerp(target_position, alpha)
+	var speed := 6.8 if movement_mode == "run" else (2.1 if movement_mode == "sneak" else 4.2)
+	position = position.move_toward(target_position, delta * speed)

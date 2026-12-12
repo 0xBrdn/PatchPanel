@@ -28,6 +28,7 @@ var _rooms: Array[Dictionary] = []
 var _devices: Array[Dictionary] = []
 var _objective_edge: Vector2 = Vector2.ZERO
 var _has_objective: bool = false
+var _player := Vector2.INF
 var _map_size: Vector2 = Vector2(160.0, 120.0)
 
 
@@ -47,6 +48,11 @@ func configure(palette: Theme, ui_theme: Theme) -> void:
 	if _ui_theme != null:
 		theme = _ui_theme
 	_apply_panel_style()
+	_canvas.queue_redraw()
+
+
+func set_player(point: Vector2) -> void:
+	_player = point
 	_canvas.queue_redraw()
 
 
@@ -132,6 +138,10 @@ func _on_canvas_draw() -> void:
 		var token: StringName = STATE_TOKENS.get(state_name, &"fog")
 		var col: Color = _palette.get_color(token, &"Palette")
 		_canvas.draw_circle(pos, 3.0, col)
+
+	if _player.is_finite():
+		_canvas.draw_arc(_player, 6, 0, TAU, 20, _palette.get_color(&"text", &"Palette"), 2, true)
+		_canvas.draw_circle(_player, 3, _palette.get_color(&"blue_team", &"Palette"))
 
 	if _has_objective:
 		var center := size * 0.5

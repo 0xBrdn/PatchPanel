@@ -3,13 +3,17 @@ from dataclasses import dataclass
 
 from patchpanel.bridge.schema import Event as BridgeEvent, TerminalInput
 from patchpanel.bridge.snapshot import SCHEMA_VERSION
+from os.path import commonprefix
+
+from patchpanel.bridge.schema import TerminalComplete, TerminalHelp
+from patchpanel.cli.ios.parser import complete_line, format_command_error, IncompleteCommand, InvalidInput, resolve_help
 from patchpanel.cli.ios.session import IosSession
 from patchpanel.cli.linux.parser import LinuxShell
 
 
 def _linux_prompt(shell: LinuxShell) -> str:
     if shell.login is not None:
-        return ""
+        return "Confirm: " if shell.login.confirm else "Password: "
     state = shell.state
     path = "~" if state.cwd == state.env.get("HOME") else state.cwd
     return f"{state.user}@{state.hostname}:{path}$ "
@@ -49,7 +53,12 @@ class _IosEndpoint:
     def execute(self, line: str) -> tuple[str, str, bool]:
         if self.closed:
             return "", "", True
-        output = self.session.execute(line) or ""
+        try:
+            output = self.session.execute(line) or ""
+        except (InvalidInput, IncompleteCommand) as exc:
+            output = format_command_error(exc, line, self.session.prompt)
+        except ValueError as exc:
+            output = f"% {exc}"
         return output, self.session.prompt, self.closed
 
 
@@ -72,6 +81,10 @@ class TerminalChannel:
 
     def register_linux(self, device_id: str, shell: LinuxShell) -> None:
         self._endpoints[device_id] = _LinuxEndpoint(shell)
+
+    def is_open(self, device_id: str) -> bool:
+        endpoint = self._endpoints.get(device_id)
+        return endpoint is not None and not endpoint.closed
 
     def has_session(self, device_id: str) -> bool:
         return device_id in self._endpoints
@@ -105,6 +118,40 @@ class TerminalChannel:
         if endpoint is None:
             raise ValueError(f"Unknown terminal device: {device_id}")
         return self._emit(device_id, "", endpoint.prompt, endpoint.closed)
+
+    def assist(self, action: TerminalComplete | TerminalHelp) -> tuple[str, dict[str, object]]:
+        endpoint = self._endpoints.get(action.device_id)
+        if not endpoint:
+            raise ValueError("Open the device first")
+        if isinstance(endpoint, _LinuxEndpoint):
+            builtins = {"help", "env", "export", "exit", "history", "whoami", "unset"}
+            commands = sorted(set(endpoint.shell.commands) | builtins)
+        if isinstance(action, TerminalComplete):
+            if isinstance(endpoint, _IosEndpoint):
+                result = complete_line(action.prefix, endpoint.session.commands(for_help=True),
+                                       [p.id for p in endpoint.session.switch.device.interfaces] if endpoint.session.switch else [])
+            else:
+                prefix = action.prefix
+                if prefix.startswith(("ip ", "ethtool ")):
+                    names = endpoint.shell.state.interfaces
+                    commands = [f"ethtool {name}" for name in names] + [
+                        f"ip {sub}" for sub in ("link", "addr", "route", "neigh", "-br addr", "-br link", "-s link")
+                    ]
+                matches = [cmd for cmd in commands if cmd.startswith(prefix)]
+                result = commonprefix(matches)
+                if len(matches) > 1 and result == prefix:
+                    return "TerminalCompletion", {"device_id": action.device_id, "candidates": matches}
+            return "TerminalCompletion", {"device_id": action.device_id, "candidates": [result] if result else []}
+        if isinstance(endpoint, _IosEndpoint):
+            lines = resolve_help(action.token.rstrip("?") + "?", endpoint.session.commands(for_help=True))
+        else:
+            prefix = action.token.strip("? ")
+            if prefix == "ip" or prefix.startswith("ip "):
+                commands = ["ip addr", "ip link", "ip -br addr", "ip -br link", "ip -s link", "ip route", "ip neigh"]
+            elif prefix.startswith("ethtool"):
+                commands = [f"ethtool {name}" for name in endpoint.shell.state.interfaces]
+            lines = sorted(cmd for cmd in commands if cmd.startswith(prefix))
+        return "TerminalHelp", {"device_id": action.device_id, "lines": list(lines)}
 
     def handle_input(self, command: TerminalInput) -> BridgeEvent:
         """Execute one input line on the target IOS/Linux session and emit output."""

@@ -49,6 +49,10 @@ func set_slot(slot: String) -> void:
 		_slot_label.text = "slot: %s" % _slot
 
 
+func set_status(text: String) -> void:
+	_status.text = text
+
+
 func get_slot() -> String:
 	return _slot
 

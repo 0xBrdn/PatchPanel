@@ -8,7 +8,7 @@ var _palette: Theme
 var _ui_theme: Theme
 var _nodes: Array[Dictionary] = []
 var _links: Array[Dictionary] = []
-var _list: VBoxContainer
+var _list: GridContainer
 var _selected_id: String = ""
 
 
@@ -72,9 +72,13 @@ func _build() -> void:
 	title.name = "Title"
 	title.text = "MISSION MAP"
 	add_child(title)
-	_list = VBoxContainer.new()
+	title.add_theme_font_size_override("font_size",40)
+	_list = GridContainer.new()
+	_list.columns = 3
+	resized.connect(func() -> void: _list.columns = clampi(int(size.x/480.),1,3))
 	_list.name = "Nodes"
-	_list.add_theme_constant_override(&"separation", 6)
+	_list.add_theme_constant_override("h_separation", 18)
+	_list.add_theme_constant_override("v_separation", 18)
 	add_child(_list)
 	_apply_title_color()
 
@@ -107,7 +111,9 @@ func _make_card(node: Dictionary) -> PanelContainer:
 		box.border_color = _palette.get_color(border_token, &"Palette")
 	box.set_border_width_all(1)
 	box.set_corner_radius_all(4)
-	box.set_content_margin_all(10)
+	box.set_content_margin_all(21)
+	box.border_width_top = 4
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override(&"panel", box)
 
 	var vbox := VBoxContainer.new()
@@ -115,12 +121,17 @@ func _make_card(node: Dictionary) -> PanelContainer:
 	var title := Label.new()
 	title.name = "Title"
 	title.text = str(node.get("title", id))
+	title.add_theme_font_size_override("font_size",24)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_theme_constant_override("separation",10)
 	if _palette != null:
 		title.add_theme_color_override(&"font_color", _palette.get_color(&"text", &"Palette"))
 	vbox.add_child(title)
 
 	var goal := Label.new()
 	goal.name = "Goal"
+	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	goal.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	goal.text = str(node.get("plain_goal", ""))
 	if _palette != null:
 		goal.add_theme_color_override(&"font_color", _palette.get_color(&"fog", &"Palette"))
@@ -128,6 +139,7 @@ func _make_card(node: Dictionary) -> PanelContainer:
 
 	var meta := Label.new()
 	meta.name = "Meta"
+	meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meta.text = "%s · %d min · %s" % [
 		str(node.get("difficulty", "Standard")),
 		int(node.get("estimated_minutes", 0)),
@@ -137,7 +149,7 @@ func _make_card(node: Dictionary) -> PanelContainer:
 		meta.add_theme_color_override(&"font_color", _palette.get_color(&"fog", &"Palette"))
 	vbox.add_child(meta)
 
-	var chips_row := HBoxContainer.new()
+	var chips_row := HFlowContainer.new()
 	chips_row.name = "Chips"
 	var chips: Variant = node.get("concept_chips", [])
 	if typeof(chips) == TYPE_ARRAY:
@@ -159,7 +171,7 @@ func _make_card(node: Dictionary) -> PanelContainer:
 	if unlocked:
 		var btn := Button.new()
 		btn.name = "Select"
-		btn.text = "Select"
+		btn.text = "Replay   →" if completed else "Open briefing   →"
 		if _ui_theme != null:
 			btn.theme = _ui_theme
 		btn.pressed.connect(func() -> void:
@@ -171,9 +183,10 @@ func _make_card(node: Dictionary) -> PanelContainer:
 	else:
 		var locked := Label.new()
 		locked.name = "Locked"
-		locked.text = "Locked"
+		locked.text = "Locked    /    Finish the previous mission"
+		locked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if _palette != null:
-			locked.add_theme_color_override(&"font_color", _palette.get_color(&"alarm", &"Palette"))
+			locked.add_theme_color_override(&"font_color", _palette.get_color(&"fog", &"Palette"))
 		vbox.add_child(locked)
 
 	panel.add_child(vbox)

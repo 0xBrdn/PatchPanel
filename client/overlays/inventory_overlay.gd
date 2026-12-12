@@ -75,19 +75,23 @@ func quick_use() -> void:
 func _build() -> void:
 	_root = PanelContainer.new()
 	_root.name = "InventoryRoot"
-	_root.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_root.set_anchors_preset(Control.PRESET_CENTER)
 	_root.offset_left = -200
-	_root.offset_top = -220
+	_root.offset_top = -240
 	_root.offset_right = 200
-	_root.offset_bottom = -24
+	_root.offset_bottom = 240
 	add_child(_root)
 	var vbox := VBoxContainer.new()
 	_root.add_child(vbox)
 	_title = Label.new()
 	_title.text = "Inventory"
 	vbox.add_child(_title)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(scroll)
 	_list = VBoxContainer.new()
-	vbox.add_child(_list)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
 	_hint = Label.new()
 	_hint.text = "I close · Up/Down · Enter quick-use"
 	vbox.add_child(_hint)
@@ -115,7 +119,12 @@ func _rebuild() -> void:
 		var dur := ""
 		if typeof(it) == TYPE_DICTIONARY and it.has("durability"):
 			dur = " (%d%%)" % int(it.get("durability"))
-		var row := Label.new()
+		var row := Button.new()
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.pressed.connect(func() -> void:
+			_index = i
+			quick_use()
+		)
 		row.text = ("> " if i == _index else "  ") + label + dur
 		if _palette:
 			var token := &"accent" if i == _index else &"ink"

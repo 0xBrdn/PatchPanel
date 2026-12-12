@@ -96,6 +96,10 @@ func _build() -> void:
 		if current_screen() == "settings":
 			_pop()
 	)
+	_settings.anchor_left = .29
+	_settings.anchor_right = .71
+	_settings.anchor_top = .08
+	_settings.anchor_bottom = .92
 	add_child(_settings)
 
 	_debrief = DebriefScreen.new(_palette, _ui_theme)
@@ -104,6 +108,10 @@ func _build() -> void:
 		if current_screen() == "debrief":
 			_pop()
 	)
+	_debrief.anchor_left = .22
+	_debrief.anchor_right = .78
+	_debrief.anchor_top = .08
+	_debrief.anchor_bottom = .92
 	add_child(_debrief)
 
 

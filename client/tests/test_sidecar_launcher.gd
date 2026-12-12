@@ -12,6 +12,8 @@ func run() -> void:
 	root.add_child(launcher)
 
 	var python_bin := ProjectSettings.globalize_path("res://../.venv/bin/python")
+	if not FileAccess.file_exists(python_bin):
+		python_bin = "python3"
 	var script := "import sys, time; print('TOKEN=' + sys.argv[1], flush=True); time.sleep(0.05)"
 	var pid := launcher.start(python_bin, PackedStringArray(["-c", script]), "sidecar-tok-123")
 	assert(pid > 0)

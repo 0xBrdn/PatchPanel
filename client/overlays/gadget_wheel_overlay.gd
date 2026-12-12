@@ -127,5 +127,5 @@ func _rebuild() -> void:
 		row.pressed.connect(func(): select_at(i))
 		if _palette:
 			var token := &"accent" if i == _index else &"ink"
-			row.add_theme_color_override("font_color", _", _palette.get_color(token, &"Palette"))
+			row.add_theme_color_override("font_color", _palette.get_color(token, &"Palette"))
 		_list.add_child(row)
