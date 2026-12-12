@@ -1,5 +1,6 @@
 extends Node3D
 
+const Patterns := preload("res://accessibility/vlan_pattern_draw.gd")
 const JACKET := preload("res://cables/routed_cable.gdshader")
 const RADIUS := 0.045
 const Sleeve := preload("res://cables/sleeve.gd")
@@ -24,9 +25,13 @@ func _ready() -> void:
 	var palette := get_node("/root/Palette")
 	var tint: Color = palette.vlan_colors[vlan_slot]
 	if route.size() < 2:
+		set_process(false)
 		return
 	_jacket.shader = JACKET
 	_jacket.set_shader_parameter("vlan_color", tint)
+	if palette.color_blind_safe:
+		var pattern := Patterns.pattern_for(vlan_slot)
+		_jacket.set_shader_parameter("marks", Patterns.dash_lengths(pattern))
 	_jacket.set_shader_parameter("flow", traffic)
 	_jacket.set_shader_parameter("linked", linked)
 	_jacket.set_shader_parameter("phase", float(hash(name)%997)/997.0)
@@ -59,7 +64,7 @@ func _ready() -> void:
 		_piece(boot, origin+unit*radius*2.9).quaternion = turn
 		_piece(ferrule, origin+unit*radius*.65).quaternion = turn
 	_piece(Sleeve.tube(points, radius, _jacket), Vector3.ZERO)
-	if traffic <= 0.0 or length_so_far == 0.0:
+	if traffic <= 0.0:
 		set_process(false)
 		return
 	var light := StandardMaterial3D.new()
