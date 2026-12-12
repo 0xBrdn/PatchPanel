@@ -1,4 +1,4 @@
-"""Generate client/menu/campaign_pack.json from scenarios/campaign/*.yaml (V3 M37.5/M37.8)."""
+"""Generate the Godot campaign index from the campaign scenario files."""
 
 from __future__ import annotations
 

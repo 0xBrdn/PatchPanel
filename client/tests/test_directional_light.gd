@@ -1,7 +1,5 @@
 extends SceneTree
 ## Directional light rig
-## The M31 spike used hardcoded lights; V3 (§4.3, §13.3) builds the rig from palette
-## tokens through LightBudget, so this checks that current rig.
 
 const MAIN := preload("res://scenes/main.tscn")
 
