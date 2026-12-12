@@ -9,18 +9,31 @@ enum DeviceKind {
 signal device_kind_changed(kind: DeviceKind)
 signal action_rebound(action: StringName)
 
-const ACTIONS: Array[StringName] = [
-	&"move_up",
-	&"move_down",
-	&"move_left",
-	&"move_right",
-	&"sneak",
-	&"run",
-	&"interact",
-	&"gadget_wheel",
-	&"terminal_close",
-	&"toggle_terminal",
-]
+# One source for settings, HUD legends, keyboard and controller defaults.
+const KEYS := {
+	"move_up": ["Move up", KEY_W, JOY_BUTTON_DPAD_UP],
+	"move_down": ["Move down", KEY_S, JOY_BUTTON_DPAD_DOWN],
+	"move_left": ["Move left", KEY_A, JOY_BUTTON_DPAD_LEFT],
+	"move_right": ["Move right", KEY_D, JOY_BUTTON_DPAD_RIGHT],
+	"run": ["Run", KEY_SHIFT, JOY_BUTTON_X],
+	"sneak": ["Sneak", KEY_CTRL, JOY_BUTTON_B],
+	"interact": ["Interact", KEY_E, JOY_BUTTON_A],
+	"terminal_close": ["Close / return to menu", KEY_ESCAPE, JOY_BUTTON_START],
+	"toggle_terminal": ["Toggle console", KEY_F1],
+	"inventory": ["Inventory", KEY_I],
+	"gadget_wheel": ["Gadgets", KEY_G, JOY_BUTTON_LEFT_SHOULDER],
+	"packets": ["Packet inspector", KEY_P],
+	"cctv": ["CCTV", KEY_V],
+	"security": ["Security", KEY_F3],
+	"siem": ["SIEM", KEY_F4],
+	"map_editor": ["Map editor", KEY_F5],
+	"sandbox": ["Sandbox slots", KEY_F6],
+}
+const ALIASES := {
+	"move_up": [KEY_Z, KEY_UP], "move_down": [KEY_DOWN],
+	"move_left": [KEY_Q, KEY_LEFT], "move_right": [KEY_RIGHT],
+}
+const PANELS := ["inventory", "gadget_wheel", "packets", "cctv", "security", "siem", "map_editor", "sandbox"]
 
 const GAMEPAD_GLYPHS := {
 	JOY_BUTTON_A: "A",
@@ -48,28 +61,78 @@ func _input(event: InputEvent) -> void:
 
 
 func register_defaults() -> void:
-	for action in ACTIONS:
+	for action: String in KEYS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
-	_apply_default_bindings()
+		if InputMap.action_get_events(action).is_empty():
+			_bind_default(action)
 
 
 func reset_defaults() -> void:
-	for action in ACTIONS:
+	for action: String in KEYS:
 		if InputMap.has_action(action):
 			InputMap.action_erase_events(action)
-		else:
+	register_defaults()
+
+
+static func _bind_default(action: String) -> void:
+	var spec: Array = KEYS[action]
+	if spec.size() > 2:
+		InputMap.action_add_event(action, _joy(spec[2]))
+	InputMap.action_add_event(action, _key(spec[1]))
+	for code: Key in ALIASES.get(action, []):
+		InputMap.action_add_event(action, _key(code))
+
+
+static func primary(action: String, bindings: Dictionary) -> Key:
+	var saved := str(bindings.get(action, bindings.get("pause", "") if action == "terminal_close" else ""))
+	var code := OS.find_keycode_from_string(saved) if not saved.is_empty() else KEY_NONE
+	return KEYS[action][1] if code == KEY_NONE else code
+
+
+static func apply_keyboard(bindings: Dictionary) -> void:
+	var claimed := {}
+	for action: String in KEYS:
+		claimed[primary(action, bindings)] = true
+	for action: String in KEYS:
+		if not InputMap.has_action(action):
 			InputMap.add_action(action)
-	_apply_default_bindings()
+			_bind_default(action)
+		var code := primary(action, bindings)
+		_replace_key(action, _key(code))
+		if code == KEYS[action][1]:
+			for alias: Key in ALIASES.get(action, []):
+				if not claimed.has(alias):
+					InputMap.action_add_event(action, _key(alias))
+
+
+static func _replace_key(action: StringName, event: InputEventKey) -> void:
+	for old in InputMap.action_get_events(action):
+		if old is InputEventKey:
+			InputMap.action_erase_event(action, old)
+	InputMap.action_add_event(action, event)
 
 
 func rebind_action(action: StringName, event: InputEvent) -> bool:
 	if not InputMap.has_action(action) or event == null:
 		return false
-	InputMap.action_erase_events(action)
-	InputMap.action_add_event(action, event)
+	if event is InputEventKey:
+		_replace_key(action, event)
+	else:
+		for old in InputMap.action_get_events(action):
+			if old is InputEventJoypadButton or old is InputEventJoypadMotion:
+				InputMap.action_erase_event(action, old)
+		InputMap.action_add_event(action, event)
 	action_rebound.emit(action)
 	return true
+
+
+static func shortcut(action: String) -> String:
+	if InputMap.has_action(action):
+		for event in InputMap.action_get_events(action):
+			if event is InputEventKey:
+				return OS.get_keycode_string(event.keycode if event.keycode else event.physical_keycode)
+	return OS.get_keycode_string(KEYS[action][1])
 
 
 func observe_input(event: InputEvent) -> void:
@@ -97,7 +160,19 @@ func glyph_for_action(action: StringName) -> String:
 
 
 func movement_vector() -> Vector2:
-	return Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	var held := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	if held != Vector2.ZERO:
+		return held
+	# A complete press/release pair between frames still produces one sample.
+	var tap := Vector2(
+		_tapped(&"move_right") - _tapped(&"move_left"),
+		_tapped(&"move_down") - _tapped(&"move_up")
+	)
+	return tap.normalized()
+
+
+static func _tapped(action: StringName) -> int:
+	return int(Input.is_action_just_pressed(action) and Input.is_action_just_released(action))
 
 
 func movement_mode() -> String:
@@ -108,28 +183,9 @@ func movement_mode() -> String:
 	return "walk"
 
 
-func _apply_default_bindings() -> void:
-	_bind_if_empty(&"move_up", [_key(KEY_W), _key(KEY_Z), _key(KEY_UP), _joy(JOY_BUTTON_DPAD_UP)])
-	_bind_if_empty(&"move_down", [_key(KEY_S), _key(KEY_DOWN), _joy(JOY_BUTTON_DPAD_DOWN)])
-	_bind_if_empty(&"move_left", [_key(KEY_A), _key(KEY_Q), _key(KEY_LEFT), _joy(JOY_BUTTON_DPAD_LEFT)])
-	_bind_if_empty(&"move_right", [_key(KEY_D), _key(KEY_RIGHT), _joy(JOY_BUTTON_DPAD_RIGHT)])
-	_bind_if_empty(&"sneak", [_key(KEY_CTRL), _joy(JOY_BUTTON_B)])
-	_bind_if_empty(&"run", [_key(KEY_SHIFT), _joy(JOY_BUTTON_X)])
-	_bind_if_empty(&"interact", [_key(KEY_E), _joy(JOY_BUTTON_A)])
-	_bind_if_empty(&"gadget_wheel", [_key(KEY_G), _joy(JOY_BUTTON_LEFT_SHOULDER)])
-	_bind_if_empty(&"terminal_close", [_key(KEY_ESCAPE), _joy(JOY_BUTTON_START)])
-	_bind_if_empty(&"toggle_terminal", [_key(KEY_F1)])
-
-
-func _bind_if_empty(action: StringName, events: Array[InputEvent]) -> void:
-	if InputMap.action_get_events(action).is_empty():
-		for event in events:
-			InputMap.action_add_event(action, event)
-
-
 static func _key(keycode: Key) -> InputEventKey:
 	var ev := InputEventKey.new()
-	ev.physical_keycode = keycode
+	ev.keycode = keycode
 	return ev
 
 

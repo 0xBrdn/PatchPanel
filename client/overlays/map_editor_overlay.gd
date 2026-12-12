@@ -1,6 +1,8 @@
 class_name MapEditorOverlay
 extends CanvasLayer
 
+const FloorView := preload("res://world/floor_view.gd")
+
 signal exported(yaml_text: String)
 signal validation_failed(reason: String)
 signal closed
@@ -20,6 +22,8 @@ var _status: Label
 var _list: VBoxContainer
 var _board: Control
 var _wire_start := ""
+var _drafts := {}
+var _level := 0
 const CELL := 30
 
 
@@ -50,11 +54,31 @@ func toggle() -> void:
 	set_visible_ui(not _visible_ui)
 
 
-func load_layout(store: StateStore) -> void:
-	_rooms.clear()
-	_props.clear()
-	_ports.clear()
-	_cables.clear()
+func switch_floor(view: FloorView, preserve: bool) -> void:
+	# Keep edits on the old level when riding back and forth during an editor session.
+	if preserve:
+		_drafts[_level] = [_rooms, _props, _ports, _cables]
+	else:
+		_drafts.clear()
+	_level = view.level
+	_wire_start = ""
+	_selected = ""
+	if _drafts.has(_level):
+		var draft: Array = _drafts[_level]
+		_rooms = draft[0]
+		_props = draft[1]
+		_ports = draft[2]
+		_cables = draft[3]
+		_refresh_list()
+	else:
+		load_layout(view)
+
+
+func load_layout(store) -> void:
+	_rooms = []
+	_props = []
+	_ports = []
+	_cables = []
 	_selected = ""
 	for entry: Dictionary in store.entities_of_kind("room"):
 		var bounds: Array = entry.fields.get("bounds", [])
@@ -269,7 +293,7 @@ func _build() -> void:
 	_list = VBoxContainer.new()
 	scroll.add_child(_list)
 	var hint := Label.new()
-	hint.text = "Tab   Tool     Click   Place on grid     Select   Pick a row then move it     Cable   Pick two ports     E   Export layout     Esc   Close"
+	hint.text = "Tab   Tool     Click   Place on grid     Select   Pick a row then move it     Cable   Pick two ports     E   Export layout     %s   Close" % preload("res://input/input_layer.gd").shortcut("terminal_close")
 	vbox.add_child(hint)
 	_apply_colors()
 

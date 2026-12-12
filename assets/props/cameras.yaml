@@ -1,7 +1,0 @@
-id: cameras
-catalog: security
-mesh: cctv_dome
-material_token: steel_500
-emissive_token: alarm
-interactive: true
-license: own-made

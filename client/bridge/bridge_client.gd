@@ -58,6 +58,10 @@ func disconnect_from_bridge(code: int = 1000, reason: String = "Client closing")
 	state = State.DISCONNECTED
 
 
+func next_command_seq() -> int:
+	return _command_seq
+
+
 func send_message(payload: Dictionary) -> Error:
 	if payload.get("type") == "command":
 		payload = payload.duplicate()

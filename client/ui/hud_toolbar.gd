@@ -4,11 +4,11 @@ extends HBoxContainer
 signal action_pressed(action_id: StringName)
 
 const ACTIONS: Array[Dictionary] = [
-	{"id": &"inventory", "glyph": "I", "label": "Inventory"},
-	{"id": &"gadgets", "glyph": "G", "label": "Gadgets"},
-	{"id": &"packets", "glyph": "P", "label": "Packets"},
-	{"id": &"cctv", "glyph": "V", "label": "CCTV"},
-	{"id": &"siem", "glyph": "F4", "label": "SIEM"},
+	{"id": &"inventory", "label": "Inventory"},
+	{"id": &"gadgets", "label": "Gadgets"},
+	{"id": &"packets", "label": "Packets"},
+	{"id": &"cctv", "label": "CCTV"},
+	{"id": &"siem", "label": "SIEM"},
 ]
 
 var _palette: Theme
@@ -46,7 +46,8 @@ func _build() -> void:
 		var action_id: StringName = entry["id"]
 		var btn := Button.new()
 		btn.name = "Btn_" + str(action_id)
-		btn.text = "%s %s" % [entry["glyph"], entry["label"]]
+		var action := "gadget_wheel" if action_id == &"gadgets" else str(action_id)
+		btn.text = "%s  %s" % [preload("res://input/input_layer.gd").shortcut(action), entry["label"]]
 		btn.focus_mode = Control.FOCUS_ALL
 		if _ui_theme != null:
 			btn.theme = _ui_theme

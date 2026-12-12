@@ -1,8 +1,10 @@
-import pytest
-
 from patchpanel.core.actor import Actor
 from patchpanel.core.detection.guards import GuardResponse, IDChallenge
-from patchpanel.core.detection.incidents import GuardAction, GuardActivity, PhysicalIncident
+from patchpanel.core.detection.incidents import (
+    GuardAction,
+    GuardActivity,
+    PhysicalIncident,
+)
 from patchpanel.core.detection.radio import WitnessRadio
 from patchpanel.core.events import AlertRaised
 from patchpanel.core.npc import NPC, Clothing, Role
@@ -35,19 +37,11 @@ def test_feed_correlates_radio_reports_with_guard_actions() -> None:
     ]
 
 
-def test_blue_panel_shows_incidents_logged_before_and_after_opening() -> None:
-    pygame = pytest.importorskip("pygame")
-    from patchpanel.ui.room_map import example_map
-    from patchpanel.ui.security_panel import SecurityPanel
-
-    layout = example_map()
-    events = layout.world.cabling.events
-    events.publish(AlertRaised("lee", "noise", "office", (1, 0), 0))
-    panel = SecurityPanel(layout)
-    for _ in range(2):
-        panel.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_TAB))
-    layout.world.clock.advance()
-    events.publish(GuardActivity(GuardAction.CLEARED, "kim", "office", (2, 0), "guest", None))
-    latest, earlier = panel.rows()
-    assert "Tick 1" in latest and "ID check passed" in latest and "guest" in latest
-    assert "Tick 0" in earlier and "Radio   lee   noise" in earlier
+def test_incident_history_survives_between_ticks() -> None:
+    world = World([Room("office", "Office")])
+    earlier = AlertRaised("lee", "noise", "office", (1, 0), 0)
+    latest = GuardActivity(GuardAction.CLEARED, "kim", "office", (2, 0), "guest", None)
+    world.cabling.events.publish(earlier)
+    world.clock.advance()
+    world.cabling.events.publish(latest)
+    assert world.incidents.entries == [PhysicalIncident(0, earlier), PhysicalIncident(1, latest)]

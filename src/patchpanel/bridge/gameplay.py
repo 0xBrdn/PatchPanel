@@ -1,12 +1,10 @@
 """Bind the live Godot session to the scenario's existing simulation objects."""
-from math import ceil
+from math import ceil, dist
 from pathlib import Path
-from typing import Literal
+from typing import ClassVar, Literal
 
 import msgspec
 
-from patchpanel.core.loader import load_yaml
-from patchpanel.core.topology import load_world
 from patchpanel.bridge.schema import Entity, GameAction
 from patchpanel.bridge.terminal import TerminalChannel
 from patchpanel.cli.ios.session import IosSession
@@ -15,36 +13,61 @@ from patchpanel.core.actor import Actor
 from patchpanel.core.events import PortRef
 from patchpanel.core.gadgets import Gadget
 from patchpanel.core.gadgets.cloner import RFIDCloner
+from patchpanel.core.loader import load_yaml
 from patchpanel.core.npc import NPC
+from patchpanel.core.sandbox import Sandbox
+from patchpanel.core.scenario import MapLayout, load_scenario
+from patchpanel.core.spatial.grid import Surface, Tile, TileGrid
+from patchpanel.core.topology import World, load_world, restore_world, world_record
 from patchpanel.core.world import PhysicalDevice
+from patchpanel.network.switch import Switch
 from patchpanel.packets.display import frame_summary
 from patchpanel.packets.filter import protocol_layers
+from patchpanel.runtime.scenario_setup import configure_mission
+from patchpanel.runtime.scenario_state import ScenarioState, host_state
 from patchpanel.siem.collectors import Collectors
 from patchpanel.siem.response import ResponseActions
 from patchpanel.siem.rules import RuleEngine
 from patchpanel.siem.store import EventStore
-from patchpanel.core.sandbox import Sandbox
-from patchpanel.core.scenario import MapLayout, load_scenario
-from patchpanel.core.spatial.grid import Surface, Tile, TileGrid
-from patchpanel.network.switch import Switch
-from patchpanel.ui.scenario_setup import configure_mission
-from patchpanel.ui.scenario_state import ScenarioState, host_state
 
 
 def office_layout() -> MapLayout:
-    return MapLayout(rooms={"office": (2, 4, 16, 12), "closet": (17, 4, 11, 12)},
-                     doors={"closet-door": (17, 10)}, racks={"rack": (24, 7), "office-rack": (5, 7)},
-                     jacks={"jack": (8, 4), "desk-jack": (4, 15)}, host_tiles={"desk-pc": (13, 7)})
+    return MapLayout(
+        rooms={"office": (2, 4, 16, 12), "closet": (17, 4, 11, 12),
+               "plant": (2, 4, 19, 13), "gallery": (3, 4, 22, 11)},
+        doors={"closet-door": (17, 10)},
+        racks={"rack": (24, 7), "office-rack": (5, 7), "plant-rack": (6, 11), "ops-rack": (21, 7)},
+        jacks={"jack": (8, 4), "desk-jack": (4, 15)},
+        host_tiles={"desk-pc": (13, 7), "pumps": (16, 8), "dispatch": (7, 8), "weather": (15, 11)},
+    )
+
+
+def _upgrade_office(world: World, template: Path) -> World:
+    """Add the tower to pre-lift office slots without resetting desk wiring or the player."""
+    if {r.id for r in world.rooms} != {"office", "closet"} or not world.campus or world.campus.elevators:
+        return world
+    tower = load_world(template)
+    if not tower.campus or not tower.campus.elevators:
+        return world
+    saved, defaults = world_record(world), world_record(tower)
+    saved["campus"] = defaults["campus"]
+    new_rooms = {r.id for r in tower.rooms} - {r.id for r in world.rooms}
+    added_devices = {d.id for d in tower.devices if d.room_id in new_rooms}
+    for collection in ("rooms", "racks", "devices"):
+        saved[collection].extend(row for row in defaults[collection] if row.get("room_id", row["id"]) in new_rooms)
+    saved["cables"].extend(c for c in defaults["cables"]
+                           if c["ports"] and all(p["owner_id"] in added_devices for p in c["ports"]))
+    return restore_world(saved)
 
 
 class Gameplay:
-    PRESETS = {
+    PRESETS: ClassVar[dict[str, tuple[str, str]]] = {
         "perimeter": ("02-vlans-trunks-and-perimeter-acls.yaml", "perimeter.yaml"),
         "datacenter": ("06-ransomware-containment.yaml", "records-center.yaml"),
     }
 
     def __init__(
-        self, path: Path, role: Literal["Blue", "Red"] = "Blue", *, sandbox: bool = False,
+        self, path: Path, role: Literal["Blue", "Red"] | None = None, *, sandbox: bool = False,
         preset: str = "small_office", save_dir: Path | None = None, slot: str = "auto",
         exercise: bool = False,
     ):
@@ -64,11 +87,15 @@ class Gameplay:
             save = self.slot_path(slot) if save_dir else None
             if save and save.is_file():
                 self.sandbox = Sandbox.open(path, save)
+                if preset == "small_office":
+                    self.sandbox.world = _upgrade_office(self.sandbox.world, path)
             else:
                 self.sandbox = Sandbox(load_world(path))
             world = self.sandbox.world
         else:
             spec, world, self.cameras, rules = load_scenario(path)
+            if role and spec.role and role != spec.role:
+                raise ValueError(f"Select the {spec.role} Team for this scenario")
             self.layout = spec.layout or office_layout()
         self.world = world
         if not any(actor.id == "player" for actor in world.actors):
@@ -81,10 +108,16 @@ class Gameplay:
                 self.sandbox.start_exercise()
         self.services = ScenarioState(world, {d.id: Switch(d) for d in world.devices if d.kind in ("switch", "router")})
         self.briefing = spec.briefing if spec else ""
-        self.monitor = configure_mission(self.services, spec, spec.role or role) if spec else None
+        self.monitor = configure_mission(self.services, spec, spec.role or role or "Blue") if spec else None
         self.grids = {}
-        fixtures = set(self.layout.host_tiles.values()) | set(self.layout.racks.values())
+        # Rooms on different levels can share the same x/z coordinates.
+        self.obstacles = {room: [] for room in self.layout.rooms}
+        for item in (*world.racks, *world.devices):
+            location = self.layout.racks.get(item.id) or self.layout.host_tiles.get(item.id)
+            if location and item.room_id in self.obstacles:
+                self.obstacles[item.room_id].append(location)
         for room, (x, z, w, h) in self.layout.rooms.items():
+            fixtures = set(self.obstacles[room])
             floor = Tile(Surface.CARPET)
             wall = Tile(Surface.CONCRETE, blocks_movement=True, blocks_sight=True)
             self.grids[room] = TileGrid(tuple(tuple(
@@ -136,9 +169,38 @@ class Gameplay:
             raise ValueError("Invalid sandbox slot")
         return self.save_dir / f"{slot}.json"
 
+    def _take_lift(self, target: str) -> str:
+        campus = self.world.campus
+        actor = next(a for a in self.world.actors if a.id == "player")
+        if not campus or actor.in_transit or target == actor.room_id:
+            raise ValueError("Lift unavailable")
+        for car in campus.elevators:
+            stops = {campus.landing_room(p): p for p in car.landings}
+            if target not in stops or actor.room_id not in stops:
+                continue
+            start, end = stops[actor.room_id], stops[target]
+            sill = (start.x, start.y)
+            if dist(actor.position, sill) > 2.25:
+                raise ValueError("Move closer to the lift")
+            if any(len(self.world.cabling.ports_for(c)) == 1 for c in self.world.cabling.connected_cables()):
+                raise ValueError("Finish patching or disconnect the loose lead before boarding")
+            # A single-player car stays on its last landing, also across saves.
+            before = actor.position
+            actor.position = sill
+            events = self.world.cabling.events
+            if campus.call_elevator(actor, car, events) and campus.ride_elevator(actor, car, end.floor_number, events):
+                return f"{car.id}  /  {next(r.name for r in self.world.rooms if r.id == target)}"
+            actor.position = before
+            raise ValueError("Car not ready or floor unavailable")
+        raise ValueError("Unknown lift destination")
+
     def game_action(self, action: GameAction) -> str:
         target = action.target_id
+        if action.operation == "take_lift":
+            return self._take_lift(target)
         if action.operation == "save_sandbox":
+            if any(actor.in_transit for actor in self.world.actors if actor.id == "player"):
+                raise ValueError("Wait until the lift arrives")
             if not self.sandbox:
                 raise ValueError("Saving is only available in sandbox mode")
             try:

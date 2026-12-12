@@ -2,21 +2,19 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("pygame")
-
+from patchpanel.bridge.gameplay import Gameplay
 from patchpanel.cli.ios.session import IosSession
 from patchpanel.cli.linux.parser import LinuxShell
 from patchpanel.core.mission_monitor import Outcome
 from patchpanel.network.switch import Dot1xState
-from patchpanel.ui.menu import scenarios
 
 pytestmark = pytest.mark.v1
 
 
 def test_chapter_three_authenticates_staff_and_rejects_the_visitor():
-    chapter = next(s for s in scenarios(Path(__file__).resolve().parents[1] / "scenarios")
-                   if s.path and s.path.name.startswith("03-"))
-    layout, mission = chapter.start("Blue")
+    chapter = next((Path(__file__).resolve().parents[1] / "scenarios/campaign").glob("03-*.yaml"))
+    game = Gameplay(chapter, "Blue")
+    layout, mission = game.services, game.monitor
     assert not any(mission.results.values())
     switch = layout.ios_devices["NAC1"]
     ios = IosSession("NAC1", switch=switch, cabling=layout.world.cabling)
@@ -39,4 +37,4 @@ def test_chapter_three_authenticates_staff_and_rejects_the_visitor():
     event = layout.domains[0].security_events[-1]
     assert (event.account, event.method, event.event_id) == ("Visitor", "RADIUS", 4625)
     assert mission.advance(1000) == Outcome.WON
-    assert not any(chapter.start("Blue")[1].results.values())
+    assert not any(Gameplay(chapter, "Blue").monitor.results.values())

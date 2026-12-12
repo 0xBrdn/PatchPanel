@@ -5,7 +5,7 @@ const Hardware := preload("res://props/hardware.gd")
 const WINDOW := preload("res://render/night_window.gdshader")
 
 
-static func wall(segment: Node3D, palette: Theme, width: float, side: bool, number: int) -> void:
+static func wall(segment: Node3D, palette: Theme, width: float, side: bool, number: int, level := 0) -> void:
 	if width < .46:
 		return
 	var face := Node3D.new()
@@ -41,10 +41,11 @@ static func wall(segment: Node3D, palette: Theme, width: float, side: bool, numb
 		fab.part(Vector3(length,1.64,.064),Vector3(x,.184,.128),deep)
 		fab.part(Vector3(length,.071,.232),Vector3(x,-.64,.204),nickel)
 		fab.part(Vector3(length*.64,.049,.142),Vector3(x,1.06,.143),warm if side else cold)
-		if not side and i%4 != 3:
+		if level >= 0 and not side and i%4 != 3:
 			var pane := ShaderMaterial.new()
 			pane.shader = WINDOW
 			pane.set_shader_parameter("offset", i*2.35+number)
+			pane.set_shader_parameter("highrise", level > 0)
 			pane.set_shader_parameter("animate",not Hardware.low_motion())
 			fab.part(Vector3(length-.084,1.5,.023),Vector3(x,.178,.165),pane)
 			for s: float in [-1.,1.]:
@@ -53,7 +54,7 @@ static func wall(segment: Node3D, palette: Theme, width: float, side: bool, numb
 		elif i == 0 and pitch > 2.:
 			fab.part(Vector3(length-.06,1.54,.038),Vector3(x,.208,.165),frame)
 			fab.lettering("0%d" % number if number < 10 else str(number),.55,Vector3(x,.306,.19))
-			fab.lettering("O P E R A T I O N S",.107,Vector3(x,-.207,.193),&"warn")
+			fab.lettering("C O O L I N G" if level < 0 else "O P E R A T I O N S",.107,Vector3(x,-.207,.193),&"warn")
 			for s: int in [-1,1]:
 				fab.part(Vector3(.056,1.47,.05),Vector3(x+s*length*.44,.205,.183),warm)
 		else:

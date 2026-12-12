@@ -1,6 +1,6 @@
 # PatchPanel 2.0.0
 
-PatchPanel is a network infrastructure simulator with an isometric Godot client and a legacy 2D client. Walk up to a rack, patch a cable, configure a switch, and inspect the resulting traffic. The IOS consoles, Linux shells, directory accounts, and packet captures operate on the scenario's in-memory devices.
+PatchPanel is a network infrastructure simulator with an isometric Godot client. Walk up to a rack, patch a cable, configure a switch, and inspect the resulting traffic. The IOS consoles, Linux shells, directory accounts, and packet captures operate on the scenario's in-memory devices.
 
 ## Play in Godot
 
@@ -8,7 +8,7 @@ From the repository root, install the Python simulation into a local virtual env
 
 ```sh
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -e .
+.venv/bin/python -m pip install -e '.[test]'
 godot --headless --path client --import
 godot --path client
 ```
@@ -17,10 +17,16 @@ On Windows use `py -3.12` and `.venv\Scripts\python.exe`. You can also open `cli
 
 Choose **Missions → Day one**. Follow the amber ring to the workstation. Press **E** and click a port or use **Alt + its row number**. Connect the other end at the wall jack. Open the rack and press **Enter** to run each suggested command. The objectives and debrief reflect the simulation's confirmed results.
 
-| Controls | Action |
+Open **Settings → Controls** to change movement, interaction and tool keys. Select an action and press a key. Selecting an occupied key swaps the bindings. The list also shows available alternate movement keys. **Restore default keys** keeps the other preferences. If you bind Close to a typing key, use Esc while editing terminal text.
+
+**Settings → Operator** previews the same articulated model used in missions. Turn it, try the walk cycle and change the jacket, lights, headgear or equipment. Team colour follows the selected role. **Settings → Audio** controls the master, effect, ambience and keyboard levels independently. These preferences are saved with the keyboard layout and applied when a mission starts.
+
+**Day one**, **Small Office LAN** and the **Small Office sandbox** have a three-stop lift. Look for the amber square on the minimap near the rear wall. Use the lift to visit the cooling plant (B1) and operations gallery (L1), then return to the office (G). Finish patching or unplug any connected loose ends before boarding. The campaign clock keeps running during exploration. Pick a stop to board. The cabin display follows the trip and the doors reopen after the simulation confirms arrival. Reduced motion shortens the entry and exit animations.
+
+| Default controls | Action |
 | --- | --- |
 | WASD, ZQSD or arrows | Walk, hold Shift to run or Ctrl to sneak |
-| Mouse wheel, middle drag | Zoom or pan. Moving resumes camera follow. |
+| Mouse wheel, middle drag | Zoom or pan. One step out from the default zoom frames the entire floor. Walking resumes camera follow. |
 | E, Esc | Use nearby equipment, close a panel or leave the session |
 | Drag on the 3D model, scroll, double-click | Rotate, zoom, reset the inspection camera |
 | Hover a port row, Alt + number | Highlight its socket, connect or remove a lead |
@@ -31,28 +37,15 @@ Choose **Missions → Day one**. Follow the amber ring to the workstation. Press
 | P, V, F3, F4 | Frames, cameras, security and SIEM |
 | F6 in sandbox | Tab cycles slots, S saves, L restores. Esc from the floor saves the physical world automatically. |
 
-The terminal keeps keyboard input active after Enter. Its command history and shell state are separate for each machine. Esc leaves the console open in the current mission. The command `exit` leaves the current mode or ends the session at the top level. Select a shortcut to put a command in the input line, then press Enter to run it.
+Tab completes a command, argument or simulated path up to the caret. For multiple choices the first press shows matches and extends the common prefix. Tab and Shift+Tab then cycle through the list. The terminal keeps keyboard input active after Enter. Its command history and shell state are separate for each machine. Esc leaves the console open in the current mission. The command `exit` leaves the current mode or ends the session at the top level. Select a shortcut to put a command in the input line, then press Enter to run it.
 
-The floor channel connects each mapped wall jack to its patch panel. Regular moving lights indicate a live link. Brighter directional bursts mark newly captured frames. The packet inspector shows the stream and cable IDs observed by the simulation. Turn on reduced motion or reduced flashing in Settings for static indicators. Mute sound silences the room and interaction audio.
+The camera adjusts to the floor dimensions and window aspect ratio. Walking never changes the zoom. The two widest views keep the full cutaway in frame during movement. The lift keeps the selected zoom step. One wheel step out from the starting view reveals the service bridges and railway below the floor.
+
+The scenery beyond the cutaway is non-interactive. Freight wagons carry coolant beneath B1. Maintenance carts pass the glass offices on G. Inspection drones fly between rooftop signs above the city on L1. Reduced motion freezes the exterior traffic, machinery, parallax and animated lights and disables rain and vapor. Turn off Enhanced lighting to simplify the exterior geometry and remove vehicle, particle and light scatter effects.
+
+The floor channel connects each mapped wall jack to its patch panel. Regular moving lights indicate a live link. Brighter directional bursts mark newly captured frames. The packet inspector shows the stream and cable IDs observed by the simulation. Turn on reduced motion or reduced flashing in Settings for static indicators. Disable **Enhanced lighting** to skip the shadow map, ambient occlusion, particle effects and extra wall lights. Mute sound silences the room and interaction audio.
 
 Run the live chapter regression with `godot --headless --path client --script res://tests/test_live_mission.gd`. The test uses an empty progress key to leave campaign records untouched.
-
-## Legacy 2D client
-
-From the repository root, use Python 3.12 or later and install the project in editable mode so the scenario picker can find the YAML files in the checkout.
-
-```sh
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[ui,test]'
-python -m patchpanel.ui
-```
-
-On Windows PowerShell, create the environment with `py -3.12 -m venv .venv` and activate it with `.venv\Scripts\Activate.ps1`.
-
-Choose **Blue Team** and **Small Office LAN and Cabling** for a first mission. Read the briefing, select **Start**, and press **Enter**. In the office, press **I** to inspect your patch lead and the available ports. To check the result, approach the switch rack, press **E**, and enter `show interfaces status`.
-
-![Archive Office with the player between the access rack and two hosts, and five minutes on the mission clock](docs/screenshots/archive-office.png)
 
 ## Scenarios and scoring
 
@@ -71,33 +64,6 @@ The **Office sandbox** is untimed. Each campaign chapter and skirmish starts a f
 The eight skirmishes are shorter exercises. Blue investigates a rogue jack, DHCP and ARP conflicts, a broken supplicant, directory privilege escalation, or configures SPAN and Dynamic ARP Inspection. Red navigates a camera blind spot, follows a staff badge crossing, or reviews a simulated service-ticket burst.
 
 The debrief shows completed objectives, security posture, stealth, alert fatigue and an incident timeline. Winning a campaign chapter marks it complete in the menu. Leaving the office sandbox saves its physical world, inventory, open doors and difficulty in the user configuration directory.
-
-## Controls
-
-These are the default bindings. Open **Settings and character** to rebind gameplay actions, adjust text size, enable reduced flashing, select the color-blind palette or show sound captions. Press **F2** to save.
-
-| Where | Keys | Action |
-| --- | --- | --- |
-| Main menu | Up/Down, Left/Right, Enter | Choose a field, change the role or scenario, then start. |
-| Map | WASD or arrows | Move. Approach a fixture to see its prompt. |
-| Console | E near a rack or host | Open the selected device. Enter runs a command. Esc closes the overlay. |
-| Terminal editing | Left/Right, Home/End, Backspace/Delete | Move the cursor or edit input. Up/Down recalls commands. Page Up/Down or the mouse wheel scrolls output. |
-| IOS help | Tab, `?` | Complete a keyword or show choices for the current mode and cursor position. |
-| Cabling | I anywhere, C near a wall jack | Open inventory. Up/Down selects an item, Left/Right selects a room port, and Enter connects or disconnects the selected cable. I or Esc closes. |
-| Packet inspector | P, Tab, Up/Down | Open captures, cycle interfaces, and select a frame. Type a filter, use Backspace to edit, Page Up/Down to scroll details, and End to follow new arrivals. |
-| Blue Team security | B, Tab or Left/Right | Switch between directory, AD events, and firewall alerts. Up/Down selects or scrolls. L locks the selected directory user. |
-| Doors and floor travel | F, Tab, T | Use a door reader. At a landing, cycle destinations with Tab and travel with T. |
-| Gadgets and cameras | G, V, F3 | Open the gadget wheel, open CCTV, or toggle vision cones. |
-| Blue Team SIEM | F4, Tab, / | Switch between alerts, timeline and incidents. Press / to enter a query, R to respond to a selected event, or X to close a selected incident. |
-| Sandbox | F6, F7, F8 | Toggle staff, change difficulty, or start a recorded incident. |
-| Terminal search and paste | Ctrl+F, Ctrl+V | Find text in terminal output or paste clipboard text. On macOS, Command also works. |
-| Navigation | Esc | Close the current overlay. On the map, return to the menu. Enter or Esc leaves the debrief. |
-
-## Map editor
-
-Choose **Map editor** from the main menu. Select **Room** and click two opposite corners on the grid. Place two workstations inside the room, select **Cable**, then click both endpoints. **NPC route** uses two clicks to set a patrol. Switch floors with **Floor up** and **Floor down**. Use **Undo** or **Redo** to revise an edit.
-
-Choose **Play-test** to walk the current floor with the arrow keys. Esc returns to the editable map. **Save YAML** validates the map and writes `editor-map.yaml` in the user configuration directory. The editor loads that file when reopened.
 
 ## CLI reference
 
@@ -139,8 +105,6 @@ Each host has its own files, working directory, services, and interfaces. Use th
 
 The packet inspector and `tcpdump` share a filter parser. Try `arp`, `host 192.0.2.10`, or `udp and dst port 53`. An empty result can mean that the selected interface has no captured traffic matching the filter. In the archive mission, select `archive-srv/eth0` to inspect its recorded ARP request.
 
-![Packet inspector showing the archive server's ARP capture, Ethernet header bytes, and decoded sender and target addresses](docs/screenshots/packet-inspector.png)
-
 ### Host-side tools
 
 Run these commands from the repository root with the virtual environment active.
@@ -148,22 +112,22 @@ Run these commands from the repository root with the virtual environment active.
 | Tool | Example |
 | --- | --- |
 | Validate scenario YAML and its referenced files | `patchpanel-validate scenarios/campaign/01-small-office-lan-and-cabling.yaml` |
-| Measure simulation ticks, rendered frames and audio dispatch against their budgets | `python tools/bench.py --samples 120` |
 | Check seeded patrols, detection and SIEM replay outcomes | `python -m pytest -q tests/test_deterministic_replay.py` |
 
 ## Architecture
 
 | Location | Responsibility |
 | --- | --- |
+| [client](client/) | Godot scenes, actors, consoles, room rendering, sound and player settings |
+| [bridge](src/patchpanel/bridge/) | Python sidecar, game commands, simulation updates and in-memory console sessions |
+| [runtime](src/patchpanel/runtime/) | Scenario state and mission setup shared by the bridge and regression tests |
 | [core](src/patchpanel/core/) | Loads the physical topology, resolves cable and panel connections, publishes link events, evaluates objectives, tracks outcomes, and scores completed missions. |
 | [network](src/patchpanel/network/) | Models hosts, switching, VLANs, routing, firewall rules, port security, and RADIUS admission. |
 | [packets](src/patchpanel/packets/) | Defines structured frames and protocol payloads, bounded interface captures, display filters, and packet summaries. |
 | [ad](src/patchpanel/ad/) | Stores domain accounts and groups, authenticates users, evaluates permissions and policies, and records security events. |
 | [cli](src/patchpanel/cli/) | Parses IOS and Linux commands and applies them to the selected device or host state. |
 | [siem](src/patchpanel/siem/) | Collects telemetry on the simulation clock, evaluates detection rules, correlates incidents, and tracks triage and response. |
-| [audio](src/patchpanel/audio/) | Maps events to sound effects, mixes ambience and music, and selects a mixer or silent backend. |
-| [core/editor](src/patchpanel/core/editor/) | Stores map elements and edit history. Validates YAML exports independently of the Pygame editor. |
-| [ui](src/patchpanel/ui/) | Runs the Pygame loop, builds scenarios from YAML, handles input, and renders the map, consoles, inspectors, and debrief. |
+| [core/editor](src/patchpanel/core/editor/) | Stores map elements and edit history. Validates map data and YAML exports. |
 | [campaign](scenarios/campaign/) and [skirmish](scenarios/skirmish/) | Define briefings, time limits, topology paths, layout coordinates, initial settings, and objectives. Each scenario's topology path is relative to its YAML file. |
 | [tests](tests/) | Covers individual models, command handlers, UI interactions, and playable scenario outcomes. |
 
@@ -176,8 +140,8 @@ python -m pytest -q
 python -m pytest -q tests/test_campaign_chapter_one.py
 ```
 
-Run the V1 regression suite with `python -m pytest -q -m v1`.
+Run the scenario regression subset with `python -m pytest -q -m v1`.
 
-For headless UI tests on Linux or macOS, use `SDL_VIDEODRIVER=dummy python -m pytest -q`. Install both extras from the setup command to include the Pygame tests.
+Run Godot tests from the project root, for example `godot --headless --path client --script res://tests/test_live_lift.gd`. Use a disposable user profile for integration tests that save game preferences.
 
-Released under the [MIT License](LICENSE). Original artwork and sound sources are listed in the [asset credits](assets/CREDITS.md).
+Released under the [MIT License](LICENSE). See [credits](CREDITS.md).

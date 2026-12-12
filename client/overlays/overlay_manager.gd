@@ -24,7 +24,7 @@ var sandbox: SandboxOverlay
 
 
 func _init(palette: Theme = null) -> void:
-	# Legacy overlays use "ink" for foreground and "panel" for background.
+	# Overlay controls use "ink" for foreground and "panel" for background.
 	if palette != null and not palette.has_color(&"panel", &"Palette"):
 		var overlay_palette := Theme.new()
 		var tokens := {"ink":"text", "panel":"ink", "line":"steel_500", "mute":"fog",
@@ -71,48 +71,36 @@ func configure(palette: Theme) -> void:
 	sandbox.configure(palette)
 
 
-func handle_key(keycode: int) -> bool:
-	var panels := {KEY_I: inventory, KEY_G: gadgets, KEY_V: cctv, KEY_F3: security,
-		KEY_F4: siem, KEY_P: packets, KEY_F5: map_editor, KEY_F6: sandbox}
-	if panels.has(keycode) and not panels[keycode].is_open():
+func toggle_panel(action: String) -> bool:
+	var panels := {"inventory": inventory, "gadgets": gadgets, "cctv": cctv, "security": security,
+		"siem": siem, "packets": packets, "map_editor": map_editor, "sandbox": sandbox}
+	if action == "gadget_wheel":
+		action = "gadgets"
+	if not panels.has(action):
+		return false
+	var panel: Node = panels[action]
+	if not panel.is_open():
 		close_all()
+	panel.toggle()
+	overlay_toggled.emit(action, panel.is_open())
+	return true
+
+
+# Keep the original API for callers sending default shortcuts directly.
+func handle_key(keycode: int) -> bool:
+	const Controls := preload("res://input/input_layer.gd")
+	for action in Controls.PANELS:
+		if Controls.KEYS[action][1] == keycode:
+			return toggle_panel(action)
+	return handle_context(keycode)
+
+
+func handle_context(keycode: int) -> bool:
 	if map_editor.is_open() and keycode == KEY_TAB:
 		map_editor.cycle_tool()
 		return true
 	if map_editor.is_open() and keycode == KEY_E:
 		map_editor.export_yaml()
-		return true
-	if keycode == KEY_V:
-		cctv.toggle()
-		overlay_toggled.emit("cctv", cctv.is_open())
-		return true
-	if keycode == KEY_F4:
-		siem.toggle()
-		overlay_toggled.emit("siem", siem.is_open())
-		return true
-	if keycode == KEY_P:
-		packets.toggle()
-		overlay_toggled.emit("packets", packets.is_open())
-		return true
-	if keycode == KEY_G:
-		gadgets.toggle()
-		overlay_toggled.emit("gadgets", gadgets.is_open())
-		return true
-	if keycode == KEY_I:
-		inventory.toggle()
-		overlay_toggled.emit("inventory", inventory.is_open())
-		return true
-	if keycode == KEY_F3:
-		security.toggle()
-		overlay_toggled.emit("security", security.is_open())
-		return true
-	if keycode == KEY_F5:
-		map_editor.toggle()
-		overlay_toggled.emit("map_editor", map_editor.is_open())
-		return true
-	if keycode == KEY_F6:
-		sandbox.toggle()
-		overlay_toggled.emit("sandbox", sandbox.is_open())
 		return true
 	if cctv.is_open() and keycode == KEY_LEFT:
 		cctv.prev_camera()
@@ -166,10 +154,8 @@ func handle_key(keycode: int) -> bool:
 
 
 func any_open() -> bool:
-	for overlay in get_children():
-		if overlay.is_open():
-			return true
-	return false
+	return cctv.is_open() or siem.is_open() or packets.is_open() or gadgets.is_open() \
+		or inventory.is_open() or security.is_open() or map_editor.is_open() or sandbox.is_open()
 
 
 func close_all() -> void:

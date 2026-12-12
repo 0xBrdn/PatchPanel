@@ -113,7 +113,7 @@ func _build() -> void:
 	scroll.add_child(_list)
 	var hint := Label.new()
 	hint.name = "Hint"
-	hint.text = "F4 close · Tab cycle severity · Enter jump to source"
+	hint.text = preload("res://input/input_layer.gd").shortcut("siem") + " close · Tab cycle severity · Enter jump to source"
 	vbox.add_child(hint)
 	_apply_colors()
 

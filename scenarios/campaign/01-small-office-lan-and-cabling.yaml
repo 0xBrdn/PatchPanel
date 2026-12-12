@@ -3,12 +3,12 @@ duration_ms: 900000
 plain_goal: "Restore the desk link and staff VLAN"
 concept_chips: ["VLAN", "patching"]
 estimated_minutes: 15
-topology: maps/small-office.yaml
+topology: maps/office-tower.yaml
 layout:
-  rooms: {office: [2, 4, 25, 12]}
-  racks: {network-rack: [6, 8]}
+  rooms: {office: [2, 4, 25, 12], plant: [2, 4, 19, 13], gallery: [3, 4, 22, 11]}
+  racks: {network-rack: [6, 8], plant-rack: [6, 11], ops-rack: [21, 7]}
   jacks: {J1: [20, 4]}
-  host_tiles: {desk-pc: [20, 7]}
+  host_tiles: {desk-pc: [20, 7], pumps: [16, 8], dispatch: [7, 8], weather: [15, 11]}
 objectives:
   - {id: Restore the desk link, type: link_state, device: desk-pc, port: eth0, up: true}
   - {id: Bring SW1 Gi0/1 online, type: link_state, device: SW1, port: Gi0/1, up: true}

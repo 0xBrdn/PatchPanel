@@ -1,7 +1,0 @@
-id: cable_trays
-catalog: it
-mesh: cable_tray
-material_token: steel_700
-cabling_visible: true
-interactive: false
-license: own-made

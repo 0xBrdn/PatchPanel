@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 import msgspec
 
-from patchpanel.audio.mapping import Cue, SoundMapping
+from patchpanel.core.cues import Cue, validate_cues
 from patchpanel.cli.linux.state import JournalEntry, Service
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import EthernetCable
@@ -220,7 +220,7 @@ def load_scenario(path: Path) -> tuple[ScenarioSpec, World, list[Camera], RuleEn
         if len({c.id for c in cameras}) != len(cameras):
             raise ValueError("Duplicate camera ID")
         rules = RuleEngine.from_yaml(_scenario_reference(path, spec.siem_rules)) if spec.siem_rules else None
-        SoundMapping(spec.audio_overrides)
+        validate_cues(spec.audio_overrides)
         for reference in spec.adversary_playbooks:
             TelemetryReplay.from_yaml(_scenario_reference(path, reference)).start(world.clock, world.cabling.events)
         return spec, world, cameras, rules

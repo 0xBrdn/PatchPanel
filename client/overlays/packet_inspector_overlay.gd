@@ -150,7 +150,7 @@ func _build() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 	var hint := Label.new()
-	hint.text = "P close · Tab protocol · Enter follow stream · Esc clear follow"
+	hint.text = preload("res://input/input_layer.gd").shortcut("packets") + " close · Tab protocol · Enter follow stream"
 	vbox.add_child(hint)
 	_apply_colors()
 

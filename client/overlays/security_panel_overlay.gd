@@ -115,7 +115,7 @@ func _build() -> void:
 	_list = VBoxContainer.new()
 	scroll.add_child(_list)
 	_hint = Label.new()
-	_hint.text = "Tab   Section    ↑ ↓   Account    L   Lock    Esc   Close"
+	_hint.text = "Tab   Section    ↑ ↓   Account    L   Lock    %s   Close" % preload("res://input/input_layer.gd").shortcut("terminal_close")
 	vbox.add_child(_hint)
 	_apply_colors()
 

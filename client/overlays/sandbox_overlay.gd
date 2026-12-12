@@ -134,7 +134,7 @@ func _build() -> void:
 	_status.text = "ready"
 	vbox.add_child(_status)
 	var hint := Label.new()
-	hint.text = "F6 toggle · Tab slot · S save · L load"
+	hint.text = preload("res://input/input_layer.gd").shortcut("sandbox") + " toggle · Tab slot · S save · L load"
 	vbox.add_child(hint)
 	_apply_colors()
 
