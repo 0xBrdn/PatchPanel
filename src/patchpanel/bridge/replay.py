@@ -14,19 +14,6 @@ def encode_command_log(commands: Iterable[Command]) -> bytes:
     return b"\n".join(encode_message(command) for command in commands)
 
 
-def decode_command_log(data: bytes) -> tuple[Command, ...]:
-    """Decode and validate a newline-delimited JSON command log."""
-    intake = CommandIntake(clock=lambda: 0.0)
-    commands: list[Command] = []
-    for line in data.splitlines():
-        if not line.strip():
-            continue
-        # Reset per-second rate window per log entry? No: replay logs may contain >10 commands;
-        # validate schema/size via CommandIntake with advancing clock so offline logs aren't rate-limited.
-        commands.append(intake.decode(line))
-    return tuple(commands)
-
-
 def decode_command_log_strict(data: bytes) -> tuple[Command, ...]:
     """Decode a newline-delimited JSON command log with strict schema and size checks."""
     now = 0.0

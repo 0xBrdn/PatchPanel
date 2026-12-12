@@ -66,6 +66,12 @@ async def _read_frame(reader: asyncio.StreamReader) -> tuple[int, bytes]:
     return b0 & 0x0F, payload
 
 
+def test_offline_log_is_not_throttled_as_one_live_frame() -> None:
+    commands = tuple(Command(1, seq, OpenDevice("pc1")) for seq in range(32))
+    encoded = encode_command_log(commands)
+    assert decode_command_log_strict(b"\n" + encoded + b"\n\n") == commands
+
+
 def test_command_log_replay_produces_identical_snapshots() -> None:
     commands = (
         Command(1, 0, MoveIntent((1.0, 0.0), MovementMode.SNEAK)),

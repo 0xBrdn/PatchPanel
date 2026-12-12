@@ -3,15 +3,6 @@ extends RefCounted
 
 const Hardware := preload("res://props/hardware.gd")
 
-const PROP_IDS: Array[String] = [
-	"desk",
-	"chair",
-	"workstation",
-	"wall_jack",
-	"switch_rack",
-	"patch_panel",
-]
-
 
 static func build_prop(decor_id: String, palette: Theme = null) -> Node3D:
 	var root_node := Node3D.new()
