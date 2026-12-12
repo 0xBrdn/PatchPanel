@@ -50,10 +50,6 @@ class ManagementAgent:
         column = (11 if inbound else 17) + int(multicast)
         self._counts[column, self._indices[port]] += 1
 
-    def packet_count(self, port: str) -> int:
-        index = self._indices[port]
-        return sum(self._counts[column, index] for column in (11, 12, 17, 18))
-
     def _value(self, oid: Oid) -> int | str | None:
         if oid[:-2] != IF_ENTRY:
             return None

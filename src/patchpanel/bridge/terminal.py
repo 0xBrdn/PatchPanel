@@ -90,9 +90,6 @@ class TerminalChannel:
         endpoint = self._endpoints.get(device_id)
         return endpoint is not None and not endpoint.closed
 
-    def has_session(self, device_id: str) -> bool:
-        return device_id in self._endpoints
-
     def _next_seq(self) -> int:
         if self._seq_source is not None:
             return self._seq_source()

@@ -4,7 +4,6 @@ extends Node3D
 const RoutedCable := preload("res://cables/routed_cable.gd")
 
 const BASEBOARD_Y := 0.08
-const TRAY_Y := 2.65
 
 var reduced_motion := false
 var _cables: Dictionary = {}
