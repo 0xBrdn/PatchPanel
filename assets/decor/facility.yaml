@@ -1,31 +1,25 @@
 schema_version: 2
 decor:
 - decor_id: projector
-  sprite: facility_projector
   footprint: [1, 1]
   collision: false
   interactive: true
 - decor_id: projection_screen
-  sprite: facility_projection_screen
   footprint: [2, 1]
   collision: false
   interactive: true
 - decor_id: cctv_housing
-  sprite: facility_cctv_housing
   footprint: [1, 1]
   collision: false
 - decor_id: badge_reader
-  sprite: facility_badge_reader
   footprint: [1, 1]
   collision: false
   interactive: true
   light: {radius_tiles: 1, intensity: 0.15, color: "#48cfb5"}
 - decor_id: direction_sign
-  sprite: facility_direction_sign
   footprint: [2, 1]
   collision: false
 - decor_id: emergency_exit
-  sprite: facility_emergency_exit
   footprint: [1, 1]
   collision: false
   interactive: true

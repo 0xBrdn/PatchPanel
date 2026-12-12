@@ -25,7 +25,6 @@ class DecorLight(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
 
 class Decor(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     decor_id: NonBlank
-    sprite: NonBlank
     footprint: tuple[TileCount, TileCount]
     collision: bool
     interactive: bool = False
@@ -43,7 +42,7 @@ class _Catalog(msgspec.Struct, forbid_unknown_fields=True):
 
 
 def load_decor_catalog(
-    path: Path, *, sprite_ids: Set[str] | None = None, sound_ids: Set[str] | None = None,
+    path: Path, *, sound_ids: Set[str] | None = None,
 ) -> dict[str, Decor]:
     """Load decor indexed by ID. Footprints are width and height in tiles."""
     data = load_yaml(path)
@@ -55,8 +54,6 @@ def load_decor_catalog(
     for entry in entries:
         if entry.decor_id in catalog:
             raise SchemaError(f"{path}: duplicate decor ID {entry.decor_id!r}")
-        if sprite_ids is not None and entry.sprite not in sprite_ids:
-            raise SchemaError(f"{path}: {entry.decor_id}: unknown sprite {entry.sprite!r}")
         if sound_ids is not None and entry.sound is not None and entry.sound not in sound_ids:
             raise SchemaError(f"{path}: {entry.decor_id}: unknown sound {entry.sound!r}")
         catalog[entry.decor_id] = entry

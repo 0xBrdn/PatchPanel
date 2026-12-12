@@ -26,20 +26,20 @@ def test_godot_assets_are_local_and_covered_by_the_manifest() -> None:
 @pytest.fixture
 def manifest(tmp_path: Path) -> Path:
     root = tmp_path / "assets"
-    (root / "sprites").mkdir(parents=True)
-    (root / "sprites/player.png").touch()
+    (root / "audio").mkdir(parents=True)
+    (root / "audio/lift_bell.wav").touch()
     return root / "manifest.yaml"
 
 
 def write_manifest(destination: Path, **fields: str) -> None:
-    entry = {"path": "sprites/player.png", "type": "sprite", "license": "own-made", "source": "PatchPanel"}
+    entry = {"path": "audio/lift_bell.wav", "type": "audio", "license": "own-made", "source": "PatchPanel"}
     destination.write_text(yaml.safe_dump({"assets": [entry | fields]}), encoding="utf-8")
 
 
 def test_load_asset_metadata(manifest: Path) -> None:
     write_manifest(manifest)
-    asset = load_asset_manifest(manifest)["sprites/player.png"]
-    assert (asset.type, asset.license, asset.source) == ("sprite", "own-made", "PatchPanel")
+    asset = load_asset_manifest(manifest)["audio/lift_bell.wav"]
+    assert (asset.type, asset.license, asset.source) == ("audio", "own-made", "PatchPanel")
 
 
 @pytest.mark.parametrize("license_value", ["", "  "])
@@ -57,9 +57,9 @@ def test_nonlocal_paths_are_rejected(manifest: Path, name: str) -> None:
 
 
 def test_symlink_cannot_escape_asset_directory(manifest: Path, tmp_path: Path) -> None:
-    outside = tmp_path / "outside.png"
+    outside = tmp_path / "outside.wav"
     outside.touch()
-    (manifest.parent / "link.png").symlink_to(outside)
-    write_manifest(manifest, path="link.png")
+    (manifest.parent / "link.wav").symlink_to(outside)
+    write_manifest(manifest, path="link.wav")
     with pytest.raises(SchemaError, match="inside"):
         load_asset_manifest(manifest)
