@@ -753,9 +753,9 @@ func _process(delta: float) -> void:
 	if _debug_overlay.visible:
 		_debug_overlay.set_frame_time_ms(delta * 1000)
 	if sidecar.pid > 0 and not sidecar.is_running() and not _failed:
-		_connection_failed("The simulation stopped. Check the scenario and Python installation.")
+		_connection_failed("The simulation stopped. Check the mission files and try again.")
 	if _connecting and (Time.get_ticks_msec() - _started_msec) > 8000:
-		_connection_failed("Could not reach the simulation. Check Python and the project dependencies.")
+		_connection_failed("The simulation did not respond. Restart the mission or check the installation.")
 	if lift.busy:
 		ride.step(delta, model)
 		return
@@ -1288,7 +1288,12 @@ func _launch_or_connect() -> void:
 	if not url.is_empty() and not tok.is_empty():
 		bridge.connect_to_bridge(url, tok)
 		return
-	var scenario := ProjectSettings.globalize_path("res://../" + MenuSession.scenario_or_default())
+	var runtime := _simulation_command(MenuSession.scenario_or_default())
+	var executable: String = runtime[0]
+	var args := runtime.slice(1)
+	if OS.has_feature("template") and (not FileAccess.file_exists(executable) or not FileAccess.file_exists(args[-1])):
+		_connection_failed("Game files are missing. Extract the entire PatchPanel archive and try again.")
+		return
 	tok = Crypto.new().generate_random_bytes(32).hex_encode()
 	sidecar.log_line.connect(func(line: String) -> void:
 		if line == "bridge:stdio":
@@ -1304,7 +1309,7 @@ func _launch_or_connect() -> void:
 		else:
 			push_warning(line)
 	)
-	var args := PackedStringArray(["-m", "patchpanel.bridge", scenario, "--role", MenuSession.role.capitalize()])
+	args.append_array(PackedStringArray(["--role", MenuSession.role.capitalize()]))
 	if MenuSession.mode == "sandbox":
 		args.append("--sandbox")
 		var preset := str(MenuSession.sandbox_options.get("scenario", "small_office"))
@@ -1315,8 +1320,23 @@ func _launch_or_connect() -> void:
 			"--slot", str(MenuSession.sandbox_options.get("slot", "auto"))]))
 		if MenuSession.sandbox_options.get("detection_enabled", false):
 			args.append("--exercise")
-	if sidecar.start(_find_python(), args, tok) < 0:
-		_connection_failed("Could not start Python. Install the project dependencies and retry.")
+	if sidecar.start(executable, args, tok) < 0:
+		_connection_failed("Could not start the simulation. Check the installation and file permissions.")
+
+
+func _simulation_command(relative_path: String) -> PackedStringArray:
+	if not OS.has_feature("template"):
+		var scenario := ProjectSettings.globalize_path("res://../" + relative_path)
+		return PackedStringArray([_find_python(), "-m", "patchpanel.bridge", scenario])
+
+	# Always resolve the runtime and external YAML from the installed game, independent of cwd.
+	var base := OS.get_executable_path().get_base_dir()
+	if OS.get_name() == "macOS":
+		var resources := base.get_base_dir().path_join("Resources")
+		return PackedStringArray([resources.path_join("simulation/patchpanel-sidecar"), resources.path_join(relative_path)])
+	var python := "python/python.exe" if OS.get_name() == "Windows" else "python/bin/python3.12"
+	return PackedStringArray([base.path_join(python), "-I", "-B", "-X", "utf8",
+		"-m", "patchpanel.bridge", base.path_join(relative_path)])
 
 
 func _find_python() -> String:
