@@ -219,7 +219,7 @@ func team(_ red: Bool, _ t: Double, _ duration: Double) {
     ctx.restoreGState()
   }
   text(
-    red ? "BRING THE SEAL HOME" : "KEEP THE NETWORK ALIVE", 960, 770 + shift, 35, c, mono, 5, true)
+    showcase ? (red ? "RÉCUPÈRE LE DOSSIER SANS TE FAIRE REPÉRER" : "PROTÈGE LE RÉSEAU") : (red ? "BRING THE SEAL HOME" : "KEEP THE NETWORK ALIVE"), 960, 770 + shift, 35, c, mono, 5, true)
   ctx.restoreGState()
 }
 func split(_ t: Double) {
@@ -256,9 +256,9 @@ func logo(_ t: Double) {
   let a = emit(0.38, 1.12, t)
   ctx.saveGState()
   ctx.setAlpha(a)
-  text(alternate ? "PLAY NOW ON GITHUB" : "CHOOSE YOUR SHIFT", 960, 834 - 30 * a, 37, white, mono, 9, true)
+  text(showcase ? "28 MISSIONS  /  3 BACS À SABLE" : alternate ? "PLAY NOW ON GITHUB" : "CHOOSE YOUR SHIFT", 960, 834 - 30 * a, 37, white, mono, 9, true)
   ctx.restoreGState()
-  if alternate {
+  if alternate || showcase {
     text("github.com/0xBrdn/PatchPanel",960,899,37,cyan,mono,1,true)
   }
   box(0, 0, 1920, 1080, navy, emit(3.55, 4, t))
@@ -430,9 +430,198 @@ func afterHours(_ f: Int) {
   }
 }
 
+// French walkthrough. Keep the shot label and the action in separate lanes
+// so viewers can follow the edit with the sound off.
+let showcase = ProcessInfo.processInfo.environment["PATCHPANEL_CUT"] == "showcase"
+
+func intro(_ f: Int) {
+  let t = Double(f)/30
+  take("office",Int(t*23),1.2,0.65)
+  ctx.saveGState()
+  let x = 952 + 55 * sin(t*1.6)
+  path([(x+132,0),(1920,0),(1920,1080),(x-132,1080)])
+  ctx.closePath()
+  ctx.clip()
+  take("gallery",Int(t*23),1.2)
+  box(0,0,1920,1080,rose,0.13)
+  ctx.restoreGState()
+  line(x+132,0,x-132,1080,5,cyan)
+  line(x+137,0,x-127,1080,5,rose)
+  shade(0,240,0,1060,navy,0,0.99)
+  text("UN RÉSEAU. DEUX CAMPS.",960,745,105,white,heavy,-3,true)
+  let d = emit(0.1,0.54,t)
+  text("DÉFENDRE",480-950*(1-d),915,93,cyan,heavy,-2,true)
+  text("S’INFILTRER",1440+950*(1-d),915,93,rose,heavy,-2,true)
+  ctx.saveGState()
+  ctx.setBlendMode(.lighten)
+  draw(brand,720,36,480,160)
+  ctx.restoreGState()
+}
+
+func outfit(_ index: Int, _ u: Double) {
+  let key = ["skin0","skin4","skin1","skin3"][index]
+  let c = [cyan,0xffbb27,rose,0x68fbd0][index]
+  if photos[key] == nil { photos[key] = image(root + key + ".png") }
+  let frame = photos[key]!
+  // Both panels are crops of the actual Operator tab at 2560 × 1440.
+  let preview = frame.cropping(to: CGRect(x: 1080,y: 304,width: 400,height: 308))!
+  let controls = frame.cropping(to: CGRect(x: 728,y: 686,width: 1104,height: 264))!
+  circuits(u,c,true,0.6)
+  let a = emit(0,0.26,u)
+  let z = 2.25 + 0.21*(1-a)
+  draw(preview,490-200*z,526-154*z,400*z,308*z)
+  shade(80,0,80,345,navy,1,0)
+  shade(0,694,0,928,navy,0,1)
+  text("OPÉRATEUR   /   0" + String(index+1),994,252,31,c,mono,5)
+  text(["TERRAIN","SECOURS","FURTIF","POLAIRE"][index],985+44*(1-a),398,111,white,heavy,-3)
+  draw(controls,985,481,840,201)
+  trace(984,444,840,0,emit(0,0.87,u),c,1)
+  for i in 0..<4 { box(987+Double(i)*213,723,196,7,i == index ? c : white,i == index ? 1:0.23) }
+}
+
+func heat(_ i: Int, _ t: Double) {
+  let c = [rose,0xffbd36,0xff4436][i]
+  let pct = [25,50,98][i]
+  let progress = emit([44,45.4,46.6][i], [44.31,45.71,46.91][i],t)
+  let before = Double([0,25,50][i])
+  let width = before + (Double(pct)-before)*progress
+  shade(0,0,1150,0,navy,0.97,0)
+  text("SOUPÇON",100,310,36,c,mono,7)
+  text(String(pct)+" %",87,515,190,white,heavy,-7)
+  box(102,570,565,16,white,0.17)
+  box(102,570,565*width/100,16,c)
+  text(["SURVEILLANCE","ALERTE","CRITIQUE"][i],100,675,51,c,mono,3)
+  if i == 2 { glow(0,540,750,c,0.14+0.07*sin(5*t)) }
+}
+
+func walkthrough(_ f: Int) {
+  let t = Double(f)/30
+  ctx.setBlendMode(.normal)
+  box(0,0,1920,1080,navy)
+  let color = t < 33 ? cyan : rose
+  func story(_ start: Double, _ end: Double, _ tag: String, _ action: String) {
+    caption(action,tag,t-start,end-t,color,action.count > 30 ? 73 : 83)
+  }
+  switch f {
+  case 0..<105:
+    intro(f)
+  case 105..<240:
+    let i = min(3,Int((t-3.5)/1.1))
+    let u = t-3.5-1.1*Double(i)
+    outfit(i,u)
+    story(3.5,8,"OPÉRATEUR   /   TENUE · CASQUE · ÉQUIPEMENT","CRÉE TON PERSONNAGE.")
+  case 240..<330:
+    take("office",Int((t-8)*27.9))
+    story(8,11,"CÂBLAGE   /   BUREAU","LE POSTE EST HORS LIGNE.")
+  case 330..<405:
+    let z = 1.26+0.42*emit(11,12.76,t)
+    still("port",z,0,1)
+    let y = 1080-282*z
+    let a = emit(11.45,12,t)
+    box(62*z,y-24*z,615*z,48*z,cyan,0.14*a)
+    line(62*z,y+24*z,62*z+615*z*a,y+24*z,5,cyan)
+    if t >= 12.95 { glow(302*z,y,150,cyan,0.6*(1-emit(12.95,13.44,t))) }
+    story(11,13.5,"01   /   POSTE DE TRAVAIL","BRANCHE LE CÂBLE SUR ETH0.")
+  case 405..<480:
+    if f<450 { take("walk",f-408,1.18,0.65) }
+    else { still("lead",1.15+0.11*emit(15,16,t),0.53) }
+    story(13.5,16,"02   /   CÂBLE EN MAIN","REJOINS LA PRISE MURALE.")
+  case 480..<540:
+    still("socket",1.14+0.15*emit(16,18,t),0.38,0.36)
+    story(16,18,"03   /   PRISE J1","CLIPSE L’AUTRE EXTRÉMITÉ.")
+  case 540..<600:
+    still("connected",1.29-0.2*emit(18,20,t),0.38,0.36)
+    story(18,20,"04   /   RÉSEAU","LA LIAISON EST ACTIVE.")
+  case 600..<690:
+    station(t,cyan,0.99) { take("rack",Int((t-20)*27.9)) }
+    prompt("SW1   /   VÉRIFIE L’ÉTAT DES PORTS","show interfaces status",t-20,23-t,cyan)
+  case 690..<750:
+    team(false,t-23,2)
+  case 750..<840:
+    still("04-dispatch",1.07+0.27*emit(25,28,t),1,0)
+    story(25,28,"BLUE TEAM   /   INCIDENT","LE POSTE DU SUPPORT EST EN PANNE.")
+  case 840..<930:
+    still("05-restore",1.18+0.14*emit(28,31,t),0.62,0.10)
+    prompt("POSTE ISOLÉ   /   RESTAURE LA SAUVEGARDE","soc restore desk-pc",t-28,31-t,cyan)
+  case 930..<990:
+    success("06-sentinel",t-31,2,cyan,"SERVICE RÉTABLI.")
+  case 990..<1050:
+    team(true,t-33,2)
+  case 1050..<1140:
+    still("sweep",1.02+0.19*emit(35,38,t))
+    story(35,38,"RED TEAM   /   ANGLE MORT","TRAVERSE SANS ÊTRE VU.")
+  case 1140..<1230:
+    still("cone",1.0)
+    let w = 790.0
+    let x = 70-900*(1-emit(38,38.3,t))
+    box(x-4,164,w+8,488,navy)
+    if photos["cctv"] == nil { photos["cctv"] = image(root+"cctv.png") }
+    draw(photos["cctv"]!,x,195,w,w*0.5625)
+    line(x,164,x+w,164,5,rose)
+    text("CAM 01",x+22,214,32,white,mono,2)
+    box(x+176,191,20,20,rose,0.62+0.38*cos(t*6))
+    trace(x+w,290,468,-17,emit(38.33,39.17,t),rose,1)
+    story(38,41,"TOUCHE V   /   VIDÉOSURVEILLANCE","VÉRIFIE LE RETOUR VIDÉO.")
+  case 1230..<1320:
+    let z = 1.0 + 0.19*emit(41,44,t)
+    still("cone",z)
+    ctx.saveGState()
+    ctx.translateBy(x:960*(1-z),y:540*(1-z))
+    ctx.scaleBy(x:z,y:z)
+    let u = emit(41.07,42.15,t)
+    for (dx,dy) in [(-601.0,137.0),(-442.0,324.0)] {
+      line(1416,452,1416+dx*u,452+dy*u,5,0xffbd36,0.84)
+    }
+    ctx.restoreGState()
+    story(41,44,"ANGLE MORT   /   INFILTRATION","ÉVITE SON CHAMP DE VISION.")
+  case 1320..<1440:
+    let i = t<45.4 ? 0 : (t<46.6 ? 1 : 2)
+    still(["watch","alert","critical"][i],1.01+0.08*emit(44,48,t),1,0)
+    heat(i,t)
+    story(44,48,"MIDNIGHT PROTOCOL   /   DÉTECTION","COURIR FAIT MONTER LA JAUGE.")
+  case 1440..<1500:
+    still("kit",1.08+0.14*emit(48,50,t),1,0)
+    heat(2,t)
+    story(48,50,"PHANTOM   /   PRESSION","À 100 %, LA MISSION ÉCHOUE.")
+  case 1500..<1584:
+    take("lift",f-1500)
+    story(50,52.8,"VISITEUR   /   ASCENSEUR","MONTE À LA GALERIE.")
+  case 1584..<1650:
+    take("gallery",f-1584)
+    story(52.8,55,"ÉTAGE 01   /   GALERIE","TROUVE LE TERMINAL.")
+  case 1650..<1725:
+    still("09-seal",1.19+0.10*emit(55,57.5,t),0.61,0)
+    prompt("DISPATCH   /   RÉCUPÈRE LE DOSSIER SCELLÉ","op collect",t-55,57.5-t,rose)
+  case 1725..<1800:
+    take("office",f-1725,1.11)
+    story(57.5,60,"EXTRACTION   /   REZ-DE-CHAUSSÉE","RAPPORTE-LE À L’ACCUEIL.")
+  case 1800..<1860:
+    success("10-phantom",t-60,2,rose,"DOSSIER LIVRÉ.")
+  case 1860..<1950:
+    for (i,key) in ["plant","office","gallery"].enumerated() {
+      let x = Double(i)*640
+      let u = t-62-Double(i)*0.17
+      let offset = 1080*(1-emit(0,0.34,u))
+      ctx.saveGState()
+      ctx.clip(to:rect(x+2,offset,636,1080))
+      ctx.translateBy(x:x-640,y:-offset)
+      take(key,Int(max(0,u)*27),1.0)
+      shade(0,585,0,1080,navy,0,1)
+      text(["B1","G","L1"][i],960,821,65,[0xffb467,cyan,rose][i],mono,2,true)
+      text(["SOUS-SOL","BUREAUX","GALERIE"][i],960,924,68,white,heavy,-2,true)
+      ctx.restoreGState()
+    }
+  default: logo(t-65)
+  }
+  for cut in [3.5,8,11,16,20,23,25,28,33,35,38,44,50,55,57.5,62,65] {
+    wipe(t-cut,cut<33 ? cyan : rose)
+  }
+}
+
 let alternate = ProcessInfo.processInfo.environment["PATCHPANEL_CUT"] == "after-hours"
 
 func compose(_ f: Int) {
+  if showcase { walkthrough(f); return }
   if alternate { afterHours(f); return }
   let t = Double(f) / 30
   ctx.setBlendMode(.normal)
@@ -496,7 +685,7 @@ if CommandLine.arguments.count > 1 {
     CGImageDestinationFinalize(dst)
   }
 } else {
-  for f in 0..<1200 {
+  for f in 0..<(showcase ? 2070 : 1200) {
     autoreleasepool {
       compose(f)
       ctx.flush()

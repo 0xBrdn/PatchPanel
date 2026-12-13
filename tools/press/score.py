@@ -1,4 +1,4 @@
-"""Original stereo scores for the two PatchPanel edits."""
+"""Original stereo scores for the PatchPanel edits."""
 
 import os
 import wave
@@ -8,7 +8,10 @@ import numpy as np
 
 R = 48000
 rng = np.random.default_rng(7630)
-mix = np.zeros((40 * R, 2))
+cut = os.getenv("PATCHPANEL_CUT", "original")
+showcase = cut == "showcase"
+duration = 69 if showcase else 40
+mix = np.zeros((duration * R, 2))
 send = mix.copy()
 
 
@@ -160,17 +163,109 @@ def cue(name, start, peak, pan=0, duration=None):
     )
 
 
+def showcase_mix():
+    for s in (0, 8, 16, 24, 32, 40, 48, 56, 62):
+        for d, n in [(0, 74), (0.375, 69), (0.75, 72), (1.25, 65), (1.75, 64), (2, 62)]:
+            key(s + d, n, 0.107, 0.24 if d < 1 else -0.24, 1.58)
+    for s in (3.5, 8, 11, 16, 20, 23, 25, 31, 33, 35, 38, 44, 50, 53, 57.5, 60, 62):
+        swell(s - 0.56, 0.6, 0.026)
+    for s in (0, 8, 23, 33, 44, 53, 62):
+        t = clock(1.35)
+        drop = wavelet(40 * t + 8 * (1 - np.exp(-6 * t)))
+        add(s, drop * ramp(t, 0.006) * np.exp(-3.9 * t), 0.30, 0, 0.33)
+    for s in (3.5, 4.6, 5.7, 6.8, 38, 41, 48):
+        cue("ui_click", s, 0.23)
+    cue("server_fans", 8, 0.069, -0.2, 5.5)
+    cue("rj45_click_in", 12.95, 0.43)
+    for i in range(6):
+        cue("step_carpet_" + str(i % 3 + 1), 13.56 + i * 0.34, 0.16, -0.3 + 0.1 * i)
+    cue("rj45_click_in", 17.94, 0.43)
+    cue("link_up", 18.28, 0.19)
+    for start, count in [(20.38, 15), (28.18, 13), (55.18, 9)]:
+        for i in range(count):
+            cue(
+                "key_mech_" + str(i % 3 + 1),
+                start + 0.93 * i / count + rng.uniform(-0.01, 0.01),
+                0.17,
+                (-1) ** i * 0.14,
+            )
+        cue("ui_click", start + 1, 0.18)
+    cue("siem_alert", 25.16, 0.145)
+    cue("objective_complete", 31, 0.16)
+    cue("hvac", 35, 0.06, 0.18, 6)
+    for i in range(9):
+        cue("step_tile_" + str(1 + i % 3), 44 + i * 0.24, 0.13, -0.45 + i * 0.1)
+    cue("siem_alert", 45.4, 0.13)
+    cue("alarm_security", 46.6, 0.089, 0, 1.23)
+    cue("lift_close", 50.2, 0.27)
+    cue("lift_travel", 50.6, 0.18, 0, 1.58)
+    cue("lift_bell", 52.10, 0.17)
+    cue("lift_open", 52.31, 0.23)
+    cue("roof_wind", 52.8, 0.07, 0.15, 2.2)
+    cue("badge_beep_ok", 56.44, 0.15)
+    cue("objective_complete", 60, 0.17)
+    for i, note in enumerate([62, 69, 74]):
+        key(62 + i * 0.17, note, 0.13, (i - 1) * 0.52, 1.6)
+    swell(64.25, 0.79, 0.024)
+    strings(65, [50, 57, 60, 64, 65], 0.82, 3.8)
+    beat(65, 1.05)
+    low(65, 26, 3.8, 1.04)
+    key(65.48, 74, 0.12, 0, 2.4)
+    cue("rj45_click_in", 65.45, 0.29)
+
+
 def after_hours():
     # Half-time opening, syncopated breaks, a lift interlude, then the final run.
     roots = [26, 26, 22, 26, 24, 29, 22, 24, 26, 26, 21, 21, 22, 24, 26, 29, 22, 24, 26]
+    if showcase:
+        roots = [
+            26,
+            22,
+            29,
+            24,
+            26,
+            22,
+            29,
+            24,
+            26,
+            26,
+            22,
+            24,
+            26,
+            29,
+            22,
+            24,
+            26,
+            21,
+            22,
+            24,
+            26,
+            21,
+            22,
+            24,
+            26,
+            21,
+            22,
+            24,
+            26,
+            29,
+            22,
+            26,
+        ]
+    last = len(roots) - 1
+    breaks = (
+        (0, 1, 4, 8, 11, 16, 17, 20, 21, 25, 30, 31)
+        if showcase
+        else (0, 1, 2, 9, 10, 11, 18)
+    )
     for j, m in enumerate(roots):
         s = 2 * j
         third = 3 if m == 26 else 4
         chord = [m + 24, m + 31, m + 36, m + 36 + third, m + 38]
-        strings(s, chord, 0.83, 3.8 if j == 18 else 2.15)
-        if j in (0, 1, 2, 9, 10, 11, 18):
+        strings(s, chord, 0.83, 3.8 if j == last else 2.15)
+        if j in breaks:
             beat(s, 1.08)
-            low(s, m, 3.6 if j == 18 else 1.77, 1.12)
+            low(s, m, 3.6 if j == last else 1.77, 1.12)
             if j < 2:
                 beat(s + 0.19, 0.41)
                 beat(s + 1, 0.82)
@@ -195,6 +290,9 @@ def after_hours():
             low(s + offset, m + octave, length, 1.06)
         for i, k in enumerate([0, 1, 2, 1, 3, 2, 1, 4]):
             key(s + i * 0.25, chord[k], 0.057, (-1) ** i * 0.52, 0.48)
+    if showcase:
+        showcase_mix()
+        return
     for s in (4, 12, 24, 32, 36):
         for d, n in [(0, 74), (0.375, 69), (0.75, 72), (1.25, 65), (1.75, 64), (2, 62)]:
             key(s + d, n, 0.115, 0.22 if d < 1 else -0.22, 1.7)
@@ -261,7 +359,7 @@ def crossfade():
     for j, (root, notes) in enumerate(chords):
         s = j * 2
         full = 2 <= j < 9 or 11 <= j < 18
-        strings(s, notes, 1 if full else 0.81, 3.98 if j == 18 else 2.38)
+        strings(s, notes, 1 if full else 0.81, 3.98 if j == last else 2.38)
         if full:
             for i, k in enumerate([1, 3, 2, 4, 0, 2, 3, 2]):
                 if j in [8, 17] and i >= 5:
@@ -294,7 +392,7 @@ def crossfade():
         else:
             if j in [0, 1, 9, 10, 18]:
                 beat(s, 0.8)
-            low(s, root, 3.5 if j == 18 else 1.76, 0.75)
+            low(s, root, 3.5 if j == last else 1.76, 0.75)
         if j in [0, 4, 10, 14, 18]:
             for off, m in [(0, 69), (0.375, 72), (0.75, 76), (1.5, 74)]:
                 key(s + off, m, 0.099, -0.22 + 0.26 * off, 1.72)
@@ -313,7 +411,7 @@ def crossfade():
 
 
 alternate = os.getenv("PATCHPANEL_CUT") == "after-hours"
-if alternate:
+if alternate or showcase:
     after_hours()
 else:
     crossfade()
@@ -335,11 +433,20 @@ for k in range(72):
     mix[i:] += (
         send[:-i, :: (-1) ** k] * rng.uniform(-1, 1) * 0.093 * np.exp(-1.6 * delay)
     )
-t = clock(40)
-mix *= (ramp(t, 0.031) * ramp(40 - t, 1.26))[:, None]
+t = clock(duration)
+mix *= (ramp(t, 0.031) * ramp(duration - t, 1.26))[:, None]
 mix = np.tanh(mix * 1.77)
 with wave.open(
-    str(Path("build/trailer") / ("after-hours.wav" if alternate else "crossfade.wav")),
+    str(
+        Path("build/trailer")
+        / (
+            "showcase.wav"
+            if showcase
+            else "after-hours.wav"
+            if alternate
+            else "crossfade.wav"
+        )
+    ),
     "wb",
 ) as out:
     out.setparams((2, 2, R, 0, "NONE", "NONE"))

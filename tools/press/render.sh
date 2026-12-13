@@ -2,7 +2,15 @@
 # Run from the repository root on macOS, with captured media in build/trailer.
 set -euo pipefail
 export PATCHPANEL_CUT="${1:-original}"
+frames=1200
 case "$PATCHPANEL_CUT" in
+  showcase)
+    film=PatchPanel-Deux-Camps.mp4
+    title="Un réseau, deux camps"
+    score=showcase
+    gain=-1.7
+    quality=15
+    frames=2070 ;;
   original)
     film=PatchPanel-Trailer.mp4
     title="Choose Your Shift"
@@ -15,7 +23,7 @@ case "$PATCHPANEL_CUT" in
     score=after-hours
     gain=-1.7
     quality=15 ;;
-  *) echo "Usage: $0 [original|after-hours]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [original|after-hours|showcase]" >&2; exit 2 ;;
 esac
 out=dist/press
 src=build/trailer
@@ -28,6 +36,9 @@ for take in office plant lift walk rack gallery; do
 done
 stills=(00-launch 01-office 01b-district 01c-overview 02-link 03-rack 03b-cooling 03c-plant
         04-dispatch 05-restore 06-sentinel 07-lift 08-gallery 08b-skyline 09-seal 10-phantom)
+if [[ "$PATCHPANEL_CUT" == showcase ]]; then
+  stills+=(skin0 skin4 skin1 skin3 port lead socket connected sweep cctv cone watch alert critical kit)
+fi
 pngs=()
 for still in "${stills[@]}"; do
   file="$src/$still.png"
@@ -48,5 +59,5 @@ fi
   -c:v libx264 -preset fast -crf "$quality" -g 60 -c:a aac -b:a 320k -af "volume=${gain}dB" \
   -movflags +faststart -metadata title="PatchPanel — $title" \
   -metadata comment="Godot Forward+ gameplay. Original score — $score." "$tmp/$film"
-test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$tmp/$film")" = 1200
+test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$tmp/$film")" = "$frames"
 mv "$tmp"/PatchPanel-* "$out/"

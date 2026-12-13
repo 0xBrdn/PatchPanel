@@ -61,3 +61,15 @@ The preview uses a 768 × 432 canvas at 10 fps. It holds a readable opening shot
 Run `bash tools/press/render.sh after-hours` with the same capture set and the WAV files under `client/audio/`. This creates `dist/press/PatchPanel-After-Hours.mp4` separately from the release trailer and screenshots.
 
 The opening countdown illustrates the full-outage rule from [Last Line](../scenarios/operations/b06-last-line.yaml). The route graphic follows the five checkpoints of [Midnight Protocol](../scenarios/operations/r06-midnight-protocol.yaml). Both are motion graphics. The playable footage and results come from the office tutorial, First Shift and Visitor. The stereo mix layers an original score with in-game footsteps, patching, typing, lift movement and completion sounds.
+
+## Un réseau, deux camps · French gameplay trailer
+
+This 69-second edit combines the original takes with 15 additional 1440p stills. Run the **Trailer captures** workflow with `chapter=showcase` and extract the PNGs from the four artifacts into `build/trailer/` alongside the original captures. The [capture script](../client/tests/capture_showcase.gd) plays through real scenarios with blank progress keys. Use an empty Godot user profile for operator changes.
+
+```sh
+bash tools/press/render.sh showcase
+```
+
+The output is `dist/press/PatchPanel-Deux-Camps.mp4` (2,070 frames). The opening compares the two roles. The operator sequence crops the in-game settings screen. Small Office demonstrates a workstation connection, wall jack and rack check. First Shift shows recovery. Camera Blind Spot Run shows the camera and its viewing cone. Midnight Protocol supplies the three suspicion readings. Visitor ends with the lift, retrieval and return to reception. The labels, enlarged gauge and cone outline are editorial overlays. The three floors appear together before the closing logo.
+
+The original and After Hours edits remain available via their existing render commands. The README preview script targets the original 40-second edit only.
