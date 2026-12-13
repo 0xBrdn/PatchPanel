@@ -57,6 +57,12 @@ func run() -> void:
 		mix.set_level(floor_number)
 		mix.footstep("carpet", "walk")
 	assert(played[0].begins_with("step_metal") and played[1].begins_with("step_carpet") and played[2].begins_with("step_tile"))
+	# The audio thread may retain the last playback buffers after queue_free().
+	# Track both the settings preview and each active room/footstep stream.
+	var streams: Array[WeakRef] = [weakref(settings._sample.stream)]
+	for player: AudioStreamPlayer in mix.get_children():
+		if player.stream:
+			streams.append(weakref(player.stream))
 	mix.queue_free()
 	cfg.set_value("settings", "mute_sound", true)
 	var muted := Mixer.new()
@@ -70,6 +76,12 @@ func run() -> void:
 		original.save(Settings.SAVE_PATH)
 	else:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.SAVE_PATH))
-	await create_timer(.2).timeout
+	var deadline := Time.get_ticks_msec() + 3000
+	while streams.any(func(ref: WeakRef) -> bool: return ref.get_ref() != null):
+		if Time.get_ticks_msec() >= deadline:
+			push_error("Audio streams still retained after both mixers and settings were freed")
+			quit(1)
+			return
+		await process_frame
 	print("Operator, preview, preferences and audio mix passed")
 	quit()
