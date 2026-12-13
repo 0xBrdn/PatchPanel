@@ -33,13 +33,28 @@ func run() -> void:
 	if DirAccess.make_dir_recursive_absolute(destination) != OK:
 		quit(1)
 		return
+	if not rehearse and RenderingServer.get_current_rendering_method() != "forward_plus":
+		push_error("Use the game's Forward+ renderer to capture the district.")
+		quit(1)
+		return
 	OS.set_environment("PATCHPANEL_SIDECAR", "1")
+	var boot := preload("res://menu/boot_splash.gd").new(root.get_node("Palette").theme)
+	root.add_child(boot)
+	boot.start(12.0)
+	await shot("00-launch", .4)
+	boot.queue_free()
+	await process_frame
 	Session.begin_mission("", "blue", "scenarios/campaign/01-small-office-lan-and-cabling.yaml")
 	main = preload("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
 	await wait_for(func(): return main.store.last_seq >= 0, "office")
 	await shot("01-office", 1.0)
+	main._camera.change_zoom(1)
+	await shot("01b-district", .95)
+	main._camera.change_zoom(1)
+	await shot("01c-overview", .95)
+	main._camera.change_zoom(-2)
 	await move_to(19, 7)
 	await tap("interact")
 	await wait_for(func(): return "operator@" in main.terminal.prompt_text, "workstation")
@@ -59,6 +74,12 @@ func run() -> void:
 	await wait_for(func(): return main.terminal.prompt_text == "SW1#", "enabled")
 	main.terminal._input_line.text_submitted.emit("show interfaces status")
 	await shot("03-rack", 1.0)
+	await tap("terminal_close")
+	await ride_to("plant")
+	main._camera.change_zoom(1)
+	await shot("03b-cooling", 1.15)
+	main._camera.change_zoom(-2)
+	await shot("03c-plant", 1.0)
 	main.queue_free()
 	await create_timer(.25).timeout
 
@@ -86,7 +107,10 @@ func run() -> void:
 	await wait_for(func(): return main.player.in_transit, "lift")
 	await shot("07-lift", .08)
 	await wait_for(func(): return not main.lift.busy and main._room_id == "gallery", "gallery")
-	await shot("08-gallery")
+	await shot("08-gallery", .8)
+	main._camera.change_zoom(1)
+	await shot("08b-skyline", 1.0)
+	main._camera.change_zoom(-1)
 	await open_station(8, 8, "dispatch")
 	await command("op collect", "confirmed")
 	await wait_for(func(): return main._goal == "Lift-A", "extraction guide")
