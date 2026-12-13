@@ -3,6 +3,7 @@ from typing import Literal
 
 from patchpanel.cli.ios.mode import IosMode
 from patchpanel.cli.ios.session import IosSession
+from patchpanel.cli.linux.state import Service
 from patchpanel.core.mission import MissionState
 from patchpanel.core.mission_monitor import MissionMonitor
 from patchpanel.core.scenario import ScenarioSpec
@@ -13,6 +14,10 @@ from patchpanel.runtime.scenario_state import ScenarioState, host_state
 
 def configure_mission(layout: ScenarioState, settings: ScenarioSpec, role: Literal["Blue", "Red"]) -> MissionMonitor:
     """Bind scenario configuration and objectives to the very devices the player operates."""
+    if settings.operation and role == "Blue":
+        for device in layout.world.devices:
+            if device.kind == "workstation":
+                host_state(layout, device.id).services["tower.service"] = Service("Tower operations", active=True)
     if settings.nac:
         configure_nac(layout, settings.nac)
     configs = settings.initial_ios
@@ -44,4 +49,4 @@ def configure_mission(layout: ScenarioState, settings: ScenarioSpec, role: Liter
         host_state(layout, name).services.update(units)
     state = MissionState(layout.world, layout.ios_devices, layout.firewalls, {d.name: d for d in layout.domains}, layout.linux_hosts)
     return MissionMonitor(settings.objectives, state, role=role, duration_ms=settings.duration_ms,
-                             detection_limit=settings.detection_limit)
+                             detection_limit=settings.detection_limit, operation=settings.operation)

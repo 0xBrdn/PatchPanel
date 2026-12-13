@@ -1,0 +1,32 @@
+schema_version: 2
+role: Red
+plain_goal: Complete the basement circuit under 50% suspicion.
+briefing: Echo / The tower reacts to running. Striped tiles add heat. Use the basement relay and collect
+  the capsule upstairs. The limit is strict.
+estimated_minutes: 5
+duration_ms: 300000
+concept_chips:
+- Field kit
+- Extraction
+topology: maps/tower.yaml
+layout_path: maps/layout.yaml
+operation:
+  tiles:
+    plant: [[13, 5], [13, 6], [13, 7]]
+    gallery: [[9, 5], [9, 6]]
+  bonus_target: weather
+  heat_limit: 50
+  start_heat: 0
+objectives:
+- type: assignment
+  id: Activate relay / pumps
+  host: pumps
+  action: relay
+- type: assignment
+  id: Collect seal / dispatch
+  host: dispatch
+  action: collect
+- type: assignment
+  id: Extract / desk-pc
+  host: desk-pc
+  action: extract

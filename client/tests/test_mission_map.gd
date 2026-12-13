@@ -21,12 +21,14 @@ func run() -> void:
 
 	map.apply_campaign_progress({
 		"nodes": [
-			{"id": "ch0", "title": "Day One", "plain_goal": "Plug a cable", "estimated_minutes": 5, "difficulty": "Story", "role": "Blue", "concept_chips": ["VLAN"], "unlocked": true, "completed": false, "best_score": 0, "best_stealth": 0},
-			{"id": "ch1", "title": "Small Office", "plain_goal": "Restore link", "estimated_minutes": 15, "difficulty": "Standard", "role": "Blue", "concept_chips": ["trunk"], "unlocked": false, "completed": false, "best_score": 0, "best_stealth": 0},
+			{"id": "ch0", "title": "Day One", "plain_goal": "Plug a cable", "duration_seconds": 300, "difficulty": "Story", "role": "Blue", "concept_chips": ["VLAN"], "unlocked": true, "completed": false, "best_score": 0, "best_stealth": 0},
+			{"id": "ch1", "title": "Small Office", "plain_goal": "Restore link", "duration_seconds": 90, "difficulty": "Standard", "role": "Blue", "concept_chips": ["trunk"], "unlocked": false, "completed": false, "best_score": 0, "best_stealth": 0},
 		],
 		"links": [{"source": "ch0", "target": "ch1", "state": "locked"}],
 	})
 	assert(map.node_count() == 2)
+	assert("05:00" in map.get_node("Nodes/Node_ch0/Body/Meta").text)
+	assert("01:30" in map.get_node("Nodes/Node_ch1/Body/Meta").text)
 	assert(map.link_count() == 1)
 	assert(not map.is_link_ok("ch0", "ch1"))
 	assert(map.get_node("Nodes/Node_ch0/Body/Select") != null)

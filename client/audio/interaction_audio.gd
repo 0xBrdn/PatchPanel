@@ -15,6 +15,9 @@ const STEMS := ["hvac", "server_fans", "open_space_murmur", "roof_wind"]
 var _players: Array[AudioStreamPlayer] = []
 var _streams: Dictionary = {}
 var _stems: Dictionary = {}
+var _music: AudioStreamPlayer
+var _music_mix: Tween
+var _intensity := -1
 var _volumes: Dictionary
 var _next := 0
 var _floor := 0
@@ -75,6 +78,28 @@ func start_room(settings: ConfigFile) -> void:
 		player.play()
 		_stems[cue] = player
 	set_at_rack(false)
+
+
+func operation_music(track: String, intensity: int) -> void:
+	if gain("ambience") == 0. or _intensity == intensity:
+		return
+	_intensity = intensity
+	if not _music:
+		_music = AudioStreamPlayer.new()
+		add_child(_music)
+		var clip := preload("res://audio/phantom.wav") if track == "Phantom" else preload("res://audio/sentinel.wav")
+		var loop := clip.duplicate() as AudioStreamWAV
+		loop.loop_begin = 0
+		loop.loop_end = roundi(loop.get_length() * loop.mix_rate)
+		loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		_music.stream = loop
+		_music.volume_db = -70.
+		_music.play()
+	if _music_mix:
+		_music_mix.kill()
+	_music_mix = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	_music_mix.tween_property(_music, "pitch_scale", 1.0 + intensity * .027, 1.4)
+	_music_mix.tween_property(_music, "volume_db", -27. + intensity * 2. + linear_to_db(gain("ambience")), 1.4)
 
 
 func set_level(level: int) -> void:

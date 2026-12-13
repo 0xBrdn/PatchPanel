@@ -1,0 +1,25 @@
+schema_version: 2
+role: Blue
+plain_goal: Separate a maintenance job from a real fault.
+briefing: Mira / Cross-check both reports. Dismiss scheduled work. An unnecessary isolation costs
+  service time.
+estimated_minutes: 5
+duration_ms: 300000
+concept_chips:
+- SOC
+- Continuity
+topology: maps/tower.yaml
+layout_path: maps/layout.yaml
+operation:
+  spread_seconds: 85
+objectives:
+- type: assignment
+  id: Review report / weather
+  host: weather
+  action: dismiss
+  evidence: Signed sensor test. The maintenance window matches the log.
+- type: assignment
+  id: Review report / desk-pc
+  host: desk-pc
+  action: patch
+  evidence: Unscheduled restart. Maintenance denied. A corrective update is ready.

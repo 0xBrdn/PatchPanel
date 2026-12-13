@@ -474,15 +474,36 @@ func _refresh_coach() -> void:
 			hint = "Open RACK / SW1 and use the suggested commands to assign staff VLAN 20."
 	if current.is_empty():
 		_goal = ""
+	elif _mission.has("operation"):
+		var op: Dictionary = _mission.operation
+		_goal = str(op.target)
+		var room := str(store.get_fields("device", _goal).get("room_id", ""))
+		var dest := store.get_fields("room", room)
+		var level := int(dest.get("floor", 0))
+		hint = str(op.hint)
+		if _room_id == "closet":
+			hint = "Return through the office door to reach the tower."
+		elif _floor and level != _floor.level:
+			_goal = store.get_fields("room", _room_id).get("lift", {}).get("id", "")
+			hint = "Take the lift to %s  /  %s. Open %s." % [LiftPanel.deck(level), dest.get("name", room), op.target]
+		elif not terminal.visible:
+			hint = "%s   Open %s    ·    %s   %s" % [use, op.target, InputLayer.shortcut("gadget_wheel"), "Dispatch" if _mission.role == "Blue" else "Field kit"]
+		elif terminal.device_id != op.target:
+			hint = "Next workstation   /   " + str(op.target)
 	elif _floor and _floor.level != 0 and not world_loader.get_device_node(_goal):
 		_goal = store.get_fields("room", _room_id).get("lift", {}).get("id", "")
 		hint = "Take the lift to G  /  Office to resume this mission."
 	world_loader.guide_to("" if lift.busy else _goal)
 	_update_guide_direction()
 	_help_text.text = hint
-	coach.set_guidance_full(terminal.visible and _guided_vlan())
+	var op_hint := str(_mission.get("operation", {}).get("command", ""))
+	var suggest := terminal.visible and terminal.device_id == _goal and not op_hint.is_empty() and not terminal._input_line.secret
+	coach.set_guidance_full(suggest or (terminal.visible and _guided_vlan()))
 	if not terminal.visible:
 		coach.clear_suggestion()
+	elif suggest:
+		coach.set_suggestion(op_hint)
+		terminal.set_ghost_suggestion(op_hint)
 	elif _guided_vlan():
 		_suggest_command(terminal.prompt_text)
 	else:
@@ -565,6 +586,9 @@ func _connect_signals() -> void:
 		else:
 			overlays.map_editor.set_status("Could not write layout")
 	)
+	overlays.board.kit_requested.connect(func(kit: String) -> void:
+		_send_action({"type":"game_action", "operation":"select_kit", "target_id":kit})
+	)
 	overlays.security.lock_requested.connect(func(account: String, domain: String) -> void:
 		_send_action({"type":"game_action", "operation":"lock_account", "target_id":account, "domain":domain})
 	)
@@ -577,6 +601,11 @@ func _connect_signals() -> void:
 			_goal = id
 			world_loader.guide_to(id)
 			_update_guide_direction()
+		elif _mission.has("operation"):
+			overlays.close_all()
+			var dest := store.get_fields("device", id)
+			var room := store.get_fields("room", str(dest.get("room_id", "")))
+			_notify("Station / " + id, str(room.get("name", "Unknown floor")))
 		else:
 			overlays.close_all()
 			overlays.security.set_visible_ui(true)
@@ -724,9 +753,9 @@ func _process(delta: float) -> void:
 	if _debug_overlay.visible:
 		_debug_overlay.set_frame_time_ms(delta * 1000)
 	if sidecar.pid > 0 and not sidecar.is_running() and not _failed:
-		_connection_failed("The simulation stopped. Check the scenario and Python installation.")
+		_connection_failed("The simulation stopped. Check the mission files and try again.")
 	if _connecting and (Time.get_ticks_msec() - _started_msec) > 8000:
-		_connection_failed("Could not reach the simulation. Check Python and the project dependencies.")
+		_connection_failed("The simulation did not respond. Restart the mission or check the installation.")
 	if lift.busy:
 		ride.step(delta, model)
 		return
@@ -970,7 +999,7 @@ func _sync_telemetry(data: Dictionary, initial := false) -> void:
 	overlays.security.set_accounts(data.get("accounts", []))
 	overlays.security.set_ad_events(data.get("events", []))
 	overlays.packets.set_packets(data.get("packets", []))
-	overlays.siem.set_events(data.get("alerts", []))
+	overlays.siem.set_events(_mission.get("operation", {}).get("reports", data.get("alerts", [])))
 
 
 func _show_floor(number: int) -> void:
@@ -1088,6 +1117,8 @@ func _setup_map() -> void:
 		_map_scale = minf(224.0/area.size.x, 116.0/area.size.y)
 		for room in rooms:
 			room.rect = Rect2((room.rect.position-_map_origin)*_map_scale + Vector2(6,6), room.rect.size*_map_scale)
+	if _mission.get("operation", {}).get("track") == "Phantom":
+		rooms = rooms.filter(func(r: Dictionary) -> bool: return r.id in _mission.operation.visited)
 	_minimap.set_rooms(rooms)
 
 
@@ -1137,7 +1168,12 @@ func _sync_network() -> void:
 	wiring.rear_runs(_floor.entities_of_kind("port"), positions, vlans, active_leads)
 	var dots: Array[Dictionary] = []
 	for node: Node3D in world_loader.get_node("Devices").get_children():
-		dots.append({"pos":_map_position(node.position), "state":"up" if live_devices.has(str(node.name)) else "unknown"})
+		var op: Dictionary = _mission.get("operation", {})
+		if op.get("track") != "Phantom" or node.get_meta("room_id", "") in op.visited:
+			var state := "up" if live_devices.has(str(node.name)) else "unknown"
+			if str(node.name) in op.get("offline", []):
+				state = "down"
+			dots.append({"pos":_map_position(node.position), "state":state})
 		var lamp := node.get_node_or_null("StatusBar") as MeshInstance3D
 		if lamp == null:
 			lamp = node.get_node_or_null("Led") as MeshInstance3D
@@ -1145,6 +1181,8 @@ func _sync_network() -> void:
 			var up: bool = live_devices.has(str(node.name)) or store.get_fields("port", str(node.name)).get("cable_id") != null
 			var mat := lamp.material_override as StandardMaterial3D
 			mat.emission = palette.get_color(&"ok" if up else &"blue_team", &"Palette")
+			if str(node.name) in op.get("offline", []):
+				mat.emission = palette.get_color(&"alarm", &"Palette")
 			mat.albedo_color = mat.emission
 	for car: Node3D in world_loader.lifts.values():
 		dots.append({"pos":_map_position(car.position), "state":"lift"})
@@ -1160,13 +1198,62 @@ func _sync_network() -> void:
 	_refresh_coach()
 
 
+func _apply_operation(fields: Dictionary, previous: Dictionary) -> void:
+	var op: Dictionary = fields.operation
+	var blue: bool = fields.role == "Blue"
+	terminal.team_console = str(op.track)
+	overlays.board.apply_mission(fields)
+	top_bar.show_operation(fields, palette)
+	audio.operation_music(op.track, mini(3, op.offline.size() if blue else int(fields.detection / 25.)))
+	if previous.is_empty():
+		_minimap.accent = &"blue_team" if blue else &"red_team"
+		_notify(str(op.track), "Protect service uptime  /  soc help" if blue else "Collect and extract  /  op help")
+		audio.play("badge_beep_ok" if blue else "lift_bell", -16)
+	if previous.get("visited") != op.visited or previous.get("offline") != op.get("offline"):
+		_setup_map()
+		_sync_network()
+	if not blue:
+		world_loader.show_signal_tiles(op.tiles)
+		if not op.tiles.is_empty() and previous.get("tiles") != op.tiles:
+			_notify("Signal tiles", "Striped squares add suspicion.", &"warn")
+	if blue and previous.get("reports") != op.reports:
+		overlays.siem.set_events(op.reports)
+	if not previous.is_empty() and previous.get("level") != op.get("level"):
+		_notify("Suspicion   /   " + str(op.level), "%d%%    ·    Limit %d%%" % [fields.detection, op.heat_limit], &"warn")
+		audio.play("alarm_security" if fields.detection >= 75 else "siem_alert", -17)
+	if _key_light:
+		var tint := palette.get_color(&"text" if _floor.level > 0 else &"fog", &"Palette")
+		var urgency := (1.0 - float(op.uptime) / 100.0) if blue else float(fields.detection) / 100.0
+		_key_light.light_color = tint.lerp(palette.get_color(&"alarm", &"Palette"), urgency * .32)
+	if previous.get("log") != op.log:
+		for line: String in op.log:
+			if line not in previous.get("log", []):
+				_log_event(str(op.track), line)
+				if "Signal tile" in line:
+					audio.play("badge_beep_denied", -14)
+					_notify("Signal tile", line, &"warn")
+				if "Outage" in line:
+					_notify("Service interruption", line, &"alarm")
+					audio.play("siem_alert")
+	if previous.get("hint") != op.hint or previous.get("target") != op.target:
+		_refresh_coach()
+
+
 func _apply_mission(fields: Dictionary) -> void:
 	if fields.is_empty():
 		return
+	var previous_op: Dictionary = _mission.get("operation", {})
+	var first := _mission.is_empty()
 	_mission = fields
+	if first:
+		overlays.team_role = str(fields.role)
+		overlays.in_operation = fields.has("operation")
+		_toolbar.configure_team(str(fields.role), overlays.in_operation)
 	top_bar.set_time_seconds(float(fields.seconds_left))
 	top_bar.set_detection(float(fields.detection)/100.0, str(fields.tier), palette)
 	top_bar.set_role(str(fields.role), palette)
+	if fields.has("operation"):
+		_apply_operation(fields, previous_op)
 	var rows: Array[Dictionary] = []
 	rows.assign(fields.objectives)
 	if rows != _last_rows:
@@ -1201,7 +1288,12 @@ func _launch_or_connect() -> void:
 	if not url.is_empty() and not tok.is_empty():
 		bridge.connect_to_bridge(url, tok)
 		return
-	var scenario := ProjectSettings.globalize_path("res://../" + MenuSession.scenario_or_default())
+	var runtime := _simulation_command(MenuSession.scenario_or_default())
+	var executable: String = runtime[0]
+	var args := runtime.slice(1)
+	if OS.has_feature("template") and (not FileAccess.file_exists(executable) or not FileAccess.file_exists(args[-1])):
+		_connection_failed("Game files are missing. Extract the entire PatchPanel archive and try again.")
+		return
 	tok = Crypto.new().generate_random_bytes(32).hex_encode()
 	sidecar.log_line.connect(func(line: String) -> void:
 		if line == "bridge:stdio":
@@ -1217,7 +1309,7 @@ func _launch_or_connect() -> void:
 		else:
 			push_warning(line)
 	)
-	var args := PackedStringArray(["-m", "patchpanel.bridge", scenario, "--role", MenuSession.role.capitalize()])
+	args.append_array(PackedStringArray(["--role", MenuSession.role.capitalize()]))
 	if MenuSession.mode == "sandbox":
 		args.append("--sandbox")
 		var preset := str(MenuSession.sandbox_options.get("scenario", "small_office"))
@@ -1228,8 +1320,23 @@ func _launch_or_connect() -> void:
 			"--slot", str(MenuSession.sandbox_options.get("slot", "auto"))]))
 		if MenuSession.sandbox_options.get("detection_enabled", false):
 			args.append("--exercise")
-	if sidecar.start(_find_python(), args, tok) < 0:
-		_connection_failed("Could not start Python. Install the project dependencies and retry.")
+	if sidecar.start(executable, args, tok) < 0:
+		_connection_failed("Could not start the simulation. Check the installation and file permissions.")
+
+
+func _simulation_command(relative_path: String) -> PackedStringArray:
+	if not OS.has_feature("template"):
+		var scenario := ProjectSettings.globalize_path("res://../" + relative_path)
+		return PackedStringArray([_find_python(), "-m", "patchpanel.bridge", scenario])
+
+	# Always resolve the runtime and external YAML from the installed game, independent of cwd.
+	var base := OS.get_executable_path().get_base_dir()
+	if OS.get_name() == "macOS":
+		var resources := base.get_base_dir().path_join("Resources")
+		return PackedStringArray([resources.path_join("simulation/patchpanel-sidecar"), resources.path_join(relative_path)])
+	var python := "python/python.exe" if OS.get_name() == "Windows" else "python/bin/python3.12"
+	return PackedStringArray([base.path_join(python), "-I", "-B", "-X", "utf8",
+		"-m", "patchpanel.bridge", base.path_join(relative_path)])
 
 
 func _find_python() -> String:
@@ -1333,12 +1440,18 @@ func finish_mission() -> void:
 	var done := objectives.completed_count()
 	var total := maxi(objectives.total_count(), 1)
 	var score := int(round(100.0 * done / total))
+	var operation: Dictionary = _mission.get("operation", {})
+	var breakdown: Dictionary = operation.get("score", {})
+	if not breakdown.is_empty():
+		score = 0
+		for points: Variant in breakdown.values():
+			score += int(points)
 	var outcome := str(_mission.get("outcome", "Running"))
 	var stealth := 1.0 - float(_mission.get("detection", 0)) / 100.0
-	MenuSession.record_result(MenuSession.mission_id, score, roundi(stealth * 100), outcome == "Won")
-	var result := {"score": score, "outcome": outcome, "objectives": rows, "stealth": stealth,
+	var saved := MenuSession.record_result(MenuSession.mission_id, score, roundi(stealth * 100), outcome == "Won", operation)
+	var result := {"score": score, "saved": saved, "outcome": outcome, "objectives": rows, "stealth": stealth,
 		"alert_fatigue": clampf(float(_mission.get("alert_fatigue", 0)) / 10.0, 0, 1),
-		"events": _events_log.duplicate(true)}
+		"events": _events_log.duplicate(true), "operation": operation}
 	sidecar.stop()
 	MenuSession.pending_debrief = result
 	get_tree().change_scene_to_file(MenuSession.MENU_SCENE)

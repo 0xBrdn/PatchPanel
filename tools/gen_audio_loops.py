@@ -65,7 +65,29 @@ def render(path: Path, sample: Callable[[float], float]) -> None:
         stream.writeframes(frames)
 
 
+def score(phantom: bool) -> Callable[[float], float]:
+    """Two original four-bar loops. Integer pad frequencies meet at the loop seam."""
+    notes = (110, 165, 220, 147, 110, 131, 196, 123) if phantom else (196, 294, 370, 440, 247, 330, 294, 220)
+    bass, fifth = (55, 82) if phantom else (73, 110)
+
+    def sample(t: float) -> float:
+        pad = .24 * sine(bass * t + .13 * sine(t / 4)) + .14 * sine(fifth * t + .1 * sine(t / 8))
+        phase = t % .5
+        i = int(2 * t)
+        bell = sine(notes[i % 8] * phase + .10 * sine(2 * notes[i % 8] * phase))
+        envelope = math.sin(math.pi * phase * 2) ** 2 * math.exp(-phase * (10 if phantom else 5))
+        if phantom:
+            pulse = .29 * sine(52 * phase + 1 - math.exp(-phase * 32)) * math.sin(math.pi * phase * 2) ** 4
+            return pad * (.73 + .24 * sine(t * 2)) + pulse + .54 * envelope * bell
+        shimmer = .065 * sine(220 * t + .18 * sine(t / 2)) + .05 * sine(277 * t)
+        return pad * (.7 + .25 * sine(t / 4)) + shimmer + .36 * envelope * bell
+
+    return sample
+
+
 def generate(root: Path) -> None:
+    for name in ("sentinel", "phantom"):
+        render(root / f"{name}.wav", score(name == "phantom"))
     for name in ("server_fans", "hvac", "open_space_murmur", "roof_wind"):
         render(root / f"{name}.wav", ambience(name))
 

@@ -1,0 +1,29 @@
+schema_version: 2
+role: Red
+plain_goal: Earn a pass for the upper gallery.
+briefing: Echo / Validate your exercise pass at reception. It unlocks the weather station objective.
+  Return the envelope to the desk.
+estimated_minutes: 5
+duration_ms: 300000
+concept_chips:
+- Field kit
+- Extraction
+topology: maps/tower.yaml
+layout_path: maps/layout.yaml
+operation:
+  bonus_target: pumps
+  heat_limit: 100
+  start_heat: 0
+objectives:
+- type: assignment
+  id: Validate pass / desk-pc
+  host: desk-pc
+  action: access
+- type: assignment
+  id: Collect seal / weather
+  host: weather
+  action: collect
+- type: assignment
+  id: Extract / desk-pc
+  host: desk-pc
+  action: extract

@@ -81,3 +81,23 @@ func set_detection(ratio: float, level_name: String, palette: Theme) -> void:
 	elif lower == "lockdown":
 		token = &"alarm"
 	detection_label.add_theme_color_override(&"font_color", palette.get_color(token, &"Palette"))
+
+
+func show_operation(mission: Dictionary, palette: Theme) -> void:
+	var op: Dictionary = mission.operation
+	var token := &"ok"
+	role_label.text = str(op.track).to_upper()
+	if mission.role == "Blue":
+		detection_bar.value = op.uptime
+		detection_label.text = "%d open   /   %d isolated   /   %d%% uptime" % [op.open, op.isolated, op.uptime]
+		if op.outage > 0:
+			detection_label.text = "SERVICE FAILURE IN %ds" % op.outage
+			token = &"alarm"
+		elif op.spread > 0:
+			detection_label.text += "   /   Risk in %ds" % op.spread
+			token = &"warn" if op.spread < 20 else &"blue_team"
+	else:
+		detection_label.text = "%d charges   /   %s   %d%% of %d%%" % [op.charges, str(op.level).to_upper(), mission.detection, op.heat_limit]
+		detection_bar.value = 100. * float(mission.detection) / float(op.heat_limit)
+		token = &"alarm" if detection_bar.value >= 75 else (&"warn" if detection_bar.value >= 50 else &"red_team")
+	detection_label.add_theme_color_override("font_color", palette.get_color(token, &"Palette"))

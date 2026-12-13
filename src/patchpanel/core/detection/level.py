@@ -48,7 +48,16 @@ class DetectionMeter:
     def add_noise(self, points: int) -> None:
         if type(points) is not int or points < 0:
             raise ValueError("Noise points must be a nonnegative integer")
+        self._set_noise(min(self._limit, self._noise + points))
+
+    def cool_down(self, points: int) -> None:
+        if type(points) is not int or points < 0:
+            raise ValueError("Cooldown must be a nonnegative integer")
+        if self.tier != DetectionTier.LOCKDOWN:
+            self._set_noise(max(0, self._noise - points))
+
+    def _set_noise(self, noise: int) -> None:
         previous = self.level
-        self._noise = min(self._limit, self._noise + points)
+        self._noise = noise
         if self.level != previous:
             self._events.publish(DetectionLevelChanged(previous, self.level, self.tier))

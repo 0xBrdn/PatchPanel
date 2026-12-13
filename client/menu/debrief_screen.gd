@@ -58,6 +58,26 @@ func open_result(data: Dictionary) -> void:
 			_objectives.add_child(row)
 	_stealth_bar.value = clampf(float(data.get("stealth", 0.0)), 0.0, 1.0) * 100.0
 	_alert_bar.value = clampf(float(data.get("alert_fatigue", 0.0)), 0.0, 1.0) * 100.0
+	var op: Dictionary = data.get("operation", {})
+	var scored: bool = not op.get("score", {}).is_empty()
+	for node in [_stealth_bar, _alert_bar, $Body/StealthLabel, $Body/AlertLabel]:
+		node.visible = not scored
+	if scored:
+		_score_label.text = "%s    /    %s    ·    %d / 100" % [op.track, data.outcome, _score]
+		var parts := PackedStringArray()
+		for key: String in op.score:
+			parts.append("%s +%d" % [key, op.score[key]])
+		var metrics := Label.new()
+		metrics.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		metrics.text = "    ·    ".join(parts)
+		if _palette:
+			metrics.add_theme_color_override("font_color", _palette.get_color(&"red_team" if op.track == "Phantom" else &"blue_team", &"Palette"))
+		_objectives.add_child(metrics)
+		if op.has("medal"):
+			metrics.text += "\nCommendation    /    " + str(op.medal)
+	if not data.get("saved", true):
+		_score_label.text += "    ·    Progress could not be saved"
+		_score_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var events: Variant = data.get("events", [])
 	if typeof(events) == TYPE_ARRAY:
 		var typed: Array[Dictionary] = []

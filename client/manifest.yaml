@@ -1,5 +1,13 @@
 version: 1
 assets:
+- path: brand/icon.png
+  type: image
+  license: own-made
+  source: PatchPanel
+- path: brand/patchpanel-logo.png
+  type: image
+  license: own-made
+  source: PatchPanel
 - path: codex_pack.json
   type: data
   license: own-made
@@ -133,6 +141,14 @@ assets:
   license: own-made
   source: PatchPanel
 - path: audio/ui_click.wav
+  type: audio
+  license: own-made
+  source: PatchPanel
+- path: audio/phantom.wav
+  type: audio
+  license: own-made
+  source: PatchPanel
+- path: audio/sentinel.wav
   type: audio
   license: own-made
   source: PatchPanel

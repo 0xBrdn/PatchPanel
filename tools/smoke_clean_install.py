@@ -1,68 +1,117 @@
-#!/usr/bin/env python3
-from __future__ import annotations
+"""Check an extracted distribution, including Godot and all 31 simulation starts."""
 
 import argparse
-import json
-import socket
+import hashlib
+import os
+import platform
+import subprocess
 import sys
-import time
+import tarfile
+import tempfile
+import zipfile
 from pathlib import Path
 
 
-def _loopback_handshake(host: str = "127.0.0.1", port: int = 0, token: str = "smoke-token") -> dict:
-    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    server.bind((host, port))
-    server.listen(1)
-    server.settimeout(2.0)
-    bound_port = server.getsockname()[1]
+def check(archive: Path, contents_only: bool = False) -> None:
+    manifest = (archive.parent / "SHA256SUMS").read_text().splitlines()
+    with archive.open("rb") as stream:
+        actual = hashlib.file_digest(stream, "sha256").hexdigest()
+    if f"{actual}  {archive.name}" not in manifest:
+        raise ValueError(f"{archive.name} has an unexpected checksum")
+    with tempfile.TemporaryDirectory(prefix="PatchPanel test ") as temp:
+        root = Path(temp)
+        if archive.name.endswith("-macOS-arm64.zip"):
+            if sys.platform != "darwin" or platform.machine() != "arm64":
+                raise ValueError("Check the signed app on an Apple Silicon Mac")
+            subprocess.run(["ditto", "-x", "-k", archive, root], check=True)
+            app = root / "PatchPanel.app"
+            subprocess.run(
+                ["codesign", "--verify", "--deep", "--strict", app], check=True
+            )
+            exe = app / "Contents/MacOS/PatchPanel"
+            data = app / "Contents/Resources"
+            runtime = data / "simulation/patchpanel-sidecar"
+        else:
+            data = root / "PatchPanel"
+            if archive.name.endswith("-Linux-x86_64.tar.gz"):
+                with tarfile.open(archive) as tar:
+                    tar.extractall(root, filter="data")
+                exe, runtime = (
+                    data / "PatchPanel.x86_64",
+                    data / "python/bin/python3.12",
+                )
+                magic = b"\x7fELF"
+            elif archive.name.endswith("-Windows-x86_64.zip"):
+                with zipfile.ZipFile(archive) as z:
+                    z.extractall(root)
+                exe, runtime = data / "PatchPanel.exe", data / "python/python.exe"
+                magic = b"MZ"
+            else:
+                raise ValueError(f"Unknown distribution {archive.name}")
+            for binary in (exe, runtime):
+                with binary.open("rb") as stream:
+                    if stream.read(len(magic)) != magic:
+                        raise ValueError(f"Incorrect executable format for {binary}")
 
-    client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    client.settimeout(2.0)
-    client.connect((host, bound_port))
-    hello = json.dumps({"type": "hello", "token": token}).encode("utf-8") + b"\n"
-    client.sendall(hello)
-
-    conn, addr = server.accept()
-    assert addr[0] in {"127.0.0.1", "::1"}
-    data = conn.recv(4096)
-    assert token.encode("utf-8") in data
-    conn.sendall(json.dumps({"type": "welcome", "ok": True}).encode("utf-8") + b"\n")
-    conn.close()
-    client.close()
-    server.close()
-    return {"host": host, "port": bound_port, "ok": True}
-
-
-def _sidecar_boot_probe() -> dict:
-    root = Path(__file__).resolve().parents[1]
-    marker = root / "src" / "patchpanel"
-    return {
-        "sidecar_package_present": marker.is_dir(),
-        "platform": sys.platform,
-        "python": sys.version.split()[0],
-    }
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description="PatchPanel clean-install smoke test")
-    parser.add_argument("--token", default="smoke-token")
-    args = parser.parse_args()
-    boot = _sidecar_boot_probe()
-    handshake = _loopback_handshake(token=args.token)
-    report = {
-        "boot": boot,
-        "handshake": handshake,
-        "shutdown": "graceful",
-        "ts": time.time(),
-    }
-    print(json.dumps(report, indent=2))
-    if not boot["sidecar_package_present"]:
-        return 1
-    if not handshake.get("ok"):
-        return 1
-    return 0
+        for item in (
+            exe,
+            runtime,
+            data / "PatchPanel.pck",
+            data / "licenses/LICENSE",
+            data / "scenarios/sandbox/office.yaml",
+        ):
+            if not item.is_file() or not item.stat().st_size:
+                raise ValueError(f"Missing game data {item}")
+        if contents_only:
+            print(f"{archive.name} contents OK. Native launch skipped.")
+            return
+        profile = root / "profile"
+        profile.mkdir()
+        log = root / "launch.log"
+        env = os.environ.copy()
+        for key in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV"):
+            env.pop(key, None)
+        for key in (
+            "HOME",
+            "APPDATA",
+            "USERPROFILE",
+            "XDG_DATA_HOME",
+            "XDG_CONFIG_HOME",
+        ):
+            env[key] = str(profile)
+        env["PATH"] = (
+            str(Path(env["SYSTEMROOT"]) / "System32")
+            if os.name == "nt"
+            else "/usr/bin:/bin"
+        )
+        proc = subprocess.run(
+            [exe, "--headless", "--log-file", log, "--", "--verify-package"],
+            env=env,
+            cwd=profile,
+            timeout=180,
+            check=False,
+            capture_output=True,
+        )
+        output = log.read_text(encoding="utf-8") if log.exists() else ""
+        errors = proc.stderr.decode(errors="replace")
+        if (
+            proc.returncode
+            or "PATCHPANEL_PACKAGE_OK 31" not in output
+            or "ERROR:" in output + errors
+        ):
+            raise RuntimeError(
+                f"Game verification failed ({proc.returncode})\n{output}\n{errors}"
+            )
+        print(output.strip())
+        if errors.strip():
+            print(errors, file=sys.stderr)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument(
+        "--contents-only", action="store_true", help="Do not launch a foreign binary"
+    )
+    args = parser.parse_args()
+    check(args.archive.resolve(), args.contents_only)
