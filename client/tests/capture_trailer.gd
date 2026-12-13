@@ -2,6 +2,7 @@ extends "res://tests/test_live_operations.gd"
 ## Capture real gameplay with the current renderer. Never use a player's progress key.
 
 var destination := ProjectSettings.globalize_path("res://../build/trailer")
+var report_file := destination.path_join("visitor-result.json")
 var rehearse := "--rehearse" in OS.get_cmdline_user_args()
 
 
@@ -43,7 +44,7 @@ func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--chapter="):
 			chapter = arg.trim_prefix("--chapter=")
-	if chapter not in ["all", "brand", "classic", "plant", "sentinel", "phantom"]:
+	if chapter not in ["all", "brand", "classic", "plant", "sentinel", "phantom", "report"]:
 		quit(1)
 		return
 	if chapter in ["all", "brand"]:
@@ -55,7 +56,12 @@ func run() -> void:
 	if chapter in ["all", "sentinel"]:
 		await sentinel()
 	if chapter in ["all", "phantom"]:
-		await phantom()
+		await phantom(chapter == "all")
+	if chapter == "report":
+		if rehearse:
+			await phantom(true)
+		else:
+			await render_result()
 	print("Rehearsal complete" if rehearse else "Captured to " + destination)
 	quit()
 
@@ -129,7 +135,7 @@ func sentinel() -> void:
 	await create_timer(.25).timeout
 
 
-func phantom() -> void:
+func phantom(finish_mission: bool) -> void:
 	await launch("red", "r01-visitor")
 	await move_to(11, 5)
 	await tap("interact")
@@ -145,11 +151,47 @@ func phantom() -> void:
 	await command("op collect", "confirmed")
 	await wait_for(func(): return main._goal == "Lift-A", "extraction guide")
 	await shot("09-seal")
+	if not finish_mission:
+		main.queue_free()
+		await create_timer(.25).timeout
+		return
 	await tap("terminal_close")
 	await ride_to("office")
 	await open_station(12, 7, "desk-pc")
+	if rehearse and "--save-result" in OS.get_cmdline_user_args():
+		main.tree_exiting.connect(save_result, CONNECT_ONE_SHOT)
 	main.terminal._input_line.text_submitted.emit("op extract")
 	await wait_for(func(): return current_scene != null and current_scene != main, "extraction")
+	await shot("10-phantom", .8)
+
+
+# The Visitor clock keeps running during offline GPU readbacks. Record a
+# separate real-time win and open that exact result in the game's menu.
+func save_result() -> void:
+	var result := Session.pending_debrief
+	if result.get("outcome") != "Won" or result.get("operation", {}).get("track") != "Phantom":
+		push_error("Visitor did not end in a Phantom victory.")
+		quit(1)
+		return
+	var file := FileAccess.open(report_file, FileAccess.WRITE)
+	if file == null:
+		quit(1)
+		return
+	file.store_string(JSON.stringify(result))
+	file.close()
+
+
+func render_result() -> void:
+	var result: Variant = JSON.parse_string(FileAccess.get_file_as_string(report_file))
+	if not result is Dictionary or result.get("outcome") != "Won" or result.get("operation", {}).get("track") != "Phantom":
+		push_error("Record the Visitor debrief with --rehearse --chapter=report --save-result first.")
+		quit(1)
+		return
+	Session.begin_mission("", "red", "scenarios/operations/r01-visitor.yaml")
+	Session.pending_debrief = result
+	var menu := preload("res://menu/main_menu.tscn").instantiate()
+	root.add_child(menu)
+	current_scene = menu
 	await shot("10-phantom", .8)
 
 

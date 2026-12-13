@@ -6,7 +6,7 @@ on:
       chapter:
         description: Record a single chapter or all stills
         type: choice
-        options: [all, brand, classic, plant, sentinel, phantom]
+        options: [all, brand, classic, plant, sentinel, phantom, report]
         default: all
   pull_request:
     paths:
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chapter: ${{ fromJSON(inputs.chapter && inputs.chapter != 'all' && format('["{0}"]', inputs.chapter) || '["brand","classic","plant","sentinel","phantom"]') }}
+        chapter: ${{ fromJSON(inputs.chapter && inputs.chapter != 'all' && format('["{0}"]', inputs.chapter) || '["brand","classic","plant","sentinel","phantom","report"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,10 +48,14 @@ jobs:
       - name: Play the capture route in Forward+ at 1440p
         env:
           CHAPTER: ${{ matrix.chapter }}
-          COUNT: ${{ fromJSON('{"brand":1,"classic":5,"plant":2,"sentinel":3,"phantom":5}')[matrix.chapter] }}
+          COUNT: ${{ fromJSON('{"brand":1,"classic":5,"plant":2,"sentinel":3,"phantom":4,"report":1}')[matrix.chapter] }}
         run: |
           godot --headless --path client --import
           mkdir -p build/trailer
+          if [ "$CHAPTER" = report ]; then
+            godot --headless --path client --max-fps 60 --script res://tests/capture_trailer.gd -- --rehearse --chapter=report --save-result
+            test -s build/trailer/visitor-result.json
+          fi
           timeout --kill-after=10s 720s xvfb-run -a -s '-screen 0 2720x1536x24' godot --path client --resolution 2560x1440 \
             --disable-render-loop --max-fps 60 --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --script res://tests/capture_trailer.gd -- --chapter="$CHAPTER"
           test "$(find build/trailer -name '*.png' | wc -l)" = "$COUNT"
