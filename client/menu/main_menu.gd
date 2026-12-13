@@ -51,6 +51,9 @@ func _ready() -> void:
 		UiTheme.apply_preferences(_ui_theme, settings)
 		theme = _ui_theme
 	_build()
+	if DisplayServer.get_name() == "headless" and "--verify-package" in OS.get_cmdline_user_args():
+		_verify_package.call_deferred()
+		return
 	var pending := MenuSession.take_pending_debrief()
 	if not pending.is_empty():
 		var node := mission_map.get_node_data(MenuSession.mission_id)
@@ -62,6 +65,42 @@ func _ready() -> void:
 		flow.start_boot()
 	else:
 		_show("patch_bay")
+
+
+# Exercise the installed PCK, runtime, content and handshake without writing campaign progress.
+func _verify_package() -> void:
+	OS.set_environment("PATCHPANEL_SIDECAR", "1")
+	var missions: Array = _load_campaign().nodes
+	if missions.is_empty():
+		get_tree().quit(1)
+		return
+	var scene := load(MenuSession.GAMEPLAY_SCENE) as PackedScene
+	for preset: String in ["small_office", "perimeter", "datacenter"]:
+		missions.append({"id": preset, "preset": preset})
+	for entry: Dictionary in missions:
+		if entry.has("preset"):
+			MenuSession.begin_sandbox({"scenario": entry.preset})
+		else:
+			MenuSession.begin_mission("", entry.role.to_lower(), entry.scenario)
+		var game = scene.instantiate()
+		add_child(game)
+		var deadline := Time.get_ticks_msec() + 12000
+		while game.store.last_seq < 0 and not game._failed and Time.get_ticks_msec() < deadline:
+			await get_tree().process_frame
+		var ok: bool = game.store.last_seq >= 0 and not game._failed and not game._room_id.is_empty()
+		if entry.has("role"):
+			ok = ok and game._mission.get("role") == entry.role
+		if not ok:
+			push_error("Cannot load packaged scenario " + str(entry.id))
+			get_tree().quit(1)
+			return
+		print("Loaded ", entry.id)
+		game.queue_free()
+		await get_tree().process_frame
+	# Let the audio mixer release the final room loops before terminating.
+	await get_tree().create_timer(.25).timeout
+	print("PATCHPANEL_PACKAGE_OK ", missions.size())
+	get_tree().quit()
 
 
 func current_screen() -> String:
