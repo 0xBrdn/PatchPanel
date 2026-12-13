@@ -1,6 +1,6 @@
 extends SceneTree
 
-const ROOM := preload("res://scenes/test_room.tscn")
+const Cable := preload("res://cables/routed_cable.gd")
 
 
 func _initialize() -> void:
@@ -8,10 +8,13 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	var room := ROOM.instantiate()
-	root.add_child(room)
 	var colors: PackedColorArray = root.get_node("Palette").vlan_colors
-	for cable in [room.get_node("DeskLink"), room.get_node("WallLink")]:
+	for slot in [0, 4]:
+		var cable := Cable.new()
+		cable.route = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3(1, 0, 2)])
+		cable.vlan_slot = slot
+		cable.traffic = .35 if slot == 0 else .8
+		root.add_child(cable)
 		var points: PackedVector3Array = cable.route
 		for i in range(1, points.size()):
 			var delta := points[i] - points[i - 1]

@@ -1,11 +1,9 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/isometric_camera.gd" id="2_camera"]
-[ext_resource type="PackedScene" path="res://props/room_props.tscn" id="3_props"]
 [ext_resource type="Script" path="res://lighting/light_budget.gd" id="4_budget"]
 [ext_resource type="Shader" path="res://render/vignette.gdshader" id="5_vignette"]
-[ext_resource type="Script" path="res://cables/routed_cable.gd" id="6_cable"]
 [ext_resource type="Shader" path="res://render/district.gdshader" id="7_district"]
 
 [sub_resource type="ShaderMaterial" id="DistrictMaterial"]
@@ -42,80 +40,8 @@ glow_hdr_scale = 1.5
 adjustment_enabled = true
 adjustment_color_correction = SubResource("NormalLUT")
 
-[sub_resource type="BoxMesh" id="Floor"]
-size = Vector3(12, 0.3, 8)
-
-[sub_resource type="BoxMesh" id="Side"]
-size = Vector3(0.2, 3, 8)
-
-[sub_resource type="BoxMesh" id="Left"]
-size = Vector3(7, 3, 0.2)
-
-[sub_resource type="BoxMesh" id="Right"]
-size = Vector3(3, 3, 0.2)
-
-[sub_resource type="BoxMesh" id="Post"]
-size = Vector3(0.16, 2.4, 0.32)
-
-[sub_resource type="BoxMesh" id="Lintel"]
-size = Vector3(2, 0.18, 0.32)
-
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
-
-[node name="Floor" type="Node3D" parent="."]
-metadata/token = &"steel_900"
-
-[node name="Slab" type="MeshInstance3D" parent="Floor"]
-position = Vector3(0, -0.15, 0)
-mesh = SubResource("Floor")
-
-[node name="Walls" type="Node3D" parent="."]
-metadata/token = &"steel_700"
-
-[node name="Side" type="MeshInstance3D" parent="Walls"]
-position = Vector3(-5.9, 1.5, 0)
-mesh = SubResource("Side")
-
-[node name="Left" type="MeshInstance3D" parent="Walls"]
-position = Vector3(-2.5, 1.5, -3.9)
-mesh = SubResource("Left")
-
-[node name="Right" type="MeshInstance3D" parent="Walls"]
-position = Vector3(4.5, 1.5, -3.9)
-mesh = SubResource("Right")
-
-[node name="DoorFrame" type="Node3D" parent="."]
-position = Vector3(2, 0, -3.9)
-metadata/token = &"steel_500"
-
-[node name="LeftPost" type="MeshInstance3D" parent="DoorFrame"]
-position = Vector3(-0.92, 1.2, 0)
-mesh = SubResource("Post")
-
-[node name="RightPost" type="MeshInstance3D" parent="DoorFrame"]
-position = Vector3(0.92, 1.2, 0)
-mesh = SubResource("Post")
-
-[node name="Lintel" type="MeshInstance3D" parent="DoorFrame"]
-position = Vector3(0, 2.49, 0)
-mesh = SubResource("Lintel")
-
-[node name="Props" parent="." instance=ExtResource("3_props")]
-
-[node name="Cables" type="Node3D" parent="."]
-
-[node name="DeskLink" type="Node3D" parent="Cables"]
-script = ExtResource("6_cable")
-route = PackedVector3Array(-3.45, 0.67, -1.68, -3.45, 0.08, -1.68, -3.45, 0.08, -0.5, 2, 0.08, -0.5, 2, 0.08, 0.68, 2, 1.73, 0.68, 2, 1.73, 0.75)
-vlan_slot = 0
-traffic = 0.8
-
-[node name="WallLink" type="Node3D" parent="Cables"]
-script = ExtResource("6_cable")
-route = PackedVector3Array(-4.2, 1.03, -1.68, -4.2, 0.20, -1.68, -5.75, 0.20, -1.68, -5.75, 0.20, 2.85, -5.75, 0.92, 2.85, -5.82, 0.92, 2.85)
-vlan_slot = 4
-traffic = 0.35
 
 [node name="WorldOverlay" type="CanvasLayer" parent="."]
 layer = -1

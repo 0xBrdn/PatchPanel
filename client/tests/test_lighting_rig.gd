@@ -1,7 +1,7 @@
 extends SceneTree
 ## Lighting rig
 
-const MAIN := preload("res://scenes/main.tscn")
+const Office := preload("res://tests/office_fixture.gd")
 
 
 func _initialize() -> void:
@@ -16,9 +16,7 @@ func _collect(node: Node, out: Array) -> void:
 
 
 func run() -> void:
-	var scene := MAIN.instantiate()
-	root.add_child(scene)
-	var palette: Theme = root.get_node("Palette").theme
+	var scene := Office.spawn(root)
 	var lights: Array = []
 	_collect(scene, lights)
 	var passed := true

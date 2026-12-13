@@ -1,6 +1,6 @@
 extends SceneTree
 
-const ROOM := preload("res://scenes/test_room.tscn")
+const Office := preload("res://tests/office_fixture.gd")
 
 
 func _initialize() -> void:
@@ -8,19 +8,15 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	var room := ROOM.instantiate()
-	root.add_child(room)
-	var props := room.get_node("Props")
-	var ids := {"Desk": "desk", "Chair": "chair", "Plant": "plant", "Rack": "server_rack"}
-	for prop in ids:
-		if props.get_node(prop).get_meta("decor_id") != StringName(ids[prop]):
-			quit(1)
-			return
-	var theme: Theme = root.get_node("Palette").theme
-	for path in ["Desk/Monitor/Display", "Rack/Blade0"]:
-		var panel := props.get_node(path) as MeshInstance3D
-		var material := panel.material_override as StandardMaterial3D
-		if not material.emission_enabled or material.emission_texture == null or not material.emission.is_equal_approx(theme.get_color(panel.get_meta("emission_token"), &"Palette")):
-			quit(1)
-			return
+	var loader = Office.spawn(root).world_loader
+	var rack: Node3D = loader.get_device_node("SW1")
+	var desk: Node3D = loader.get_device_node("desk-pc")
+	var jack: Node3D = loader.get_device_node("J1")
+	assert(rack.get_meta("decor_id") == "switch_rack" and rack.has_node("Cabinet"))
+	assert(desk.get_node("Screen").material_override is ShaderMaterial)
+	assert(desk.has_node("Keyboard") and desk.has_node("Monitor"))
+	assert(jack.has_node("Socket") and jack.has_node("Led"))
+	for device in [rack, desk, jack]:
+		assert(device.get_node("Marker").text.ends_with(device.name))
+		assert(device.get_meta("room_id") == "lab")
 	quit(0)

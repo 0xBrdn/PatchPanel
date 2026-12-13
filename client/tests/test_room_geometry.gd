@@ -1,6 +1,6 @@
 extends SceneTree
 
-const ROOM := preload("res://scenes/test_room.tscn")
+const Office := preload("res://tests/office_fixture.gd")
 
 
 func _initialize() -> void:
@@ -8,19 +8,25 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	var room := ROOM.instantiate()
-	root.add_child(room)
-	var palette: Theme = root.get_node("Palette").theme
-	var opening := Vector3(2, 1, -3.9)
-	var valid := true
-	for section_name in ["Floor", "Walls", "DoorFrame"]:
-		var section := room.get_node(section_name)
-		var expected := palette.get_color(section.get_meta("token"), &"Palette")
-		for panel: MeshInstance3D in section.get_children():
-			var material := panel.material_override as StandardMaterial3D
-			valid = valid and material != null and material.albedo_color.is_equal_approx(expected)
-			valid = valid and not panel.get_aabb().has_point(panel.to_local(opening))
-	for path in ["Walls/Left", "Walls/Right", "DoorFrame/LeftPost", "DoorFrame/RightPost", "DoorFrame/Lintel"]:
-		var panel := room.get_node(path) as MeshInstance3D
-		valid = valid and panel != null and panel.mesh != null
-	quit(0 if valid else 1)
+	var scene := Office.spawn(root)
+	var loader = scene.world_loader
+	var room: Node3D = loader.get_room_node("lab")
+	assert(room.position == Vector3(7.5, 0, 4.5))
+	var slab := room.get_node("Slab") as MeshInstance3D
+	assert(slab.mesh.size == Vector3(16, .25, 10))
+	assert(slab.material_override is ShaderMaterial)
+	assert(slab.material_override.get_shader_parameter("room_half") == Vector2(8, 5))
+
+	# Check both sides of the doorway in world space, including the half-tile offset.
+	var split: Node3D = loader._build_room("split", {"bounds": [0, 0, 16, 10]}, 0, [[6, 0]])
+	scene.add_child(split)
+	var ends: Array[float] = []
+	for wall in split.get_children():
+		if wall.has_node("Skirting") and is_equal_approx(wall.global_position.z, -.5):
+			var half: float = wall.get_node("Skirting").mesh.size.x * .5
+			ends.append(wall.global_position.x - half)
+			ends.append(wall.global_position.x + half)
+	ends.sort()
+	assert(ends.size() == 4)
+	assert(is_equal_approx(ends[1], 5.3) and is_equal_approx(ends[2], 6.7))
+	quit(0)

@@ -79,7 +79,6 @@ var _objective_title := Label.new()
 var _help_text := Label.new()
 
 @export var auto_start_sidecar: bool = true
-@export var local_move_speed: float = 4.0
 
 var sidecar: SidecarLauncher
 var bridge: BridgeClient
@@ -129,35 +128,12 @@ func _ready() -> void:
 	_connect_signals()
 	if auto_start_sidecar and (not DisplayServer.get_name().to_lower().contains("headless") or OS.has_environment("PATCHPANEL_SIDECAR")):
 		_connecting = true
-		_show_demo(false)
-		player.hide()
 		_connection_status.show()
 		_connection_status.text = "Connecting to the mission…"
 		_launch_or_connect()
 
 
 func _apply_cold_steel_theme() -> void:
-	var palette_node := get_node_or_null("/root/Palette")
-	if palette_node == null:
-		return
-	var palette: Theme = palette_node.theme
-	var surface_params := {
-		"Floor": {"roughness": 0.85, "metallic": 0.08},
-		"Walls": {"roughness": 0.65, "metallic": 0.15},
-		"DoorFrame": {"roughness": 0.48, "metallic": 0.25},
-	}
-	for section_name: String in ["Floor", "Walls", "DoorFrame"]:
-		var section := get_node_or_null(section_name)
-		if section == null or not section.has_meta("token"):
-			continue
-		var material := StandardMaterial3D.new()
-		material.albedo_color = palette.get_color(section.get_meta("token"), &"Palette")
-		material.roughness = surface_params[section_name]["roughness"]
-		material.metallic = surface_params[section_name]["metallic"]
-		for child in section.get_children():
-			if child is MeshInstance3D:
-				child.material_override = material
-
 	var world_env := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if world_env != null and world_env.environment != null:
 		world_env.environment = world_env.environment.duplicate()
@@ -182,26 +158,6 @@ func _apply_cold_steel_theme() -> void:
 		rim.light_energy = 0.43
 		budget.call("attach", rim, self, &"room")
 
-		var monitor := get_node_or_null("Props/Desk/Monitor") as Node3D
-		if monitor != null:
-			_attach_device_light(budget, monitor, Vector3(0, 0.6, 0.4), palette.get_color(&"blue_team", &"Palette"), 3.2)
-		var wall_link := get_node_or_null("Cables/WallLink") as Node3D
-		if wall_link != null:
-			_attach_device_light(budget, wall_link, Vector3(-4.2, 1.03, -1.5), palette.get_color(&"ok", &"Palette"), 2.5)
-		var rack := get_node_or_null("Props/Rack") as Node3D
-		if rack != null:
-			_attach_device_light(budget, rack, Vector3(0, 1.4, 1.0), palette.get_color(&"ok", &"Palette"), 4.0)
-
-
-func _attach_device_light(budget: Node, anchor: Node3D, offset: Vector3, color: Color, radius: float) -> void:
-	var light := OmniLight3D.new()
-	light.position = offset
-	light.light_color = color
-	light.light_energy = 2.0
-	light.omni_range = radius
-	if not budget.call("attach", light, anchor, &"device"):
-		light.free()
-
 
 static func _console_key(key: Key) -> bool:
 	# Leave letters, arrows, modifiers, editing keys and completion to LineEdit.
@@ -221,14 +177,7 @@ func _setup_components() -> void:
 	player = PlayerController.new()
 	world_loader = WorldLoader.new()
 	world_loader.detailed = settings.get_value("settings", "enhanced_lighting", true)
-	player.position = Vector3(0.0, 0.0, 1.2)
-	player.room_bounds = Rect2(-5.3, -3.3, 10.7, 6.8)
-	player.obstacle_rects = [
-		Rect2(-5.0, -3.4, 2.4, 2.0),  # Rack
-		Rect2(0.3, 0.1, 3.4, 1.9),    # Desk
-		Rect2(1.4, 1.9, 1.6, 1.3),    # Chair
-		Rect2(-5.1, 1.0, 1.6, 1.6),   # Plant
-	]
+	player.hide()
 	model.build(player, palette, MenuSession.role, true, settings.get_value("settings", "appearance", {}))
 	_previous_pos = player.position
 
@@ -837,16 +786,9 @@ func _process(delta: float) -> void:
 
 
 func _move_player(delta: float) -> void:
-	if bench.visible or terminal.visible or overlays.any_open() or player.in_transit or lift.visible:
+	if store.last_seq < 0 or bench.visible or terminal.visible or overlays.any_open() or player.in_transit or lift.visible:
 		return
-	var move := input_layer.movement_vector()
-	var mode := input_layer.movement_mode()
-	if store.last_seq >= 0:
-		player.drive(move, mode, delta)
-	elif not auto_start_sidecar:
-		player.movement_mode = mode
-		var speed := local_move_speed * (1.5 if mode == "run" else (.5 if mode == "sneak" else 1.0))
-		player.position = player.clamp_walkable(player.position + Vector3(move.x,0,move.y) * speed * delta)
+	player.drive(input_layer.movement_vector(), input_layer.movement_mode(), delta)
 
 
 func _send_action(action: Dictionary) -> void:
@@ -953,11 +895,6 @@ func _sync_terminal() -> void:
 	terminal.set_topology(topology)
 
 
-func _show_demo(show_room: bool) -> void:
-	for section in ["Floor", "Walls", "DoorFrame", "Props", "Cables"]:
-		get_node(section).visible = show_room
-
-
 func _on_bridge_message(msg: Dictionary) -> void:
 	if not store.apply_message(msg):
 		events.dispatch_message(msg)
@@ -966,7 +903,6 @@ func _on_bridge_message(msg: Dictionary) -> void:
 func _on_snapshot_applied(_seq: int) -> void:
 	_connecting = false
 	_failed = false
-	_show_demo(false)
 	_connection_status.hide()
 	if MenuSession.mode == "sandbox":
 		top_bar.timer_label.text = "SANDBOX"

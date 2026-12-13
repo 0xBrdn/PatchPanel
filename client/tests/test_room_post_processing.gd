@@ -1,6 +1,6 @@
 extends SceneTree
 
-const ROOM := preload("res://scenes/test_room.tscn")
+const Office := preload("res://tests/office_fixture.gd")
 
 
 func _initialize() -> void:
@@ -8,16 +8,16 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	var room := ROOM.instantiate()
-	root.add_child(room)
+	var room := Office.spawn(root)
 	var environment: Environment = room.get_node("WorldEnvironment").environment
 	var lut := environment.adjustment_color_correction as GradientTexture1D
 	var overlay := room.get_node("WorldOverlay") as CanvasLayer
 	var vignette := overlay.get_node("Vignette") as ColorRect
 	var valid := environment.glow_enabled and is_zero_approx(environment.glow_bloom)
 	valid = valid and environment.glow_hdr_threshold >= 1.0
-	for path in ["Props/Desk/Monitor/Display", "Props/Rack/Blade0"]:
-		var material: StandardMaterial3D = room.get_node(path).material_override
+	var loader = room.world_loader
+	for emitter in [loader.get_device_node("SW1").get_node("StatusBar"), loader.get_device_node("desk-pc").get_node("Led")]:
+		var material: StandardMaterial3D = emitter.material_override
 		valid = valid and material.emission_enabled and material.emission_energy_multiplier > environment.glow_hdr_threshold
 	valid = valid and environment.adjustment_enabled and lut != null
 	if lut != null:
