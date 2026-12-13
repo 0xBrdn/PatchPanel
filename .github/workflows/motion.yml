@@ -1,0 +1,55 @@
+name: Gameplay footage
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/1.0.0-rc.2]
+    paths: [client/tests/capture_motion.gd, .github/workflows/motion.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        take: [office, plant, walk, lift, gallery, rack]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install virtual display and verified Godot
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers
+          python -m venv .venv
+          .venv/bin/python -m pip install -e .
+          cd "$RUNNER_TEMP"
+          file=Godot_v4.7.2-stable_linux.x86_64.zip
+          curl -fsSL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/$file" -o "$file"
+          echo "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  $file" | sha512sum -c
+          unzip -q "$file"
+          mv "${file%.zip}" godot
+          chmod +x godot
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Record 84 Forward+ frames
+        env:
+          TAKE: ${{ matrix.take }}
+        run: |
+          godot --headless --path client --import
+          xvfb-run -a -s '-screen 0 2200x1240x24' godot --path client --resolution 1920x1080 \
+            --disable-render-loop --fixed-fps 30 --rendering-method forward_plus --rendering-driver vulkan \
+            --audio-driver Dummy --script res://tests/capture_motion.gd -- --take="$TAKE"
+          test "$(find "build/trailer/$TAKE" -name '*.jpg' | wc -l)" = 84
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: take-${{ matrix.take }}
+          path: build/trailer/${{ matrix.take }}/*.jpg
+          if-no-files-found: error
+          retention-days: 7
