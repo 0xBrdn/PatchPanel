@@ -2,9 +2,6 @@ name: Gameplay footage
 
 on:
   workflow_dispatch:
-  push:
-    branches: [release/1.0.0-rc.2]
-    paths: [client/tests/capture_motion.gd, .github/workflows/motion.yml]
 
 permissions:
   contents: read

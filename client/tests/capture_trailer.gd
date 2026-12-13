@@ -43,13 +43,15 @@ func run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--chapter="):
 			chapter = arg.trim_prefix("--chapter=")
-	if chapter not in ["all", "brand", "classic", "sentinel", "phantom"]:
+	if chapter not in ["all", "brand", "classic", "plant", "sentinel", "phantom"]:
 		quit(1)
 		return
 	if chapter in ["all", "brand"]:
 		await splash()
 	if chapter in ["all", "classic"]:
 		await classic()
+	if chapter in ["all", "plant"]:
+		await plant()
 	if chapter in ["all", "sentinel"]:
 		await sentinel()
 	if chapter in ["all", "phantom"]:
@@ -67,12 +69,16 @@ func splash() -> void:
 	await process_frame
 
 
-func classic() -> void:
+func open_office() -> void:
 	Session.begin_mission("", "blue", "scenarios/campaign/01-small-office-lan-and-cabling.yaml")
 	main = create_mission()
 	root.add_child(main)
 	current_scene = main
 	await wait_for(func(): return main.store.last_seq >= 0, "office")
+
+
+func classic() -> void:
+	await open_office()
 	await shot("01-office", 1.0)
 	main._camera.change_zoom(1)
 	await shot("01b-district", .95)
@@ -89,6 +95,12 @@ func classic() -> void:
 	main.terminal._input_line.text_submitted.emit("show interfaces status")
 	await shot("03-rack", 1.0)
 	await tap("terminal_close")
+	main.queue_free()
+	await create_timer(.25).timeout
+
+
+func plant() -> void:
+	await open_office()
 	await ride_to("plant")
 	main._camera.change_zoom(1)
 	await shot("03b-cooling", 1.15)
