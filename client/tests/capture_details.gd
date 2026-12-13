@@ -67,8 +67,21 @@ func run() -> void:
 		if i % 12 == 0:
 			print(take, " ", i, " / ", FRAMES)
 		await process_frame
+	# Fixed-step rendering can finish before the audio thread drains the room loops.
+	var loops: Array[WeakRef] = []
+	for player in scene.audio.get_children():
+		if player is AudioStreamPlayer and player.stream:
+			loops.append(weakref(player.stream))
 	scene.queue_free()
 	await process_frame
+	var deadline := Time.get_ticks_msec() + 3000
+	while loops.any(func(ref: WeakRef) -> bool: return ref.get_ref() != null):
+		if Time.get_ticks_msec() >= deadline:
+			push_error("Audio streams still active after the last frame")
+			quit(1)
+			return
+		OS.delay_msec(8)
+		await process_frame
 	quit()
 
 

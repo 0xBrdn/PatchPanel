@@ -8,6 +8,11 @@ on:
         type: choice
         options: [gameplay, details]
         default: gameplay
+      detail:
+        description: Optional single insert when recording details
+        type: choice
+        options: [all, fabric, rotors, console, plug, looks, sweep, visor]
+        default: all
 
 permissions:
   contents: read
@@ -19,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        take: ${{ fromJSON(inputs.reel == 'details' && '["fabric","rotors","console","plug","looks","sweep","visor"]' || '["office","plant","walk","lift","gallery","rack"]') }}
+        take: ${{ fromJSON(inputs.reel == 'details' && inputs.detail != 'all' && format('["{0}"]', inputs.detail) || inputs.reel == 'details' && '["fabric","rotors","console","plug","looks","sweep","visor"]' || '["office","plant","walk","lift","gallery","rack"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,8 +34,10 @@ jobs:
           python-version: "3.12"
       - name: Install virtual display and verified Godot
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers
+          # Only Ubuntu packages are needed for software Vulkan and Xvfb.
+          sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${sources[@]}" update -qq
+          sudo apt-get "${sources[@]}" install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers
           python -m venv .venv
           .venv/bin/python -m pip install -e .
           cd "$RUNNER_TEMP"
