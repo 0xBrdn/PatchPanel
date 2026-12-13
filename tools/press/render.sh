@@ -1,0 +1,34 @@
+#!/bin/bash
+# Run from the repository root on macOS, with captured media in build/trailer.
+set -euo pipefail
+out=dist/press
+src=build/trailer
+mkdir -p "$out" "$src"
+for take in office plant lift walk rack gallery; do
+  for i in {0..83}; do
+    frame=$(printf "%s/%s/%03d.jpg" "$src" "$take" "$i")
+    test -s "$frame" || { echo "Missing $frame" >&2; exit 1; }
+  done
+done
+stills=(00-launch 01-office 01b-district 01c-overview 02-link 03-rack 03b-cooling 03c-plant
+        04-dispatch 05-restore 06-sentinel 07-lift 08-gallery 08b-skyline 09-seal 10-phantom)
+pngs=()
+for still in "${stills[@]}"; do
+  file="$src/$still.png"
+  test -s "$file" || { echo "Missing $file" >&2; exit 1; }
+  pngs+=("$file")
+done
+python3 tools/press/score.py
+swiftc -O tools/press/Trailer.swift -o "$src/cut"
+tmp=$(mktemp -d "$out/encode.XXXXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+zip -q -j -X -1 "$tmp/PatchPanel-Screenshots.zip" "${pngs[@]}"
+"$src/cut" | ffmpeg -y -v warning -nostats -f rawvideo -pixel_format bgra \
+  -video_size 1920x1080 -framerate 30 -i pipe:0 -i "$src/crossfade.wav" \
+  -vf 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p' \
+  -colorspace bt709 -color_trc bt709 -color_primaries bt709 \
+  -c:v libx264 -preset fast -crf 14 -g 60 -c:a aac -b:a 320k -af 'volume=-3.0dB' \
+  -movflags +faststart -metadata title="PatchPanel — Choose Your Shift" \
+  -metadata comment="Godot Forward+ gameplay. Original score — Crossfade." "$tmp/PatchPanel-Trailer.mp4"
+test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$tmp/PatchPanel-Trailer.mp4")" = 1200
+mv "$tmp"/PatchPanel-* "$out/"

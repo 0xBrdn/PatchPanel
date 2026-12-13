@@ -1,36 +1,46 @@
-# PatchPanel · 40-second trailer
+# PatchPanel · Choose Your Shift
 
-**Concept** — Follow a light from a cable into a support desk, then use the lift doors to cut from Sentinel to Phantom. End on both debriefs. Keep each role's name visible during the cut so the edit reads as two single-player runs.
+[Watch the 40-second trailer](https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Trailer.mp4) · [Download all 16 screenshots](https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Screenshots.zip)
 
-| Time | Picture and edit | On-screen copy | Sound |
-| --- | --- | --- | --- |
-| 00–03 | Black for six frames. Cut to **01-office**. Move slowly toward the dark desk. | ONE TOWER | Room tone, one alert. |
-| 03–07 | Match the lead in **02-link** to its port in **03-rack**. Hold the link indicator for a beat. | EVERY CONNECTION COUNTS | Cable snap starts the rhythm. |
-| 07–11 | Cyan cut into **04-dispatch**. Keep the affected desk name legible. | BLUE TEAM / SENTINEL | Two short dispatch tones. |
-| 11–16 | Push into **05-restore**. Cut to **06-sentinel** when the status changes. | KEEP IT ONLINE | Keystrokes, a single confirmation chime. |
-| 16–20 | Center the cabin in **07-lift**. Wipe across the join between its doors. Shift from cyan to magenta. | SAME BUILDING | Drop music on the door close. Lift bell on the cut. |
-| 20–25 | Open on **08-gallery**. Move across the skyline toward Dispatch. | RED TEAM / PHANTOM | Rain, faster pulse. |
-| 25–30 | Hold **09-seal**. Frame the confirmed checkpoint and suspicion meter together. | GET THE SEAL | One low beat with the confirmation. |
-| 30–35 | Cut back to the office and then **10-phantom**. Split the two debriefs for the final second. | GET BACK | Accelerating footsteps, then silence. |
-| 35–40 | Full [wordmark](../client/brand/patchpanel-logo.png) on navy. Leave the last two seconds still. | PATCHPANEL · CHOOSE YOUR SHIFT | A final connector click and the low tail of the lift bell. |
+The cut alternates between recorded play, still frames of the game UI and animated typography. The wider shots use the game’s isometric camera, with the HUD hidden for cinematic takes. The room geometry, surrounding district, lights and weather are rendered in Godot 4.7.2 Forward+. The music is an original 120 BPM instrumental, **Crossfade**. The mix contains no sampled alarms or third-party music.
 
-**Optional voice-over** — “One tower. Four services. When a desk goes dark, every second counts. Keep the network alive. Or take the other shift. Pick up the seal. Watch the clock. Make it back. PatchPanel. Choose your shift.”
+## Cut sheet
 
-## Capture the source frames
+| Time | Picture | Story |
+| --- | --- | --- |
+| 0–5.2 s | Push from the district into the office. Follow the operator carrying a cable. | One tower. A dead link. |
+| 5.2–9.8 s | Connection confirmed. Open SW1 and type a status query. | A physical connection has consequences on the network. |
+| 9.8–14.6 s | Cyan socket animation, then a descending move over the cooling plant. | Sentinel keeps services online. |
+| 14.6–20 s | Dispatch, workstation restore and the Blue debrief. | Bring the support desk back. |
+| 20–27.5 s | Magenta title, ride from G to L1 and a pullback over the rainy skyline. | Phantom needs a seal from dispatch. |
+| 27.5–33.5 s | Collect at the console, return objective, then the Red debrief. | Get the seal back to reception. |
+| 33.5–40 s | Moving split screen and a cable trace into the wordmark. | Choose your shift. |
 
-Run the [capture script](../client/tests/capture_trailer.gd) in a graphical session after the [source setup](../README.md). Use a fresh profile with default controls, standard motion and the intended operator appearance. Keep the game focused. The script drives the real game and writes ten numbered PNGs to `build/trailer/`. Running it again replaces those ten images. It uses empty progress keys and skips the sandbox.
+## Record the game
+
+Use the [source setup](../README.md), a fresh profile and a display large enough for the chosen window. Keep the default controls, lighting, district detail and motion settings. The scripts use an empty progress key. Run from the repository root. Files with the same names under `build/trailer` are replaced.
 
 ```sh
-godot --path client --resolution 1920x1080 --script res://tests/capture_trailer.gd
+godot --headless --path client --import
+godot --path client --resolution 2560x1440 --rendering-method forward_plus \
+  --script res://tests/capture_trailer.gd
+for take in office plant walk rack lift gallery; do
+  godot --path client --resolution 1920x1080 --rendering-method forward_plus \
+    --fixed-fps 30 --disable-render-loop --audio-driver Dummy \
+    --script res://tests/capture_motion.gd -- --take="$take"
+done
 ```
 
-On a software renderer, add `--disable-render-loop` before `--path` to draw only the requested frames. The [capture workflow](../.github/workflows/capture.yml) uses this option and a virtual 1080p display. Download its **PatchPanel-captures** artifact to retrieve the PNGs.
+The [stills workflow](../.github/workflows/capture.yml) uses separate sessions to keep long video readbacks out of timed missions. Its six chapters are `brand`, `classic`, `plant`, `sentinel`, `phantom` and `report`. The last chapter plays Visitor in real time, checks for a Phantom win and opens the saved result in the game’s debrief screen for rendering. The gameplay and results are separate runs. Use `-- --rehearse` with the headless stills script to verify the route without writing images.
 
-For a timing check without rendering, run `godot --headless --path client --script res://tests/capture_trailer.gd -- --rehearse`. This checks the route and writes no images. The trailer requires the graphical captures or matching footage supplied by the editor.
+The [footage workflow](../.github/workflows/motion.yml) records 84 frames per take. For an edit from Actions artifacts, extract the six `stills-*` archives together into `build/trailer/`. Extract each `take-*` artifact into the folder named after the take, for example `build/trailer/lift/000.jpg` through `083.jpg`. Check for a full set before editing. The runners use Vulkan software rendering. A hardware GPU may produce small variations in shadows and glow.
 
-## Edit and delivery
+## Rebuild the edit
 
-- Use a 1920 × 1080 timeline at 30 fps. Keep captions inside a 10% margin and hold terminal text for at least two seconds.
-- With stills, limit crops to a slow 4–6% push. Use live clips when showing motion such as packet flow or closing doors. Preserve the actual HUD and score.
-- Use the original [audio cues](../client/audio/) under the edit. Duck the room bed during voice-over. Leave the end card free of release dates until the distribution page is live.
-- Export H.264 with stereo AAC. For the README, pick short, silent loops showing patching, a Sentinel repair and the Phantom return. The placeholders in the README use `docs/media/patching.gif`, `sentinel.gif` and `phantom.gif`.
+The press tools are separate from the game build. Use macOS with Swift, Core Graphics, Avenir Next and Menlo, plus Python 3 with NumPy, FFmpeg with libx264, ffprobe and zip.
+
+```sh
+bash tools/press/render.sh
+```
+
+The [edit](../tools/press/Trailer.swift) uses the native 1080p motion frames and higher-resolution stills. The [score](../tools/press/score.py) is synthesized in stereo at 48 kHz. The renderer writes a 1,200-frame H.264/AAC film and a ZIP containing only the 16 named PNGs to `dist/press/`. To inspect individual frames without a full encode, run `build/trailer/cut 1.4 8.5 23.2 37.5` after compilation. The arguments are seconds.
