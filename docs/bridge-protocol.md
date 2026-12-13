@@ -3,7 +3,7 @@
 ## Transport & Handshake
 
 - **Endpoint:** Loopback-only WebSocket (`ws://127.0.0.1:<port>`), RFC 6455, JSON text frames (`UTF-8`).
-- **One-Time Token:** Generated with `secrets.token_urlsafe(32)` per connection. Clients present it via `GET /?token=<token>` or `Authorization: Bearer <token>`. Verified with `hmac.compare_digest` and consumed atomically before `101 Switching Protocols`.
+- **One-Time Token:** The game generates 32 random bytes with Godot Crypto and passes the hex token to its child process. The standalone server can generate its own token. Clients present it via `GET /?token=<token>` or `Authorization: Bearer <token>`. Verified with `hmac.compare_digest` and consumed atomically before `101 Switching Protocols`.
 - **Reconnects:** Call `BridgeServer.rotate_token()` / `BridgeSession.issue_reconnect_token()` to issue a fresh one-time token; on reconnect, the server sends a fresh `Snapshot`.
 
 When the OS refuses the loopback bind with a permission error, the child writes `bridge:stdio` and exchanges newline-delimited JSON over its inherited pipes. The same session, command decoder and size limits apply. The local pipe is private to the launching process.
