@@ -82,6 +82,7 @@ def add_portable_python(folder, windows):
                 # Neither the terminal database nor package installers are used by the game.
                 skip = (
                     "/share/terminfo/",
+                    "/__pycache__/",
                     "/site-packages/pip",
                     "/bin/pip",
                     "/Scripts/pip",
@@ -155,7 +156,7 @@ def package(stage, target, version):
         run("codesign", "--force", "--sign", "-", exe)
         run("codesign", "--verify", "--deep", "--strict", exe)
         archive = Path(f"{name}.zip")
-        run("ditto", "-c", "-k", "--keepParent", exe, archive)
+        run("ditto", "-c", "-k", "--norsrc", "--keepParent", exe, archive)
         return archive
 
     windows = target == "Windows-x86_64"
