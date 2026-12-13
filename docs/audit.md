@@ -1,6 +1,6 @@
 # Desktop readiness · 1.0.0-rc.1
 
-**13 December 2026 · Recommendation — internal release candidate.** The source game has working end-to-end paths for both teams and the original campaign. The macOS arm64 archive starts every mission and sandbox. Windows and Linux still need native launch tests. No graphical or sound quality sign-off was possible in the current headless environment.
+**13 December 2026 · Recommendation — internal release candidate.** The source game has working end-to-end paths for both teams and the original campaign. The three desktop exports each started every mission and sandbox in the [native launch matrix](https://github.com/0xBrdn/PatchPanel/actions/runs/49099330538). This automated run does not cover graphics quality or the final mix on player hardware.
 
 ## Evidence
 
@@ -13,9 +13,9 @@
 | Classics | 8 chapters including Day One and 8 skirmishes retained | Progress IDs and prerequisites are preserved. Each map loads. A complete playthrough of all classics through the rendered UI remains unverified. |
 | Archive integrity | 3 SHA-256 checks passed | Windows and Linux game executables and bundled runtimes have the expected x64 binary headers. The Linux launchers retain executable permissions. |
 | macOS arm64 | Extracted ZIP, local signature verified, 31/31 initial worlds loaded | The shipped PCK can start its bundled simulation away from the checkout, including a path with spaces. The launch check does not play each mission to completion. |
-| Windows x64 and Linux x64 | Contents and archive structure checked | No native Windows or Linux session was available here. CI has been prepared for both. |
+| Windows x64 and Linux x64 | 31/31 initial worlds loaded on each platform | The Windows 2022 and Ubuntu 24.04 runners unpacked and launched the corresponding x64 game with its packaged simulation. |
 | Asset audit | Passed | Shipped game assets have manifest entries. The distribution includes game, runtime and engine notices. |
-| Trailer | Ten shots rehearsed without rendering | The capture sequence reaches both debriefs. Screenshots, motion quality and final sound mix still require a graphical session. |
+| Trailer | Ten scripted shots | The route reaches both debriefs in rehearsal. A separate virtual display workflow records the game frames on Linux. |
 
 ## Fixed during review
 

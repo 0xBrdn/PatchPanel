@@ -24,6 +24,8 @@ Run the [capture script](../client/tests/capture_trailer.gd) in a graphical sess
 godot --path client --resolution 1920x1080 --script res://tests/capture_trailer.gd
 ```
 
+On a software renderer, add `--disable-render-loop` before `--path` to draw only the requested frames. The [capture workflow](../.github/workflows/capture.yml) uses this option and a virtual 1080p display. Download its **PatchPanel-captures** artifact to retrieve the PNGs.
+
 For a timing check without rendering, run `godot --headless --path client --script res://tests/capture_trailer.gd -- --rehearse`. This checks the route and writes no images. The trailer requires the graphical captures or matching footage supplied by the editor.
 
 ## Edit and delivery

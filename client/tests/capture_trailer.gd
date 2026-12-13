@@ -8,7 +8,14 @@ var rehearse := "--rehearse" in OS.get_cmdline_user_args()
 func shot(stem: String, delay := .48) -> void:
 	await create_timer(delay).timeout
 	if not rehearse:
-		await RenderingServer.frame_post_draw
+		if RenderingServer.is_render_loop_enabled():
+			await RenderingServer.frame_post_draw
+		else:
+			# On software renderers only draw the frames we need. Warm the subviewports
+			# before reading the main viewport, even when the game clock is still moving.
+			await process_frame
+			RenderingServer.force_draw(false, 0.016)
+			RenderingServer.force_draw(false, 0.016)
 		var frame := root.get_texture().get_image()
 		if frame == null or frame.is_empty() or frame.save_png(destination.path_join(stem + ".png")) != OK:
 			push_error("Cannot save " + stem)
