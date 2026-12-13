@@ -13,7 +13,15 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {chapter: brand, count: 1}
+          - {chapter: classic, count: 7}
+          - {chapter: sentinel, count: 3}
+          - {chapter: phantom, count: 5}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,16 +44,19 @@ jobs:
           chmod +x godot
           echo "$PWD" >> "$GITHUB_PATH"
       - name: Play the capture route in Forward+ at 1440p
+        env:
+          CHAPTER: ${{ matrix.chapter }}
+          COUNT: ${{ matrix.count }}
         run: |
           godot --headless --path client --import
           mkdir -p build/trailer
           timeout --kill-after=10s 420s xvfb-run -a -s '-screen 0 2720x1536x24' godot --path client --resolution 2560x1440 \
-            --disable-render-loop --fixed-fps 30 --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --script res://tests/capture_trailer.gd
-          test "$(find build/trailer -name '*.png' | wc -l)" = 16
+            --disable-render-loop --max-fps 60 --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --script res://tests/capture_trailer.gd -- --chapter="$CHAPTER"
+          test "$(find build/trailer -name '*.png' | wc -l)" = "$COUNT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: PatchPanel-captures
+          name: stills-${{ matrix.chapter }}
           path: build/trailer/*.png
           if-no-files-found: error
           retention-days: 7

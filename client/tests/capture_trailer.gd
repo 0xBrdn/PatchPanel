@@ -39,12 +39,35 @@ func run() -> void:
 		quit(1)
 		return
 	OS.set_environment("PATCHPANEL_SIDECAR", "1")
+	var chapter := "all"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--chapter="):
+			chapter = arg.trim_prefix("--chapter=")
+	if chapter not in ["all", "brand", "classic", "sentinel", "phantom"]:
+		quit(1)
+		return
+	if chapter in ["all", "brand"]:
+		await splash()
+	if chapter in ["all", "classic"]:
+		await classic()
+	if chapter in ["all", "sentinel"]:
+		await sentinel()
+	if chapter in ["all", "phantom"]:
+		await phantom()
+	print("Rehearsal complete" if rehearse else "Captured to " + destination)
+	quit()
+
+
+func splash() -> void:
 	var boot := preload("res://menu/boot_splash.gd").new(root.get_node("Palette").theme)
 	root.add_child(boot)
 	boot.start(12.0)
 	await shot("00-launch", .4)
 	boot.queue_free()
 	await process_frame
+
+
+func classic() -> void:
 	Session.begin_mission("", "blue", "scenarios/campaign/01-small-office-lan-and-cabling.yaml")
 	main = create_mission()
 	root.add_child(main)
@@ -74,6 +97,8 @@ func run() -> void:
 	main.queue_free()
 	await create_timer(.25).timeout
 
+
+func sentinel() -> void:
 	await launch("blue", "b01-first-shift")
 	main.overlays.toggle_panel("gadget_wheel")
 	await shot("04-dispatch")
@@ -91,6 +116,8 @@ func run() -> void:
 	current_scene.queue_free()
 	await create_timer(.25).timeout
 
+
+func phantom() -> void:
 	await launch("red", "r01-visitor")
 	await move_to(11, 5)
 	await tap("interact")
@@ -112,8 +139,6 @@ func run() -> void:
 	main.terminal._input_line.text_submitted.emit("op extract")
 	await wait_for(func(): return current_scene != null and current_scene != main, "extraction")
 	await shot("10-phantom", .8)
-	print("Rehearsal complete" if rehearse else "Captured to " + destination)
-	quit()
 
 
 func connect_desk() -> void:
