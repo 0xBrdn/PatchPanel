@@ -20,6 +20,8 @@ var _markers: Dictionary = {}
 var _focused := ""
 var _goal: MeshInstance3D
 var _elapsed := 0.
+var _signal_tiles: Node3D
+var _tile_layout: Array = []
 var _animate := true
 var _people := {}
 var _cameras := {}
@@ -57,6 +59,8 @@ func clear_world() -> void:
 			child.queue_free()
 	lifts.clear()
 	_goal = null
+	_signal_tiles = null
+	_tile_layout = []
 	_people.clear()
 	_cameras.clear()
 	_markers.clear()
@@ -309,6 +313,25 @@ func _build_device(id: String, fields: Dictionary) -> Node3D:
 	node.set_meta("monitor_on", bool(fields.get("monitor_on", true)))
 	node.set_meta("screen_locked", bool(fields.get("screen_locked", false)))
 	return node
+
+
+func show_signal_tiles(tiles: Array) -> void:
+	if _tile_layout == tiles:
+		return
+	_tile_layout = tiles.duplicate(true)
+	if _signal_tiles:
+		_signal_tiles.queue_free()
+	_signal_tiles = Node3D.new()
+	_signal_tiles.name = "SignalTiles"
+	_extras.add_child(_signal_tiles)
+	var stripe := Props._material(palette, &"red_team", true)
+	var base := Props._material(palette, &"ink", false)
+	for tile: Array in tiles:
+		var pos := Vector3(tile[0], .025, tile[1])
+		Props._add_box(_signal_tiles, "Plate", Vector3(.94,.022,.94), pos, base)
+		for index in 3:
+			var bar := Vector3(0, .018, (index - 1)*.23)
+			Props._add_box(_signal_tiles, "Band", Vector3(.79,.012,.09), pos + bar, stripe)
 
 
 func guide_to(id: String) -> void:

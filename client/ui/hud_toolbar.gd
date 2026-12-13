@@ -30,6 +30,15 @@ func configure(palette: Theme, ui_theme: Theme) -> void:
 	_apply_colors()
 
 
+func configure_team(role: String, operation: bool) -> void:
+	_buttons[&"siem"].visible = role != "Red"
+	_buttons[&"cctv"].visible = role != "Red" or not operation
+	_buttons[&"gadgets"].visible = operation or role != "Blue"
+	if operation:
+		var bind := preload("res://input/input_layer.gd").shortcut("gadget_wheel")
+		_buttons[&"gadgets"].text = "%s  %s" % [bind, "Dispatch" if role == "Blue" else "Field kit"]
+
+
 func get_action_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for entry: Dictionary in ACTIONS:

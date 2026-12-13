@@ -12,6 +12,10 @@ const SandboxOverlay := preload("res://overlays/sandbox_overlay.gd")
 
 signal overlay_toggled(name: String, open: bool)
 
+const OperationBoard := preload("res://overlays/operation_board.gd")
+var board: OperationBoard
+var team_role := ""
+var in_operation := false
 var _palette: Theme
 var cctv: CctvWallOverlay
 var siem: SiemConsoleOverlay
@@ -24,6 +28,9 @@ var sandbox: SandboxOverlay
 
 
 func _init(palette: Theme = null) -> void:
+	board = OperationBoard.new(palette)
+	board.name = "OperationBoard"
+	add_child(board)
 	# Overlay controls use "ink" for foreground and "panel" for background.
 	if palette != null and not palette.has_color(&"panel", &"Palette"):
 		var overlay_palette := Theme.new()
@@ -72,7 +79,13 @@ func configure(palette: Theme) -> void:
 
 
 func toggle_panel(action: String) -> bool:
-	var panels := {"inventory": inventory, "gadgets": gadgets, "cctv": cctv, "security": security,
+	if team_role == "Red" and (action in ["security", "siem"] or (in_operation and action == "cctv")):
+		return false
+	if in_operation and action in ["gadgets", "gadget_wheel"]:
+		action = "board"
+	elif team_role == "Blue" and action in ["gadgets", "gadget_wheel"]:
+		return false
+	var panels := {"board": board, "inventory": inventory, "gadgets": gadgets, "cctv": cctv, "security": security,
 		"siem": siem, "packets": packets, "map_editor": map_editor, "sandbox": sandbox}
 	if action == "gadget_wheel":
 		action = "gadgets"
@@ -154,11 +167,12 @@ func handle_context(keycode: int) -> bool:
 
 
 func any_open() -> bool:
-	return cctv.is_open() or siem.is_open() or packets.is_open() or gadgets.is_open() \
+	return board.is_open() or cctv.is_open() or siem.is_open() or packets.is_open() or gadgets.is_open() \
 		or inventory.is_open() or security.is_open() or map_editor.is_open() or sandbox.is_open()
 
 
 func close_all() -> void:
+	board.hide()
 	cctv.set_visible_ui(false)
 	siem.set_visible_ui(false)
 	packets.set_visible_ui(false)
