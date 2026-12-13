@@ -55,3 +55,9 @@ webpmux -info docs/media/trailer.webp | head
 ```
 
 The preview uses a 768 × 432 canvas at 10 fps. It holds a readable opening shot through the initial fade. Check that the first frame shows the office and the last title remains legible. Commit only the preview and source changes. Attach the full MP4 and screenshots ZIP to the release and verify the download links with an account that can access it.
+
+## After Hours · alternate cut
+
+Run `bash tools/press/render.sh after-hours` with the same capture set and the WAV files under `client/audio/`. This creates `dist/press/PatchPanel-After-Hours.mp4` separately from the release trailer and screenshots.
+
+The opening countdown illustrates the full-outage rule from [Last Line](../scenarios/operations/b06-last-line.yaml). The route graphic follows the five checkpoints of [Midnight Protocol](../scenarios/operations/r06-midnight-protocol.yaml). Both are motion graphics. The playable footage and results come from the office tutorial, First Shift and Visitor. The stereo mix layers an original score with in-game footsteps, patching, typing, lift movement and completion sounds.

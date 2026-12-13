@@ -256,8 +256,11 @@ func logo(_ t: Double) {
   let a = emit(0.38, 1.12, t)
   ctx.saveGState()
   ctx.setAlpha(a)
-  text("CHOOSE YOUR SHIFT", 960, 834 - 30 * a, 37, white, mono, 9, true)
+  text(alternate ? "PLAY NOW ON GITHUB" : "CHOOSE YOUR SHIFT", 960, 834 - 30 * a, 37, white, mono, 9, true)
   ctx.restoreGState()
+  if alternate {
+    text("github.com/0xBrdn/PatchPanel",960,899,37,cyan,mono,1,true)
+  }
   box(0, 0, 1920, 1080, navy, emit(3.55, 4, t))
 }
 // Wipes stay on the beat. A packet crosses the edit in ten frames.
@@ -320,7 +323,117 @@ func success(_ name: String, _ t: Double, _ length: Double, _ col: Int, _ title:
   trace(480, 754, 960, 0, q, col, a)
   ctx.restoreGState()
 }
+// After Hours uses a continuous mission clock and a schematic of the R06 route.
+// The graphics are editorial inserts, separate from the captured game interface.
+func opening(_ f: Int, _ t: Double) {
+  let amber = 0xff794d
+  if f < 60 {
+    take("office", f + 12, 1 + 0.11 * t, 0.7)
+  } else if f < 90 {
+    take("plant", f - 39, 1.12)
+  } else {
+    take("gallery", f - 85, 1.08)
+  }
+  shade(0, 0, 1510, 0, navy, 0.98, 0.04)
+  text("B06   /   LAST LINE", 106, 215, 32, amber, mono, 5)
+  let clock = String(format: "00:%02d.%02d", (450-f)/30, ((450-f)%30)*100/30)
+  text(clock, 90, 445, 178, white, mono, -10)
+  for i in 0..<60 {
+    let high = i % 5 == 0
+    box(106 + Double(i) * 13.5, 490, 7, high ? 37 : 21, i < Int(60 - t*4) ? amber : white, i < Int(60-t*4) ? 1 : 0.2)
+  }
+  let y = 665 + 38 * (1 - emit(0, 0.25, t))
+  text("15 SECONDS", 95, y, 104, white, heavy, -3)
+  text("OF TOTAL OUTAGE.", 95, y + 108, 104, white, heavy, -3)
+  ctx.saveGState()
+  ctx.setAlpha(emit(1.65, 1.86, t))
+  text("SHIFT OVER.", 95, 916, 114, amber, heavy, -3)
+  ctx.restoreGState()
+}
+
+func routeCard(_ t: Double) {
+  box(0, 0, 1920, 1080, navy)
+  glow(1320, 540, 860, rose, 0.15)
+  circuits(t, rose, true, 0.36)
+  sparks(t, rose, 0.45)
+  text("R06   /   MIDNIGHT PROTOCOL", 114, 195, 36, rose, mono, 5)
+  text("TWO RELAYS.", 106, 362, 135, white, heavy, -5)
+  text("ONE WAY OUT.", 106, 502, 135, white, heavy, -5)
+  let labels = ["PASS", "PUMPS", "DISPATCH", "SEAL", "EXTRACT"]
+  let floors = ["G", "B1", "L1", "L1", "G"]
+  for i in 0..<5 {
+    let x = 225 + Double(i)*365
+    let u = (t - 0.16) / 0.53 - Double(i)
+    let c = i == 4 ? cyan : rose
+    if i < 4 { trace(x + 24, 736, 317, 0, clamp(u), rose, 1) }
+    let a = 0.46 + 0.54 * emit(-0.15, 0.04, u)
+    text(floors[i], x, 667, 33, c, mono, 3, true)
+    polygon([(x,710),(x+26,736),(x,762),(x-26,736)], c, a)
+    if u < 0 { box(x-8,728,16,16,navy) }
+    glow(x,736,100,c,0.6 * (1 - clamp(abs(u)*2)))
+    text(labels[i],x,844,37,white,mono,2,true)
+  }
+}
+
+func afterHours(_ f: Int) {
+  let t = Double(f)/30
+  ctx.setBlendMode(.normal)
+  box(0,0,1920,1080,navy)
+  switch f {
+  case 0..<120:
+    opening(f,t)
+  case 120..<180:
+    team(false,t-4,2)
+  case 180..<240:
+    take("plant",f-180,1.02 + 0.08*(t-6))
+    caption("SAVE ALL THREE FLOORS.", "LAST LINE   /   COOLING PLANT", t-6,8-t,cyan,89)
+  case 240..<300:
+    station(t,cyan,0.90 + 0.09*emit(8,10,t)) { still("04-dispatch") }
+    caption("WHICH ALERT IS REAL?", "SENTINEL   /   TRIAGE", t-8,10-t,cyan,90)
+  case 300..<360:
+    take("walk",f-288,1 + 0.15*emit(10,12,t),0.66)
+    caption("TRACE THE CABLE.", "CLASSICS   /   SMALL OFFICE", t-10,12-t,cyan,88)
+  case 360..<390:
+    station(t,cyan,0.94 + 0.05*emit(12,13,t)) { still("02-link") }
+  case 390..<465:
+    station(t,cyan,0.98) { take("rack",f-381) }
+    caption("BRING THE LINK UP.", "SW1   /   ACCESS PORT", t-13,15.5-t,cyan,84)
+  case 465..<540:
+    station(t,cyan,0.93 + 0.06*emit(15.5,18,t)) { still("05-restore") }
+    prompt("FIRST SHIFT   /   RECOVERY", "soc restore desk-pc",t-15.5,18-t,cyan)
+  case 540..<585:
+    success("06-sentinel",t-18,1.5,cyan,"BACK ONLINE.")
+  case 585..<645:
+    team(true,t-19.5,2)
+  case 645..<720:
+    take("lift",f-640)
+  case 720..<780:
+    take("gallery",f-720,1.09 - 0.09*emit(24,26,t))
+    caption("BEAT THE LOCKDOWN.", "PHANTOM   /   OPERATIONS GALLERY",t-24,26-t,rose,94)
+  case 780..<870:
+    routeCard(t-26)
+  case 870..<930:
+    station(t,rose,0.90 + 0.09*emit(29,31,t)) { still("09-seal") }
+    prompt("VISITOR   /   DISPATCH","op collect",t-29,31-t,rose)
+  case 930..<975:
+    take("office",f-920,1.17 - 0.16*emit(31,32.5,t))
+    caption("GET BACK TO RECEPTION.", "PHANTOM   /   EXTRACTION", t-31,32.5-t,rose,86)
+  case 975..<1020:
+    success("10-phantom",t-32.5,1.5,rose,"SEAL DELIVERED.")
+  case 1020..<1080:
+    split(t-34)
+  default:
+    logo(t-36)
+  }
+  for cut in [4.0,6,10,13,15.5,19.5,21.5,26,29,31,34,36] {
+    wipe(t-cut,cut < 19.5 ? cyan : rose)
+  }
+}
+
+let alternate = ProcessInfo.processInfo.environment["PATCHPANEL_CUT"] == "after-hours"
+
 func compose(_ f: Int) {
+  if alternate { afterHours(f); return }
   let t = Double(f) / 30
   ctx.setBlendMode(.normal)
   box(0, 0, 1920, 1080, navy)

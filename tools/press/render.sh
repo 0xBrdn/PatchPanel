@@ -1,6 +1,22 @@
 #!/bin/bash
 # Run from the repository root on macOS, with captured media in build/trailer.
 set -euo pipefail
+export PATCHPANEL_CUT="${1:-original}"
+case "$PATCHPANEL_CUT" in
+  original)
+    film=PatchPanel-Trailer.mp4
+    title="Choose Your Shift"
+    score=crossfade
+    gain=-3.0
+    quality=14 ;;
+  after-hours)
+    film=PatchPanel-After-Hours.mp4
+    title="After Hours"
+    score=after-hours
+    gain=-1.7
+    quality=15 ;;
+  *) echo "Usage: $0 [original|after-hours]" >&2; exit 2 ;;
+esac
 out=dist/press
 src=build/trailer
 mkdir -p "$out" "$src"
@@ -19,16 +35,18 @@ for still in "${stills[@]}"; do
   pngs+=("$file")
 done
 python3 tools/press/score.py
-swiftc -O tools/press/Trailer.swift -o "$src/cut"
+swiftc -module-cache-path build/swift-cache -O tools/press/Trailer.swift -o "$src/cut"
 tmp=$(mktemp -d "$out/encode.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-zip -q -j -X -1 "$tmp/PatchPanel-Screenshots.zip" "${pngs[@]}"
+if [[ "$PATCHPANEL_CUT" == original ]]; then
+  zip -q -j -X -1 "$tmp/PatchPanel-Screenshots.zip" "${pngs[@]}"
+fi
 "$src/cut" | ffmpeg -y -v warning -nostats -f rawvideo -pixel_format bgra \
-  -video_size 1920x1080 -framerate 30 -i pipe:0 -i "$src/crossfade.wav" \
+  -video_size 1920x1080 -framerate 30 -i pipe:0 -i "$src/$score.wav" \
   -vf 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p' \
   -colorspace bt709 -color_trc bt709 -color_primaries bt709 \
-  -c:v libx264 -preset fast -crf 14 -g 60 -c:a aac -b:a 320k -af 'volume=-3.0dB' \
-  -movflags +faststart -metadata title="PatchPanel — Choose Your Shift" \
-  -metadata comment="Godot Forward+ gameplay. Original score — Crossfade." "$tmp/PatchPanel-Trailer.mp4"
-test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$tmp/PatchPanel-Trailer.mp4")" = 1200
+  -c:v libx264 -preset fast -crf "$quality" -g 60 -c:a aac -b:a 320k -af "volume=${gain}dB" \
+  -movflags +faststart -metadata title="PatchPanel — $title" \
+  -metadata comment="Godot Forward+ gameplay. Original score — $score." "$tmp/$film"
+test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$tmp/$film")" = 1200
 mv "$tmp"/PatchPanel-* "$out/"
