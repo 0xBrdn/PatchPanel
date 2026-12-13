@@ -40,4 +40,15 @@ func run() -> void:
 	assert(main.world_loader.get_device_node("pc1") != null)
 	assert(main.interaction.update_focus(main.player.position).get("id", "") == "pc1")
 
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_K
+	assert(main.input_layer.rebind_action(&"interact", key))
+	assert(main.prompt_label.text.begins_with("[ K ]"))
+	main.input_layer.observe_input(InputEventJoypadButton.new())
+	var glyph: String = main.input_layer.glyph_for_action(&"interact")
+	assert(not glyph.is_empty() and glyph != "K")
+	assert(main.prompt_label.text.begins_with("[ %s ]" % glyph))
+	main.input_layer.observe_input(key)
+	assert(main.prompt_label.text.begins_with("[ K ]"))
+
 	quit(0)

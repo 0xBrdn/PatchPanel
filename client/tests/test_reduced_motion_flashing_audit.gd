@@ -1,7 +1,7 @@
 extends SceneTree
 
 const MotionPolicy := preload("res://accessibility/motion_policy.gd")
-const AccessibilityAudit := preload("res://accessibility/accessibility_audit.gd")
+const AccessibilityAudit := preload("res://tests/accessibility_audit.gd")
 
 
 func _initialize() -> void:
