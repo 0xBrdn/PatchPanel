@@ -1,6 +1,6 @@
 # Desktop distribution
 
-The game uses `1.0.0-rc.1` in [project.godot](../client/project.godot). The Python package retains its independent version. Candidate tags start with `v`. Keep the game version, platform metadata in [export_presets.cfg](../client/export_presets.cfg), notes and archive names aligned.
+The game uses `1.0.0-rc.2` in [project.godot](../client/project.godot). The Python package retains its independent version. Candidate tags start with `v`. Keep the game version, platform metadata in [export_presets.cfg](../client/export_presets.cfg), notes and archive names aligned.
 
 ## Recommended path · GitHub Actions
 
@@ -15,9 +15,9 @@ The game uses `1.0.0-rc.1` in [project.godot](../client/project.godot). The Pyth
 ```sh
 git status --short
 git log -1 --oneline
-git tag -a v1.0.0-rc.1 -m "PatchPanel 1.0.0 release candidate 1"
-git push origin refs/tags/v1.0.0-rc.1
-gh workflow run release.yml --ref v1.0.0-rc.1 -f draft=true
+git tag -a v1.0.0-rc.2 -m "PatchPanel 1.0.0 release candidate 2"
+git push origin refs/tags/v1.0.0-rc.2
+gh workflow run release.yml --ref v1.0.0-rc.2 -f draft=true
 gh run list --workflow release.yml --limit 3
 ```
 
@@ -45,8 +45,8 @@ The [builder](../tools/build_release.py) stages files in a temporary directory, 
 The [archive checker](../tools/smoke_clean_install.py) requires a maintainer's Python 3.12 installation. **Players need only the extracted game.** Keep SHA256SUMS next to the file while checking it. Use a clean test account. On each target system run the checker with the archive for that system.
 
 ```sh
-python tools/smoke_clean_install.py dist/releases/PatchPanel-1.0.0-rc.1-Linux-x86_64.tar.gz
-python tools/smoke_clean_install.py dist/releases/PatchPanel-1.0.0-rc.1-Windows-x86_64.zip
+python tools/smoke_clean_install.py dist/releases/PatchPanel-1.0.0-rc.2-Linux-x86_64.tar.gz
+python tools/smoke_clean_install.py dist/releases/PatchPanel-1.0.0-rc.2-Windows-x86_64.zip
 ```
 
 Each native test runs the exported executable with `--headless -- --verify-package` from outside the game folder. Success requires a fresh world and matching role for every scenario, plus all sandbox presets. The final marker is `PATCHPANEL_PACKAGE_OK 31`. The `--contents-only` switch checks a foreign Windows or Linux archive without starting it. It cannot certify playability.
@@ -57,13 +57,13 @@ Use this route if the packages have already been checked on each native OS. In a
 
 ```sh
 (cd dist/releases && shasum -a 256 -c SHA256SUMS)
-gh release create v1.0.0-rc.1 \
-  dist/releases/PatchPanel-1.0.0-rc.1-macOS-arm64.zip \
-  dist/releases/PatchPanel-1.0.0-rc.1-Windows-x86_64.zip \
-  dist/releases/PatchPanel-1.0.0-rc.1-Linux-x86_64.tar.gz \
+gh release create v1.0.0-rc.2 \
+  dist/releases/PatchPanel-1.0.0-rc.2-macOS-arm64.zip \
+  dist/releases/PatchPanel-1.0.0-rc.2-Windows-x86_64.zip \
+  dist/releases/PatchPanel-1.0.0-rc.2-Linux-x86_64.tar.gz \
   dist/releases/SHA256SUMS \
   --draft --prerelease --verify-tag \
-  --title "PatchPanel 1.0.0-rc.1" --notes-file docs/release-notes.md
+  --title "PatchPanel 1.0.0-rc.2" --notes-file docs/release-notes.md
 ```
 
 On Windows use `Get-FileHash -Algorithm SHA256 <archive>` and compare against SHA256SUMS. On Linux use `sha256sum --check SHA256SUMS`. Never replace a published archive silently. Document the fix and make a fresh release.

@@ -1,6 +1,6 @@
-# Desktop readiness · 1.0.0-rc.1
+# Desktop readiness · RC1 baseline and RC2 checks
 
-**13 December 2026 · Recommendation — internal release candidate.** The source game has working end-to-end paths for both teams and the original campaign. The three desktop exports each started every mission and sandbox in the [native launch matrix](https://github.com/0xBrdn/PatchPanel/actions/runs/49099330538). This automated run does not cover graphics quality or the final mix on player hardware.
+**13 December 2026 · Recommendation — internal release candidate.** The source game has working end-to-end paths for both teams and the original campaign. The three RC1 desktop exports each started every mission and sandbox in the [native launch matrix](https://github.com/0xBrdn/PatchPanel/actions/runs/49099330538). This automated run does not cover graphics quality or the final mix on player hardware.
 
 ## Evidence
 
@@ -15,7 +15,10 @@
 | macOS arm64 | Extracted ZIP, local signature verified, 31/31 initial worlds loaded | The shipped PCK can start its bundled simulation away from the checkout, including a path with spaces. The launch check does not play each mission to completion. |
 | Windows x64 and Linux x64 | 31/31 initial worlds loaded on each platform | The Windows 2022 and Ubuntu 24.04 runners unpacked and launched the corresponding x64 game with its packaged simulation. |
 | Asset audit | Passed | Shipped game assets have manifest entries. The distribution includes game, runtime and engine notices. |
-| Trailer | Ten scripted shots | The route reaches both debriefs in rehearsal. A separate virtual display workflow records the game frames on Linux. |
+| RC2 press capture | 16 stills and 6 gameplay takes | The capture scripts require the Forward+ rendering path. The Linux runner uses Vulkan. [Reproduction steps](trailer.md). |
+| RC2 launch | Shared splash color and shader | A scene assertion checks the panel color and the logo material. Inspect the exported launch frame against the solid navy background. |
+
+RC2 changes the launch presentation, player license and capture pipeline. Use the [desktop workflow runs](https://github.com/0xBrdn/PatchPanel/actions/workflows/release.yml) on the RC2 tag for build-specific evidence. The player license replaces the previous project-wide license on maintained references. Licenses for dependencies and prior grants remain separate.
 
 ## Fixed during review
 
