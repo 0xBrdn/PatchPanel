@@ -2,6 +2,12 @@ name: Gameplay footage
 
 on:
   workflow_dispatch:
+    inputs:
+      reel:
+        description: In-game footage or cinematic inserts
+        type: choice
+        options: [gameplay, details]
+        default: gameplay
 
 permissions:
   contents: read
@@ -13,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        take: [office, plant, walk, lift, gallery, rack]
+        take: ${{ fromJSON(inputs.reel == 'details' && '["fabric","rotors","console","plug","looks","sweep","visor"]' || '["office","plant","walk","lift","gallery","rack"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,12 +43,13 @@ jobs:
           echo "$PWD" >> "$GITHUB_PATH"
       - name: Record 84 Forward+ frames
         env:
+          SCRIPT: ${{ inputs.reel == 'details' && 'capture_details' || 'capture_motion' }}
           TAKE: ${{ matrix.take }}
         run: |
           godot --headless --path client --import
           timeout --kill-after=10s 600s xvfb-run -a -s '-screen 0 2200x1240x24' godot --path client --resolution 1920x1080 \
             --disable-render-loop --fixed-fps 30 --rendering-method forward_plus --rendering-driver vulkan \
-            --audio-driver Dummy --script res://tests/capture_motion.gd -- --take="$TAKE"
+            --audio-driver Dummy --script "res://tests/$SCRIPT.gd" -- --take="$TAKE"
           test "$(find "build/trailer/$TAKE" -name '*.jpg' | wc -l)" = 84
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
