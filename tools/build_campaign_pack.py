@@ -49,7 +49,7 @@ def build() -> dict:
                 **({"track": track} if path in operations else {}),
                 "plain_goal": spec.get("plain_goal") or str(spec.get("briefing", ""))[:80],
                 "briefing": str(spec.get("briefing", "")),
-                "estimated_minutes": minutes,
+                "duration_seconds": int(spec.get("duration_ms", 600_000)) // 1000,
                 "difficulty": ("Story" if idx == 0 or (path in operations and not requires)
                                else "Expert" if minutes >= 40 or (path in operations and minutes >= 7)
                                else "Standard"),

@@ -175,6 +175,7 @@ def test_pack_has_two_independent_routes_and_original_nodes():
             assert after["requires"] == [before["id"]]
     for node in nodes:
         game = Gameplay(ROOT / node["scenario"], node["role"])
+        assert node["duration_seconds"] * 1000 == game.monitor.remaining_ms
         assert bool(game.monitor.operation) == ("track" in node)
         assert game.monitor.outcome == Outcome.RUNNING
 

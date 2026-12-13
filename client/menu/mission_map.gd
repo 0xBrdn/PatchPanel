@@ -193,9 +193,11 @@ func _make_card(node: Dictionary) -> PanelContainer:
 	var meta := Label.new()
 	meta.name = "Meta"
 	meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	meta.text = "%s · %d min · %s" % [
+	var seconds := int(node.get("duration_seconds", 0))
+	var limit := "%02d:%02d" % [floori(seconds / 60.0), seconds % 60] if seconds else "—"
+	meta.text = "%s · %s · %s" % [
 		str(node.get("difficulty", "Standard")),
-		int(node.get("estimated_minutes", 0)),
+		limit,
 		str(node.get("role", "-")),
 	]
 	if _palette != null:
