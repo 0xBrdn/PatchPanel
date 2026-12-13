@@ -15,7 +15,9 @@ godot --path client
 
 On Windows use `py -3.12` and `.venv\Scripts\python.exe`. You can also open `client/project.godot` in the editor and press F5. The client starts the simulation for each mission.
 
-Choose **Missions → Day one**. Follow the amber ring to the workstation. Press **E** and click a port or use **Alt + its row number**. Connect the other end at the wall jack. Open the rack and press **Enter** to run each suggested command. The objectives and debrief reflect the simulation's confirmed results.
+Choose **Blue** for Sentinel or **Red** for Phantom. **Continue** finds the first unlocked, unfinished operation for that team. **Missions** lets you switch tracks. **Classics** keeps the original eight chapters (including the tutorial), eight skirmishes, unlock requirements and progress keys. The launch button names the team for each classic exercise.
+
+For the original tutorial choose **Missions → Classics → Day one**. Follow the amber ring to the workstation. Press **E** and click a port or use **Alt + its row number**. Connect the other end at the wall jack. Open the rack and press **Enter** to run each suggested command. The objectives and debrief reflect the simulation's confirmed results.
 
 Open **Settings → Controls** to change movement, interaction and tool keys. Select an action and press a key. Selecting an occupied key swaps the bindings. The list also shows available alternate movement keys. **Restore default keys** keeps the other preferences. If you bind Close to a typing key, use Esc while editing terminal text.
 
@@ -32,7 +34,7 @@ Open **Settings → Controls** to change movement, interaction and tool keys. Se
 | Hover a port row, Alt + number | Highlight its socket, connect or remove a lead |
 | Ctrl/Cmd + F, Ctrl/Cmd + L | Filter previous output, clear the screen |
 | Ctrl + R, Ctrl + U | Recall the last matching command, clear the current line |
-| I, G | Inventory and equipment |
+| I, G | Inventory and equipment. In operations, G opens Dispatch or the Field kit. |
 | Tab, ?, Up/Down in a console | Complete, request help, recall history |
 | P, V, F3, F4 | Frames, cameras, security and SIEM |
 | F6 in sandbox | Tab cycles slots, S saves, L restores. Esc from the floor saves the physical world automatically. |
@@ -47,7 +49,26 @@ The floor channel connects each mapped wall jack to its patch panel. Regular mov
 
 Run the live chapter regression with `godot --headless --path client --script res://tests/test_live_mission.gd`. The test uses an empty progress key to leave campaign records untouched.
 
-## Scenarios and scoring
+## Operations
+
+Both six-mission tracks use the same tower. The desk is on G, pumps are on B1, and dispatch and weather are on L1. Team commands run at local workstations. Tab completes actions and targets. The exercise never connects to external hosts.
+
+| Sentinel · Blue | Phantom · Red |
+| --- | --- |
+| First Shift | Visitor |
+| False Alarm | Restricted Area |
+| Patient Zero | Silent Corridor |
+| Blackout | Broken Chain |
+| Insider | Ghost File |
+| Last Line | Midnight Protocol |
+
+**Sentinel** — Press G for the dispatch log or F4 for the incident list. Use `soc alerts`, `soc health`, `soc timeline` and `soc inspect <host>` to review reports. For authorized work, use `soc dismiss <host>`. For a fault, use `soc isolate <host>`, then open the affected station. Choose `soc patch <host>` or `soc restore <host>` based on the evidence. Repairs take four or six seconds. Use `soc release <host>` and `soc resolve <host>` to verify the service. Losing all four services for 15 seconds ends a run. Scoring awards 35 points for objectives, 25 for uptime, 20 for speed, 10 for diagnosis and 10 for continuity. Finish with at least 90% uptime and no errors for *Steady hand*.
+
+**Phantom** — Press G to choose a kit before the first task. Use `op intel`, `op map` and `op inventory` at a workstation. Validate the ordered checkpoints with `op access`, `op relay` or `op collect`. Return to reception for `op extract`. Running and striped tiles add suspicion. The optional stamp costs one charge and closes at 75% suspicion. Check `op heat` and the mission limit. Scoring awards 35 points for objectives, 25 for stealth, 20 for extraction, 10 for resource use and 10 for the stamp. Return with the stamp under 50% suspicion for *Ghost courier*.
+
+Run `python tools/build_campaign_pack.py` after editing scenario metadata. Run `python -m pytest -q tests/test_operations.py` for all 12 routes and `godot --headless --path client --script res://tests/test_live_operations.gd` for both openers through the client.
+
+## Classic scenarios and scoring
 
 The **Office sandbox** is untimed. Each campaign chapter and skirmish starts a fresh world. The timer continues while a console or panel is open. Complete every objective before time expires. Missions played as Red also track noise from new failed logons, privileged group additions, and firewall alerts. Reaching the detection limit ends the mission.
 

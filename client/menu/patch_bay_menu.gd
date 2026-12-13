@@ -210,7 +210,7 @@ func _build() -> void:
 	stage.name = "Stage"
 	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caption(root_box,"NETWORK   /   OPERATIONS",.076,.093,18,&"blue_team")
+	var callsign := _caption(root_box,"",.076,.093,18,&"blue_team")
 	_title = _caption(root_box,"PATCHPANEL",.073,.121,78,&"text")
 	_title.name = "Title"
 	var display := FontVariation.new()
@@ -231,7 +231,13 @@ func _build() -> void:
 	desk_body.add_child(desk_lbl)
 	_role_cards = RoleKeycards.new(_palette, _ui_theme)
 	_role_cards.name = "RoleKeycards"
+	var show_team := func(role: StringName) -> void:
+		callsign.text = "PHANTOM    /    COLLECT + EXTRACT" if role == &"red" else "SENTINEL    /    DEFEND + RESTORE"
+		if _palette:
+			callsign.add_theme_color_override("font_color", _palette.get_color(&"red_team" if role == &"red" else &"blue_team",&"Palette"))
+	show_team.call(get_role())
 	_role_cards.role_changed.connect(func(role: StringName) -> void:
+		show_team.call(role)
 		role_changed.emit(role)
 	)
 	for card: Button in _role_cards.get_children():

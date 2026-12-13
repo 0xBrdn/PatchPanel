@@ -7,6 +7,7 @@ signal back_pressed
 
 var _palette: Theme
 var _ui_theme: Theme
+var _accent := &"blue_team"
 var _mission_id: String = ""
 var _title: Label
 var _reporter: Label
@@ -37,7 +38,20 @@ func configure(palette: Theme, ui_theme: Theme) -> void:
 func open_from_node(node: Dictionary) -> void:
 	_mission_id = str(node.get("id", ""))
 	_title.text = str(node.get("title", _mission_id))
-	_reporter.text = "Network Ops    /    " + _mission_id.to_upper()
+	var role := str(node.get("role", "Blue"))
+	var track := str(node.get("track", "Classics"))
+	_accent = &"red_team" if role == "Red" else &"blue_team"
+	_reporter.text = "%s    /    %s TEAM" % [track.to_upper() if node.has("track") else "Network Ops", role.to_upper()]
+	var start := get_node("Body/Actions/Start") as Button
+	start.text = "Play as %s    →" % role
+	get_node("Body/Actions/LearnFirst").visible = not node.has("track")
+	if _palette:
+		var accent := _palette.get_color(&"red_team" if role == "Red" else &"blue_team", &"Palette")
+		_reporter.add_theme_color_override("font_color", accent)
+		var style := start.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+		if style:
+			style.bg_color = accent
+			start.add_theme_stylebox_override("normal", style)
 	var difficulty := str(node.get("difficulty", "Standard"))
 	_priority.text = "Priority    /    %s" % difficulty
 	var goal := str(node.get("plain_goal", ""))
@@ -193,13 +207,13 @@ func _apply_colors() -> void:
 	box.set_corner_radius_all(4)
 	box.set_content_margin_all(36)
 	box.border_width_top = 4
-	box.border_color = _palette.get_color("blue_team","Palette")
+	box.border_color = _palette.get_color(_accent,"Palette")
 	box.shadow_size = 26
 	add_theme_stylebox_override(&"panel", box)
 	var text := _palette.get_color(&"text", &"Palette")
 	var fog := _palette.get_color(&"fog", &"Palette")
 	_title.add_theme_color_override(&"font_color", text)
-	_reporter.add_theme_color_override(&"font_color", fog)
+	_reporter.add_theme_color_override(&"font_color", _palette.get_color(_accent, &"Palette"))
 	_priority.add_theme_color_override(&"font_color", fog)
 	_description.add_theme_color_override(&"font_color", text)
 	_tooltip.add_theme_color_override(&"font_color", _palette.get_color(&"blue_team", &"Palette"))

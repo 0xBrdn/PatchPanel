@@ -11,6 +11,8 @@ func _initialize() -> void:
 func run() -> void:
 	var palette: Theme = root.get_node("Palette").theme
 	var ui_theme := UiTheme.build_from_palette(palette)
+	var original := ConfigFile.new()
+	var had_file := original.load(SettingsScreen.SAVE_PATH) == OK
 	var screen := SettingsScreen.new(palette, ui_theme)
 	root.add_child(screen)
 
@@ -49,4 +51,9 @@ func run() -> void:
 	var src := FileAccess.get_file_as_string("res://menu/settings_screen.gd")
 	assert(src.find("Color(") == -1)
 
+	# Keep reduced motion and flashing preferences local to this test.
+	if had_file:
+		original.save(SettingsScreen.SAVE_PATH)
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SettingsScreen.SAVE_PATH))
 	quit(0)

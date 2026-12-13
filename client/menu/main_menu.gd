@@ -53,6 +53,8 @@ func _ready() -> void:
 	_build()
 	var pending := MenuSession.take_pending_debrief()
 	if not pending.is_empty():
+		var node := mission_map.get_node_data(MenuSession.mission_id)
+		mission_map.select_track(str(node.get("track", "Classics")))
 		_show("debrief")
 		flow.open_debrief(pending)
 	elif splash_enabled:
@@ -93,7 +95,13 @@ func _build() -> void:
 	_mission_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_mission_scroll)
 	mission_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mission_map.select_track(_team_track())
 	mission_map.apply_campaign_progress(_load_campaign())
+	mission_map.track_selected.connect(func(track: String) -> void:
+		if track != "Classics":
+			patch_bay.set_role(&"red" if track == "Phantom" else &"blue")
+		_mission_scroll.scroll_vertical = 0
+	)
 	_mission_scroll.add_child(mission_map)
 
 	briefing = BriefingTicket.new(_palette, _ui_theme)
@@ -162,7 +170,7 @@ func _build() -> void:
 	)
 	debrief.next_pressed.connect(func() -> void:
 		debrief.visible = false
-		_continue_campaign()
+		_continue_campaign(mission_map.track)
 	)
 	debrief.retry_pressed.connect(func() -> void:
 		debrief.visible = false
@@ -183,6 +191,8 @@ func _on_entry_activated(entry_id: StringName) -> void:
 		&"continue":
 			_continue_campaign()
 		&"missions":
+			mission_map.select_track(_team_track())
+			_mission_scroll.scroll_vertical = 0
 			_show("mission_map")
 		&"sandbox":
 			sandbox.open()
@@ -218,10 +228,17 @@ func _on_learn_first() -> void:
 	_set_status("No codex entry for this mission yet.")
 
 
-func _continue_campaign() -> void:
+func _team_track() -> String:
+	return "Phantom" if patch_bay.get_role() == &"red" else "Sentinel"
+
+
+func _continue_campaign(track: String = "") -> void:
+	if track.is_empty():
+		track = _team_track()
+	mission_map.select_track(track)
 	var data := _load_campaign()
 	for node: Dictionary in data.get("nodes", []):
-		if node.get("standalone", false):
+		if node.get("standalone", false) or node.get("track", "Classics") != track:
 			continue
 		if bool(node.get("unlocked", false)) and not bool(node.get("completed", false)):
 			_show("mission_map")
@@ -243,9 +260,16 @@ func _on_briefing_start() -> void:
 	var id := briefing.get_mission_id()
 	var data := mission_map.get_node_data(id)
 	var scenario_rel := str(data.get("scenario", ""))
-	var role := str(data.get("role", "")).to_lower()
-	if role not in ["blue", "red"]:
-		role = str(patch_bay.get_role())
+	var role := str(patch_bay.get_role())
+	if not data.is_empty():
+		if not data.get("unlocked", false):
+			_set_status("Complete the previous mission first.")
+			return
+		if data.has("track") and data.track != _team_track():
+			_show("mission_map")
+			return
+		# Classics retain their original roles. The start button names that role explicitly.
+		role = str(data.role).to_lower()
 	MenuSession.begin_mission(id, role, scenario_rel)
 	_launch("mission", id)
 
@@ -330,6 +354,10 @@ func _load_campaign() -> Dictionary:
 		node["completed"] = bool(saved.get("completed", false))
 		node["best_score"] = int(saved.get("best_score", 0))
 		node["best_stealth"] = int(saved.get("best_stealth", 0))
+		if node.has("track"):
+			node["medal"] = str(saved.get("medal", ""))
+			node["attempts"] = int(saved.get("attempts", 0))
+			node["wins"] = int(saved.get("wins", 0))
 		if node["completed"]:
 			done[str(node["id"])] = true
 		nodes.append(node)

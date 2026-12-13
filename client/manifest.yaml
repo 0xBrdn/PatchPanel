@@ -136,3 +136,11 @@ assets:
   type: audio
   license: own-made
   source: PatchPanel
+- path: audio/phantom.wav
+  type: audio
+  license: own-made
+  source: PatchPanel
+- path: audio/sentinel.wav
+  type: audio
+  license: own-made
+  source: PatchPanel

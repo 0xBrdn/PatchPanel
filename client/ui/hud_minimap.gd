@@ -21,6 +21,7 @@ const STATE_TOKENS: Dictionary = {
 	"unknown": &"fog",
 }
 
+var accent := &"blue_team"
 var _palette: Theme
 var _ui_theme: Theme
 var _canvas: Control
@@ -144,12 +145,12 @@ func _on_canvas_draw() -> void:
 
 	if _player.is_finite():
 		_canvas.draw_arc(_player, 6, 0, TAU, 20, _palette.get_color(&"text", &"Palette"), 2, true)
-		_canvas.draw_circle(_player, 3, _palette.get_color(&"blue_team", &"Palette"))
+		_canvas.draw_circle(_player, 3, _palette.get_color(accent, &"Palette"))
 
 	if _has_objective:
 		var center := size * 0.5
 		var edge_pt := center + _objective_edge * (minf(size.x, size.y) * 0.42)
-		var arrow_col: Color = _palette.get_color(&"blue_team", &"Palette")
+		var arrow_col: Color = _palette.get_color(accent, &"Palette")
 		_canvas.draw_line(center, edge_pt, arrow_col, 2.0, true)
 		_canvas.draw_circle(edge_pt, 4.0, arrow_col)
 

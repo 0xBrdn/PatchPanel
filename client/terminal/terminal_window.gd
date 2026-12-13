@@ -33,6 +33,7 @@ var _prompt_label := Label.new()
 var _station_title := Label.new()
 var _mode := Label.new()
 var _sessions := {}
+var team_console := ""
 var _shortcuts := HBoxContainer.new()
 var _last_type := ""
 var _waiting_prefix := ""
@@ -123,7 +124,7 @@ func _clear_output() -> void:
 func _set_shortcuts(is_ios: bool) -> void:
 	var kind := "NetOS" if is_ios else "LINUX"
 	var in_config := "(config" in prompt_text
-	var key := kind + str(in_config)
+	var key := kind + str(in_config) + team_console
 	if key == _last_type:
 		return
 	_last_type = key
@@ -133,6 +134,10 @@ func _set_shortcuts(is_ios: bool) -> void:
 	var choices := {"Interfaces":"show interfaces status", "VLANs":"show vlan brief", "Clock":"show clock"}
 	if not is_ios:
 		choices = {"Interfaces":"ip -br addr", "System":"uname -a", "Uptime":"uptime"}
+		if team_console == "Sentinel":
+			choices = {"Alerts":"soc alerts", "Health":"soc health", "Log":"soc timeline", "Help":"soc help"}
+		elif team_console == "Phantom":
+			choices = {"Intel":"op intel", "Map":"op map", "Kit":"op inventory", "Help":"op help"}
 	for label: String in choices:
 		var b := Button.new()
 		b.text = label
@@ -202,6 +207,10 @@ func on_terminal_output(out_device_id: String, output: String, prompt: String, i
 	var is_ios := not "@" in prompt_text and not prompt_text.ends_with("$ ")
 	_mode.text = "LOCAL SHELL" if not is_ios else ("CONFIGURATION" if "(config" in prompt_text else ("PRIVILEGED" if "#" in prompt_text else "EXEC"))
 	if not _input_line.secret and not prompt_text.is_empty() and prompt_text != "Confirm: ":
+		if not team_console.is_empty() and not is_ios:
+			_mode.text = team_console.to_upper()
+			if _palette:
+				_mode.add_theme_color_override("font_color", _palette.get_color(&"red_team" if team_console == "Phantom" else &"blue_team", &"Palette"))
 		_set_shortcuts(is_ios)
 	_shortcuts.visible = not _input_line.secret and not prompt_text.is_empty() and prompt_text != "Confirm: "
 	if _input_line.secret or prompt_text == "Confirm: ":
@@ -778,6 +787,10 @@ func _rebuild_output() -> void:
 	_output.clear()
 	if lines.is_empty() and not device_id.is_empty() and _palette:
 		var message := "Run ip -br addr to check the link. Type help for available commands." if "@" in prompt_text else "Run show interfaces status to check the link. Press ? for this mode."
+		if "@" in prompt_text and team_console == "Sentinel":
+			message = "Sentinel   /   soc alerts lists open reports. Use soc help or press Tab."
+		elif "@" in prompt_text and team_console == "Phantom":
+			message = "Phantom   /   op intel shows your route. Use op help or press Tab."
 		_output.append_text("[color=%s]SESSION READY[/color]\n\n[color=%s]%s[/color]\n" % [_hex_token(&"ok"),_hex_token(&"fog"),message])
 	for line: String in get_visible_lines():
 		_output.append_text(format_output_line(line) + "\n")
@@ -787,7 +800,7 @@ func _rebuild_diagram() -> void:
 	if _diagram == null:
 		return
 	_diagram.clear()
-	var title_col := _hex_token(&"blue_team")
+	var title_col := _hex_token(&"red_team" if team_console == "Phantom" else &"blue_team")
 	var fog_col := _hex_token(&"fog")
 	var ok_col := _hex_token(&"ok")
 	var alarm_col := _hex_token(&"alarm")
