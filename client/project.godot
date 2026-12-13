@@ -15,7 +15,9 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="PatchPanel"
-config/version="1.0.0-rc.1"
+config/version="1.0.0-rc.2"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.02745098, 0.05098039, 0.08627451, 1)
 config/icon="res://brand/icon.png"
 run/main_scene="res://menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")

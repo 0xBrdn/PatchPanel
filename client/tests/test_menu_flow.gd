@@ -21,7 +21,10 @@ func run() -> void:
 
 	flow.start_boot()
 	assert(flow.current_screen() == "splash")
-	assert(flow.get_node("BootSplash").is_running())
+	var boot := flow.get_node("BootSplash") as PanelContainer
+	assert(boot.is_running())
+	assert(boot.get_theme_stylebox("panel").bg_color == ProjectSettings.get_setting("application/boot_splash/bg_color"))
+	assert(boot.find_child("Title", true, false).material is ShaderMaterial)
 
 	var esc := InputEventKey.new()
 	esc.keycode = KEY_ESCAPE

@@ -46,6 +46,9 @@ func _build() -> void:
 	var logo := TextureRect.new()
 	logo.name = "Title"
 	logo.texture = preload("res://brand/patchpanel-logo.png")
+	var matte := ShaderMaterial.new()
+	matte.shader = preload("res://brand/wordmark.gdshader")
+	logo.material = matte
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.anchor_left = .185
@@ -82,13 +85,12 @@ func _complete() -> void:
 
 
 func _apply_colors() -> void:
-	if _palette == null:
-		return
 	var box := StyleBoxFlat.new()
-	box.bg_color = _palette.get_color(&"void", &"Palette")
+	box.bg_color = ProjectSettings.get_setting("application/boot_splash/bg_color")
 	box.set_content_margin_all(0)
 	add_theme_stylebox_override(&"panel", box)
-	_progress.add_theme_stylebox_override(&"fill", _progress_fill())
+	if _palette != null:
+		_progress.add_theme_stylebox_override(&"fill", _progress_fill())
 
 
 func _progress_fill() -> StyleBoxFlat:
