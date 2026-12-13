@@ -18,7 +18,10 @@ def test_every_shipped_asset_has_a_license_entry() -> None:
 def test_godot_assets_are_local_and_covered_by_the_manifest() -> None:
     root = ASSETS.parent / "client"
     entries = load_asset_manifest(root / "manifest.yaml")
-    files = [root / "codex_pack.json", root / "theme/v3.yaml", *(root / "audio").glob("*.wav")]
+    files = [
+        root / "codex_pack.json", root / "theme/v3.yaml",
+        *(root / "audio").glob("*.wav"), *(root / "brand").glob("*.png"),
+    ]
     assert entries.keys() == {path.relative_to(root).as_posix() for path in files}
     assert not any(path.is_symlink() for path in files)
 
