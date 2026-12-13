@@ -399,6 +399,337 @@
       "best_score": 0,
       "best_stealth": 0,
       "requires": []
+    },
+    {
+      "id": "b01-first-shift",
+      "scenario": "scenarios/operations/b01-first-shift.yaml",
+      "standalone": false,
+      "title": "B01   /   First Shift",
+      "track": "Sentinel",
+      "plain_goal": "Bring the support desk back online.",
+      "briefing": "Mira / Start at desk-pc. Use soc inspect, isolate the fault, restore the backup and release the line. Close the ticket with soc resolve.",
+      "estimated_minutes": 5,
+      "difficulty": "Story",
+      "role": "Blue",
+      "concept_chips": [
+        "SOC",
+        "Continuity"
+      ],
+      "acceptance": [
+        "Review report / desk-pc"
+      ],
+      "unlocked": true,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": []
+    },
+    {
+      "id": "b02-false-alarm",
+      "scenario": "scenarios/operations/b02-false-alarm.yaml",
+      "standalone": false,
+      "title": "B02   /   False Alarm",
+      "track": "Sentinel",
+      "plain_goal": "Separate a maintenance job from a real fault.",
+      "briefing": "Mira / Cross-check both reports. Dismiss scheduled work. An unnecessary isolation costs service time.",
+      "estimated_minutes": 5,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [
+        "SOC",
+        "Continuity"
+      ],
+      "acceptance": [
+        "Review report / weather",
+        "Review report / desk-pc"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "b01-first-shift"
+      ]
+    },
+    {
+      "id": "b03-patient-zero",
+      "scenario": "scenarios/operations/b03-patient-zero.yaml",
+      "standalone": false,
+      "title": "B03   /   Patient Zero",
+      "track": "Sentinel",
+      "plain_goal": "Stop a fault from spreading up the tower.",
+      "briefing": "Mira / Contain the first fault early. The next uncontained station will lose service as the incident grows. Use soc health to track the impact.",
+      "estimated_minutes": 6,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [
+        "SOC",
+        "Continuity"
+      ],
+      "acceptance": [
+        "Review report / desk-pc",
+        "Review report / dispatch"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "b02-false-alarm"
+      ]
+    },
+    {
+      "id": "b04-blackout",
+      "scenario": "scenarios/operations/b04-blackout.yaml",
+      "standalone": false,
+      "title": "B04   /   Blackout",
+      "track": "Sentinel",
+      "plain_goal": "Recover cooling and restore the operations gallery.",
+      "briefing": "Mira / A power surge has hit two floors. The pump controller is in the basement. Dispatch needs a local intervention upstairs.",
+      "estimated_minutes": 6,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [
+        "SOC",
+        "Continuity"
+      ],
+      "acceptance": [
+        "Review report / pumps",
+        "Review report / dispatch"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "b03-patient-zero"
+      ]
+    },
+    {
+      "id": "b05-insider",
+      "scenario": "scenarios/operations/b05-insider.yaml",
+      "standalone": false,
+      "title": "B05   /   Insider",
+      "track": "Sentinel",
+      "plain_goal": "Compare three reports against approved work orders.",
+      "briefing": "Mira / Read each report before isolating a workstation. Two work orders are genuine. Keep cooling and the desk online.",
+      "estimated_minutes": 6,
+      "difficulty": "Standard",
+      "role": "Blue",
+      "concept_chips": [
+        "SOC",
+        "Continuity"
+      ],
+      "acceptance": [
+        "Review report / desk-pc",
+        "Review report / dispatch",
+        "Review report / pumps"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "b04-blackout"
+      ]
+    },
+    {
+      "id": "b06-last-line",
+      "scenario": "scenarios/operations/b06-last-line.yaml",
+      "standalone": false,
+      "title": "B06   /   Last Line",
+      "track": "Sentinel",
+      "plain_goal": "Protect all three floors during the shift change.",
+      "briefing": "Mira / Prioritize containment. Repairs run in parallel. Losing service across the tower for 15 seconds ends your shift.",
+      "estimated_minutes": 8,
+      "difficulty": "Expert",
+      "role": "Blue",
+      "concept_chips": [
+        "SOC",
+        "Continuity"
+      ],
+      "acceptance": [
+        "Review report / pumps",
+        "Review report / dispatch",
+        "Review report / weather",
+        "Review report / desk-pc"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "b05-insider"
+      ]
+    },
+    {
+      "id": "r01-visitor",
+      "scenario": "scenarios/operations/r01-visitor.yaml",
+      "standalone": false,
+      "title": "R01   /   Visitor",
+      "track": "Phantom",
+      "plain_goal": "Collect the visitor seal and return to reception.",
+      "briefing": "Echo / Open desk-pc and try op intel. Take the lift upstairs to dispatch, collect the seal and return to desk-pc for extraction.",
+      "estimated_minutes": 5,
+      "difficulty": "Story",
+      "role": "Red",
+      "concept_chips": [
+        "Field kit",
+        "Extraction"
+      ],
+      "acceptance": [
+        "Collect seal / dispatch",
+        "Extract / desk-pc"
+      ],
+      "unlocked": true,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": []
+    },
+    {
+      "id": "r02-restricted-area",
+      "scenario": "scenarios/operations/r02-restricted-area.yaml",
+      "standalone": false,
+      "title": "R02   /   Restricted Area",
+      "track": "Phantom",
+      "plain_goal": "Earn a pass for the upper gallery.",
+      "briefing": "Echo / Validate your exercise pass at reception. It unlocks the weather station objective. Return the envelope to the desk.",
+      "estimated_minutes": 5,
+      "difficulty": "Standard",
+      "role": "Red",
+      "concept_chips": [
+        "Field kit",
+        "Extraction"
+      ],
+      "acceptance": [
+        "Validate pass / desk-pc",
+        "Collect seal / weather",
+        "Extract / desk-pc"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "r01-visitor"
+      ]
+    },
+    {
+      "id": "r03-silent-corridor",
+      "scenario": "scenarios/operations/r03-silent-corridor.yaml",
+      "standalone": false,
+      "title": "R03   /   Silent Corridor",
+      "track": "Phantom",
+      "plain_goal": "Complete the basement circuit under 50% suspicion.",
+      "briefing": "Echo / The tower reacts to running. Striped tiles add heat. Use the basement relay and collect the capsule upstairs. The limit is strict.",
+      "estimated_minutes": 5,
+      "difficulty": "Standard",
+      "role": "Red",
+      "concept_chips": [
+        "Field kit",
+        "Extraction"
+      ],
+      "acceptance": [
+        "Activate relay / pumps",
+        "Collect seal / dispatch",
+        "Extract / desk-pc"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "r02-restricted-area"
+      ]
+    },
+    {
+      "id": "r04-broken-chain",
+      "scenario": "scenarios/operations/r04-broken-chain.yaml",
+      "standalone": false,
+      "title": "R04   /   Broken Chain",
+      "track": "Phantom",
+      "plain_goal": "Rebuild a three-floor signal route.",
+      "briefing": "Echo / Your pass opens two linked relays. Each relay needs the previous seal. The final signal returns to reception.",
+      "estimated_minutes": 6,
+      "difficulty": "Standard",
+      "role": "Red",
+      "concept_chips": [
+        "Field kit",
+        "Extraction"
+      ],
+      "acceptance": [
+        "Validate pass / desk-pc",
+        "Activate relay / pumps",
+        "Activate relay / weather",
+        "Extract / desk-pc"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "r03-silent-corridor"
+      ]
+    },
+    {
+      "id": "r05-ghost-file",
+      "scenario": "scenarios/operations/r05-ghost-file.yaml",
+      "standalone": false,
+      "title": "R05   /   Ghost File",
+      "track": "Phantom",
+      "plain_goal": "Return two archive fragments to the desk.",
+      "briefing": "Echo / Collect both numbered pieces in order. The optional gallery stamp is worth ten points. Watch your charge counter.",
+      "estimated_minutes": 6,
+      "difficulty": "Standard",
+      "role": "Red",
+      "concept_chips": [
+        "Field kit",
+        "Extraction"
+      ],
+      "acceptance": [
+        "Validate pass / dispatch",
+        "Collect seal / weather",
+        "Collect seal / pumps",
+        "Extract / desk-pc"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "r04-broken-chain"
+      ]
+    },
+    {
+      "id": "r06-midnight-protocol",
+      "scenario": "scenarios/operations/r06-midnight-protocol.yaml",
+      "standalone": false,
+      "title": "R06   /   Midnight Protocol",
+      "track": "Phantom",
+      "plain_goal": "Complete the midnight handoff before lockdown.",
+      "briefing": "Echo / Bring the pass through both relays and return the sealed record. The tower is already on alert. Choose a kit before your first task.",
+      "estimated_minutes": 7,
+      "difficulty": "Expert",
+      "role": "Red",
+      "concept_chips": [
+        "Field kit",
+        "Extraction"
+      ],
+      "acceptance": [
+        "Validate pass / desk-pc",
+        "Activate relay / pumps",
+        "Activate relay / dispatch",
+        "Collect seal / weather",
+        "Extract / desk-pc"
+      ],
+      "unlocked": false,
+      "completed": false,
+      "best_score": 0,
+      "best_stealth": 0,
+      "requires": [
+        "r05-ghost-file"
+      ]
     }
   ],
   "links": [
@@ -435,6 +766,56 @@
     {
       "source": "06-ransomware-containment",
       "target": "07-red-team-full-physical-to-domain-takeover",
+      "state": "locked"
+    },
+    {
+      "source": "b01-first-shift",
+      "target": "b02-false-alarm",
+      "state": "locked"
+    },
+    {
+      "source": "b02-false-alarm",
+      "target": "b03-patient-zero",
+      "state": "locked"
+    },
+    {
+      "source": "b03-patient-zero",
+      "target": "b04-blackout",
+      "state": "locked"
+    },
+    {
+      "source": "b04-blackout",
+      "target": "b05-insider",
+      "state": "locked"
+    },
+    {
+      "source": "b05-insider",
+      "target": "b06-last-line",
+      "state": "locked"
+    },
+    {
+      "source": "r01-visitor",
+      "target": "r02-restricted-area",
+      "state": "locked"
+    },
+    {
+      "source": "r02-restricted-area",
+      "target": "r03-silent-corridor",
+      "state": "locked"
+    },
+    {
+      "source": "r03-silent-corridor",
+      "target": "r04-broken-chain",
+      "state": "locked"
+    },
+    {
+      "source": "r04-broken-chain",
+      "target": "r05-ghost-file",
+      "state": "locked"
+    },
+    {
+      "source": "r05-ghost-file",
+      "target": "r06-midnight-protocol",
       "state": "locked"
     }
   ]

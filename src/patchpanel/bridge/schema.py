@@ -80,7 +80,7 @@ class TerminalHelp(msgspec.Struct, frozen=True, forbid_unknown_fields=True, tag=
 
 
 class GameAction(msgspec.Struct, frozen=True, forbid_unknown_fields=True, tag="game_action"):
-    operation: Literal["lock_account", "isolate_host", "use_gadget", "save_sandbox", "take_lift"]
+    operation: Literal["lock_account", "isolate_host", "use_gadget", "save_sandbox", "take_lift", "select_kit"]
     target_id: str
     domain: str = ""
 

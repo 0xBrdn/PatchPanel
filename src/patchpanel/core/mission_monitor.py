@@ -7,7 +7,16 @@ from patchpanel.ad.events import EventId
 from patchpanel.core.detection.level import DetectionMeter, DetectionTier
 from patchpanel.core.detection.tool_noise import ToolObserved
 from patchpanel.core.events import AlertRaised, CameraDetected
-from patchpanel.core.mission import CredentialObtained, DomainAdminReached, NoCameraSightings, StealthCap, MissionObjective, MissionState, evaluate_objectives
+from patchpanel.core.mission import (
+    CredentialObtained,
+    DomainAdminReached,
+    MissionObjective,
+    MissionState,
+    NoCameraSightings,
+    StealthCap,
+    evaluate_objectives,
+)
+from patchpanel.core.operations import Operation, OperationRules
 from patchpanel.network.firewall import Firewall
 from patchpanel.siem.edr import EndpointEvent
 from patchpanel.siem.triage import IncidentResolved, IncidentTriage
@@ -18,12 +27,15 @@ class Outcome(StrEnum):
     WON = "Won"
     TIMED_OUT = "Time expired"
     DETECTED = "Detected"
+    OUTAGE = "Service outage"
+    EXPOSED = "Suspicion limit reached"
 
 
 class MissionMonitor:
     def __init__(
         self, objectives: Sequence[MissionObjective], state: MissionState, *,
         duration_ms: int, role: Literal["Blue", "Red"], detection_limit: int = 100,
+        operation: OperationRules | None = None,
     ) -> None:
         if type(duration_ms) is not int or duration_ms <= 0:
             raise ValueError("Mission duration must be a positive number of milliseconds")
@@ -51,6 +63,7 @@ class MissionMonitor:
         events.subscribe(CameraDetected, self._camera)
         events.subscribe(IncidentResolved, self._resolved)
         events.subscribe(EndpointEvent, self._endpoint)
+        self.operation = Operation(self, operation, duration_ms) if operation else None
         self.advance(0)
 
     def _camera(self, event: CameraDetected) -> None:
@@ -88,6 +101,8 @@ class MissionMonitor:
             raise ValueError("Elapsed time must be a nonnegative number of milliseconds")
         if self.outcome != Outcome.RUNNING:
             return self.outcome
+        if self.operation:
+            self.operation.advance(min(self.remaining_ms, elapsed_ms))
         self.remaining_ms = max(0, self.remaining_ms - elapsed_ms)
         if self.role == "Red":
             new_noise = 0
@@ -111,6 +126,8 @@ class MissionMonitor:
         guards_only = all(isinstance(obj, (StealthCap, NoCameraSightings)) for obj in self.objectives)
         if self.role == "Red" and self.detection.tier == DetectionTier.LOCKDOWN:
             self.outcome = Outcome.DETECTED
+        elif self.operation and self.operation.limit_reached:
+            self.outcome = Outcome.OUTAGE if self.role == "Blue" else Outcome.EXPOSED
         elif guards_only and self.remaining_ms == 0 and all(self.results.values()):
             self.outcome = Outcome.WON
         elif self.remaining_ms == 0:
@@ -118,5 +135,5 @@ class MissionMonitor:
         elif not guards_only and all(self.results.values()):
             self.outcome = Outcome.WON
         if self.role == "Blue":
-            self.alert_fatigue = self.triage.false_positives
+            self.alert_fatigue = self.operation.errors if self.operation else self.triage.false_positives
         return self.outcome

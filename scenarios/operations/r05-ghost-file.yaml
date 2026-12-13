@@ -1,0 +1,36 @@
+schema_version: 2
+role: Red
+plain_goal: Return two archive fragments to the desk.
+briefing: Echo / Collect both numbered pieces in order. The optional gallery stamp is worth ten points.
+  Watch your charge counter.
+estimated_minutes: 6
+duration_ms: 360000
+concept_chips:
+- Field kit
+- Extraction
+topology: maps/tower.yaml
+layout_path: maps/layout.yaml
+operation:
+  tiles:
+    gallery: [[9, 5], [9, 6], [10, 9], [11, 9], [12, 9]]
+    plant: [[14, 5], [14, 6], [14, 7]]
+  bonus_target: dispatch
+  heat_limit: 100
+  start_heat: 0
+objectives:
+- type: assignment
+  id: Validate pass / dispatch
+  host: dispatch
+  action: access
+- type: assignment
+  id: Collect seal / weather
+  host: weather
+  action: collect
+- type: assignment
+  id: Collect seal / pumps
+  host: pumps
+  action: collect
+- type: assignment
+  id: Extract / desk-pc
+  host: desk-pc
+  action: extract

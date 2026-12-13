@@ -9,14 +9,14 @@ import msgspec
 from patchpanel.ad.domain import Domain
 from patchpanel.ad.events import EventId
 from patchpanel.cli.linux.state import ShellState
-from patchpanel.network.acl import AclAction
-from patchpanel.packets.frame import L3Payload, TcpSegment
 from patchpanel.core.actor import Badge
 from patchpanel.core.gadgets.cloner import RFIDCloner
 from patchpanel.core.loader import SchemaError, load_yaml
 from patchpanel.core.topology import World
+from patchpanel.network.acl import AclAction
 from patchpanel.network.firewall import Firewall
 from patchpanel.network.switch import Dot1xState, Switch
+from patchpanel.packets.frame import L3Payload, TcpSegment
 
 
 @dataclass
@@ -31,6 +31,7 @@ class MissionState:
     camera_sightings: set[tuple[str, str]] = field(default_factory=set)
     closed_incidents: set[str] = field(default_factory=set)
     containment_ms: dict[str, int] = field(default_factory=dict)
+    assignments: set[str] = field(default_factory=set)
 
 
 type VlanId = Annotated[int, msgspec.Meta(ge=1, le=4094)]
@@ -284,7 +285,17 @@ class ReachLocation(Objective, tag="reach_location"):
                    and (self.tile is None or a.position == self.tile) for a in state.world.actors)
 
 
-type MissionObjective = SpanMirror | ArpInspection | JournalRecord | ReachLocation | LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState | MabEnabled | AccountLocked | StealthCap | NoCameraSightings | IncidentClosed | CredentialObtained | DomainAdminReached | ContainmentTime
+class Assignment(Objective, tag="assignment"):
+    """An authored work order or a physical checkpoint in the tower."""
+    host: str
+    action: Literal["patch", "restore", "dismiss", "access", "collect", "relay", "extract"]
+    evidence: str = ""
+
+    def matches(self, state: MissionState) -> bool:
+        return self.id in state.assignments
+
+
+type MissionObjective = Assignment | SpanMirror | ArpInspection | JournalRecord | ReachLocation | LinkState | AccessVlan | TrunkVlan | Dot1xStatus | PacketBlock | DirectoryEvent | PortSecurityState | TcpAcl | ServiceState | MabEnabled | AccountLocked | StealthCap | NoCameraSightings | IncidentClosed | CredentialObtained | DomainAdminReached | ContainmentTime
 
 
 def load_objectives(path: Path) -> tuple[MissionObjective, ...]:

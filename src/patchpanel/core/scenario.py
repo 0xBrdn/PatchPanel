@@ -7,22 +7,30 @@ from typing import Annotated, Literal
 
 import msgspec
 
-from patchpanel.core.cues import Cue, validate_cues
 from patchpanel.cli.linux.state import JournalEntry, Service
 from patchpanel.core.actor import Actor, Badge, RogueImplant
 from patchpanel.core.cabling import EthernetCable
+from patchpanel.core.cues import Cue, validate_cues
 from patchpanel.core.events import PortRef
 from patchpanel.core.floors import FloorPosition
 from patchpanel.core.gadgets import Gadget
 from patchpanel.core.gadgets.cloner import RFIDCloner
 from patchpanel.core.gadgets.jammer import Jammer
 from patchpanel.core.loader import SchemaError, load_yaml
-from patchpanel.core.mission import MissionObjective
+from patchpanel.core.mission import Assignment, MissionObjective
 from patchpanel.core.npc import NPC
+from patchpanel.core.operations import OperationRules
 from patchpanel.core.security.badges import CredentialRegistry, DoorController
 from patchpanel.core.security.camera import Camera
 from patchpanel.core.topology import World, configure_npc_population, load_world
-from patchpanel.core.world import Door, NetworkInterface, PhysicalDevice, Rack, Room, WallJack
+from patchpanel.core.world import (
+    Door,
+    NetworkInterface,
+    PhysicalDevice,
+    Rack,
+    Room,
+    WallJack,
+)
 from patchpanel.network.host import SupplicantConfig
 from patchpanel.siem.replay import TelemetryReplay
 from patchpanel.siem.rules import RuleEngine
@@ -129,6 +137,8 @@ class ScenarioSpec(msgspec.Struct, forbid_unknown_fields=True, kw_only=True):
     detection_limit: Annotated[int, msgspec.Meta(gt=0)] = 100
     topology: str | None = None
     layout: MapLayout | None = None
+    layout_path: str | None = None
+    operation: OperationRules | None = None
     npcs: list[dict[str, object]] = msgspec.field(default_factory=list)
     npc_population_cap: int = 30
     cameras: tuple[CameraSpec, ...] = ()
@@ -170,6 +180,10 @@ def load_scenario(path: Path) -> tuple[ScenarioSpec, World, list[Camera], RuleEn
         spec = msgspec.convert(data, ScenarioSpec)
         if not spec.objectives or len({o.id for o in spec.objectives}) != len(spec.objectives):
             raise ValueError("Expected nonempty objectives with unique IDs")
+        if spec.layout_path:
+            if spec.layout:
+                raise ValueError("Supply only one layout source")
+            spec.layout = msgspec.convert(load_yaml(_scenario_reference(path, spec.layout_path)), MapLayout)
         if (spec.topology is None) != (spec.layout is None):
             raise ValueError("Topology and layout must be supplied together")
         world = load_world(_scenario_reference(path, spec.topology)) if spec.topology else office_world()
@@ -179,6 +193,19 @@ def load_scenario(path: Path) -> tuple[ScenarioSpec, World, list[Camera], RuleEn
                 if set(getattr(spec.layout, name)) != {item.id for item in fixtures}:
                     raise ValueError(f"Layout {name} must match the topology")
         devices = {device.id: device for device in world.devices}
+        if spec.operation:
+            if not spec.layout or not spec.role:
+                raise ValueError("Operations require a team and layout")
+            for room, tiles in spec.operation.tiles.items():
+                x, z, width, depth = spec.layout.rooms[room]
+                if not all(x < i < x + width - 1 and z < j < z + depth - 1 for i, j in tiles):
+                    raise ValueError("Signal tiles must be inside the room")
+            spec.operation.validate(spec.role, spec.objectives, {
+                name for name, device in devices.items() if name in spec.layout.host_tiles
+                and device.kind == "workstation" and device.interfaces
+            })
+        elif any(isinstance(o, Assignment) for o in spec.objectives):
+            raise ValueError("Assignments require operation rules")
         if replay := spec.directory_replay:
             ports = {PortRef(d.id, p.id) for d in world.devices for p in d.interfaces}
             if replay.terminal == replay.peer or not {replay.terminal, replay.peer} <= ports:
