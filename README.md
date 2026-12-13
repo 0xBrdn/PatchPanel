@@ -40,7 +40,7 @@ Each track has six missions and its own progression. The opposing team is part o
 
 ## Play a desktop build
 
-[**1.0.0-rc.2**](https://github.com/0xBrdn/PatchPanel/releases/tag/v1.0.0-rc.2) is the current **prerelease**. Downloads require access to this private repository. Godot, Python and the scenarios are bundled. Extract the whole archive into a new folder and keep the files together.
+[**1.0.0-rc.2**](https://github.com/0xBrdn/PatchPanel/releases/tag/v1.0.0-rc.2) is the current **prerelease**. Download the archive for your platform below. No GitHub account is required. Godot, Python and the scenarios are bundled. Extract the whole archive into a new folder and keep the files together.
 
 | Download | Start the game |
 | --- | --- |
