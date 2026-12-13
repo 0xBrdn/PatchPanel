@@ -1,0 +1,35 @@
+schema_version: 2
+role: Blue
+plain_goal: Protect all three floors during the shift change.
+briefing: Mira / Prioritize containment. Repairs run in parallel. Losing service across the tower
+  for 15 seconds ends your shift.
+estimated_minutes: 8
+duration_ms: 480000
+concept_chips:
+- SOC
+- Continuity
+topology: maps/tower.yaml
+layout_path: maps/layout.yaml
+operation:
+  spread_seconds: 35
+objectives:
+- type: assignment
+  id: Review report / pumps
+  host: pumps
+  action: patch
+  evidence: Cooling interlock is outdated. An update is ready.
+- type: assignment
+  id: Review report / dispatch
+  host: dispatch
+  action: restore
+  evidence: Failed rollback. Rebuild the queue from backup.
+- type: assignment
+  id: Review report / weather
+  host: weather
+  action: dismiss
+  evidence: Authorized weather sensor reboot. Work order 920 matches.
+- type: assignment
+  id: Review report / desk-pc
+  host: desk-pc
+  action: patch
+  evidence: Sync bug confirmed. Apply the corrective update.

@@ -1,0 +1,26 @@
+schema_version: 2
+role: Blue
+plain_goal: Recover cooling and restore the operations gallery.
+briefing: Mira / A power surge has hit two floors. The pump controller is in the basement. Dispatch
+  needs a local intervention upstairs.
+estimated_minutes: 6
+duration_ms: 360000
+concept_chips:
+- SOC
+- Continuity
+topology: maps/tower.yaml
+layout_path: maps/layout.yaml
+operation:
+  failed_at_start: [pumps, dispatch]
+  spread_seconds: 60
+objectives:
+- type: assignment
+  id: Review report / pumps
+  host: pumps
+  action: restore
+  evidence: Power loss during write. A clean backup is available.
+- type: assignment
+  id: Review report / dispatch
+  host: dispatch
+  action: patch
+  evidence: Controller mismatch. Install the compatibility update.

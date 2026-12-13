@@ -79,6 +79,8 @@ class TerminalChannel:
         self._on_output = on_output
         self._seq_source = seq_source
         self._seq = 0
+        self.team_commands: tuple[str, ...] = ()
+        self.on_team_command: Callable[[str, list[str]], str] | None = None
 
     def register_ios(self, device_id: str, session: IosSession) -> None:
         self._endpoints[device_id] = _IosEndpoint(session)
@@ -120,6 +122,13 @@ class TerminalChannel:
             raise ValueError(f"Unknown terminal device: {device_id}")
         return self._emit(device_id, "", endpoint.prompt, endpoint.closed)
 
+    def _team_enabled(self, endpoint: _LinuxEndpoint | _IosEndpoint) -> bool:
+        if not self.on_team_command or endpoint.closed:
+            return False
+        return isinstance(endpoint, _LinuxEndpoint) and (
+            endpoint.shell.login is None and endpoint.shell.cron_edit is None and not endpoint.shell.parents
+        )
+
     def assist(self, action: TerminalComplete | TerminalHelp) -> tuple[str, dict[str, object]]:
         endpoint = self._endpoints.get(action.device_id)
         if not endpoint:
@@ -130,10 +139,19 @@ class TerminalChannel:
             if not endpoint.closed and len(prefix) <= 512 and "\n" not in prefix:
                 matches = (switch_options(prefix, endpoint.session) if isinstance(endpoint, _IosEndpoint)
                            else shell_options(prefix, endpoint.shell))
+                if self._team_enabled(endpoint):
+                    team = [cmd for cmd in self.team_commands if cmd.startswith(prefix.lower())]
+                    if " " not in prefix:
+                        team = sorted({cmd.split()[0] + " " for cmd in team})
+                    matches = team + matches
             # Bound replies even when a simulated directory contains many long names.
             candidates = [m for m in matches if len(m.encode()) <= 768][:32]
             return "TerminalCompletion", {"device_id": action.device_id, "candidates": candidates, "prefix": prefix[:512]}
-        if isinstance(endpoint, _IosEndpoint):
+        query = action.token.strip("? ").lower()
+        team = [cmd for cmd in self.team_commands if cmd.startswith(query)] if self._team_enabled(endpoint) else []
+        if team and query:
+            lines = team
+        elif isinstance(endpoint, _IosEndpoint):
             lines = resolve_help(action.token.rstrip("?") + "?", endpoint.session.commands(for_help=True))
         else:
             commands = sorted(set(endpoint.shell.commands) | BUILTINS)
@@ -143,12 +161,16 @@ class TerminalChannel:
             elif prefix.startswith("ethtool"):
                 commands = [f"ethtool {name}" for name in endpoint.shell.state.interfaces]
             lines = sorted(cmd for cmd in commands if cmd.startswith(prefix))
-        return "TerminalHelp", {"device_id": action.device_id, "lines": list(lines)}
+        return "TerminalHelp", {"device_id": action.device_id, "lines": list(lines) if query else team + list(lines)}
 
     def handle_input(self, command: TerminalInput) -> BridgeEvent:
         """Execute one input line on the target IOS/Linux session and emit output."""
         endpoint = self._endpoints.get(command.device_id)
         if endpoint is None:
             raise ValueError(f"Unknown terminal device: {command.device_id}")
+        words = command.text.lower().split()
+        if words and words[0] in ("soc", "op") and self._team_enabled(endpoint):
+            output = self.on_team_command(command.device_id, words)
+            return self._emit(command.device_id, output, endpoint.prompt, False)
         output, prompt, closed = endpoint.execute(command.text)
         return self._emit(command.device_id, output, prompt, closed)

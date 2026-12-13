@@ -124,6 +124,9 @@ class Gameplay:
                 floor if x < col < x+w-1 and z < row < z+h-1 and (col, row) not in fixtures else wall
                 for col in range(x+w)) for row in range(z+h)))
         self.terminal = TerminalChannel()
+        if self.monitor and self.monitor.operation:
+            self.terminal.team_commands = tuple(self.monitor.operation.commands())
+            self.terminal.on_team_command = self._team_command
         self._closed_doors = {self.layout.doors[d.id] for d in world.doors if d.locked}
         self._racks = set(self.layout.racks.values())
         self._records = EventStore()
@@ -137,6 +140,19 @@ class Gameplay:
         self._scanning = False
         self._tick_remainder = 0.0
         self._ms_remainder = 0.0
+
+    def _team_command(self, device: str, words: list[str]) -> str:
+        op = self.monitor.operation
+        station = op.stations.get(device)
+        if not station:
+            return "Open a workstation to use the team console"
+        if (op.player.in_transit or station.room_id != op.player.room_id
+                or dist(op.player.position, self.layout.host_tiles[device]) > 3):
+            return "Return to the workstation first"
+        self.monitor.advance(0)
+        message = op.execute(device, words)
+        self.monitor.advance(0)
+        return message
 
     def open_device(self, device: PhysicalDevice) -> None:
         if self.terminal.is_open(device.id):
@@ -196,6 +212,12 @@ class Gameplay:
 
     def game_action(self, action: GameAction) -> str:
         target = action.target_id
+        if action.operation == "select_kit":
+            if not self.monitor or self.monitor.role != "Red" or not self.monitor.operation:
+                raise ValueError("Field kits require a Phantom operation")
+            if target not in ("courier", "scout") or not self.monitor.operation.kit_open:
+                raise ValueError("Kit unavailable")
+            return self.monitor.operation.execute("", ["op", "kit", target])
         if action.operation == "take_lift":
             return self._take_lift(target)
         if action.operation == "save_sandbox":
@@ -208,6 +230,13 @@ class Gameplay:
             except OSError as error:
                 raise ValueError("Could not write sandbox save") from error
             return f"Saved {target}"
+        if self.monitor:
+            if self.monitor.role == "Red" and action.operation in {"lock_account", "isolate_host"}:
+                raise ValueError("Security response requires a Blue Team assignment")
+            if self.monitor.role == "Blue" and action.operation == "use_gadget":
+                raise ValueError("Field gadgets require a Red Team assignment")
+            if self.monitor.operation and action.operation == "isolate_host":
+                raise ValueError("Use soc isolate at a workstation for this incident")
         if action.operation == "lock_account":
             for domain in self.services.domains:
                 if domain.name == action.domain and target.casefold() in domain.users:
@@ -317,7 +346,11 @@ class Gameplay:
         m = self.monitor
         if not m:
             return None
+        extra = {}
+        if op := m.operation:
+            extra["operation"] = op.report()
         return Entity("mission", "current", {
+            **extra,
             "outcome": m.outcome.value, "seconds_left": ceil(m.remaining_ms / 1000),
             "detection": m.detection.level, "tier": m.detection.tier.value,
             "role": m.role, "alert_fatigue": m.alert_fatigue,

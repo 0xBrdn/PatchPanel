@@ -1,0 +1,30 @@
+schema_version: 2
+role: Blue
+plain_goal: Compare three reports against approved work orders.
+briefing: Mira / Read each report before isolating a workstation. Two work orders are genuine. Keep
+  cooling and the desk online.
+estimated_minutes: 6
+duration_ms: 360000
+concept_chips:
+- SOC
+- Continuity
+topology: maps/tower.yaml
+layout_path: maps/layout.yaml
+operation:
+  spread_seconds: 50
+objectives:
+- type: assignment
+  id: Review report / desk-pc
+  host: desk-pc
+  action: dismiss
+  evidence: Ticket 741 confirmed. Reception is testing a spare reader.
+- type: assignment
+  id: Review report / dispatch
+  host: dispatch
+  action: restore
+  evidence: No work order. The archive was overwritten. Recover the backup.
+- type: assignment
+  id: Review report / pumps
+  host: pumps
+  action: dismiss
+  evidence: Ticket 742 confirmed. Pump calibration is in progress.
