@@ -1,6 +1,6 @@
 # Architecture and development
 
-See the [renderer design](decisions/0001-renderer.md) and [bridge protocol](bridge-protocol.md) for the boundary between the client and the simulation.
+Start with the [source setup](../README.md#run-from-source). See the [renderer design](decisions/0001-renderer.md) and [bridge protocol](bridge-protocol.md) for the boundary between the client and the simulation.
 
 | Location | Responsibility |
 | --- | --- |
@@ -16,7 +16,8 @@ See the [renderer design](decisions/0001-renderer.md) and [bridge protocol](brid
 | [core/editor](../src/patchpanel/core/editor/) | Stores map elements and edit history. Validates map data and YAML exports. |
 | [operations](../scenarios/operations/) and [team rules](../src/patchpanel/core/operations.py) | Model local repairs, incident timers, uptime, ordered checkpoints, equipment and suspicion. |
 | [campaign](../scenarios/campaign/) and [skirmish](../scenarios/skirmish/) | Define briefings, time limits, topology paths, layout coordinates, initial settings, and objectives. Each scenario's topology path is relative to its YAML file. |
-| [tests](../tests/) | Covers individual models, command handlers, UI interactions, and playable scenario outcomes. |
+| [Python tests](../tests/) | Exercise simulation rules, command handlers, packaging, data and documentation. |
+| [Godot tests](../client/tests/) | Exercise live UI, scene construction, lifts and playthroughs with the local simulation. Excluded from desktop exports. |
 
 For an end-to-end example, Chapter 1's inventory calls the cabling model when a lead is plugged in. The model follows the patch panel's rear wiring and updates the connected interfaces. IOS reads those interfaces, and the mission monitor evaluates their link state alongside the switch's VLAN configuration. The debrief reads the monitor's final results. [Chapter 1 definition](../scenarios/campaign/01-small-office-lan-and-cabling.yaml) · [Integration test](../tests/test_campaign_chapter_one.py)
 
@@ -37,6 +38,12 @@ Run these commands from the repository root with the virtual environment active.
 4. The first snapshot initializes the [client store](../client/bridge/state_store.gd). Movement, interactions and terminal commands flow to the simulation. World updates return as sequenced differences. A changed floor rebuilds the visible room set. Confirmed cable and device events drive sound, indicators and packet animation.
 5. The [mission monitor](../src/patchpanel/core/mission_monitor.py) evaluates objectives, time and failure conditions. [Operation rules](../src/patchpanel/core/operations.py) add ticket timers or ordered checkpoints. The client displays the score breakdown and returns to the selected track. Sandbox saves use separate slots.
 
+## Scene lifetime
+
+[main.tscn](../client/scenes/main.tscn) provides the camera, environment, light budget and overlay. The player stays hidden until the first snapshot. [WorldLoader](../client/world/world_loader.gd) creates the active floor, including doors, equipment, people and cameras. [LightBudget](../client/lighting/light_budget.gd) releases slots when light nodes leave the scene tree. A [reload regression](../client/tests/test_world_reload.gd) checks that rebuilding the same floor does not accumulate lights or leave the old devices alive.
+
+Keep runtime script, scene and shader paths explicit under `res://`. The [resource regression](../tests/test_client_resources.py) follows those paths from `project.godot`. Put standalone fixtures in `client/tests/`. Audio uses named cue lists and has its own manifest.
+
 ## Local data
 
 Godot resolves `user://` to the application data directory for PatchPanel. The usual locations are `~/Library/Application Support/Godot/app_userdata/PatchPanel` on macOS, `%APPDATA%\Godot\app_userdata\PatchPanel` on Windows and `~/.local/share/godot/app_userdata/PatchPanel` on Linux. Back up the entire directory before testing a migration.
@@ -56,7 +63,7 @@ Run `python tools/build_campaign_pack.py` and review the generated dependencies.
 
 ## Regressions
 
-Activate the virtual environment from the [setup instructions](../README.md) first. On macOS or Linux, use `source .venv/bin/activate`. Keep the Godot executable on PATH.
+Activate the virtual environment from the [setup instructions](../README.md#run-from-source) first. On macOS or Linux, use `source .venv/bin/activate`. Keep the Godot executable on PATH.
 
 ```sh
 python -m pytest -q

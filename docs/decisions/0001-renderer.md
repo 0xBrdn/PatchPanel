@@ -14,6 +14,9 @@ The exterior uses instanced meshes and shader animation. Its lights use depth-te
 
 ## Regression coverage
 
+- [Floor reloads and light lifetime](../../client/tests/test_world_reload.gd)
+- [NPC movement and CCTV updates](../../client/tests/test_floor_actors.gd)
+- [Door openings and floor bounds](../../client/tests/test_room_geometry.gd)
 - [Camera and exterior](../../client/tests/test_architectural_exterior.gd)
 - [Live lift round trip](../../client/tests/test_live_lift.gd)
 - [Cable routing](../../client/tests/test_routed_cables.gd)

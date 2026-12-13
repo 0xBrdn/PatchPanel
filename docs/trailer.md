@@ -18,7 +18,7 @@ The cut alternates between recorded play, still frames of the game UI and animat
 
 ## Record the game
 
-Use the [source setup](../README.md), a fresh profile and a display large enough for the chosen window. Keep the default controls, lighting, district detail and motion settings. The scripts use an empty progress key. Run from the repository root. Files with the same names under `build/trailer` are replaced.
+Use the [source setup](../README.md#run-from-source), a fresh profile and a display large enough for the chosen window. Keep the default controls, lighting, district detail and motion settings. The scripts use an empty progress key. Run from the repository root. Files with the same names under `build/trailer` are replaced.
 
 ```sh
 godot --headless --path client --import
@@ -44,3 +44,14 @@ bash tools/press/render.sh
 ```
 
 The [edit](../tools/press/Trailer.swift) uses the native 1080p motion frames and higher-resolution stills. The [score](../tools/press/score.py) is synthesized in stereo at 48 kHz. The renderer writes a 1,200-frame H.264/AAC film and a ZIP containing only the 16 named PNGs to `dist/press/`. To inspect individual frames without a full encode, run `build/trailer/cut 1.4 8.5 23.2 37.5` after compilation. The arguments are seconds.
+
+## Refresh the README preview
+
+The [README](../README.md) embeds the silent 40-second [animated WebP](media/trailer.webp). Selecting the image opens the full MP4 asset with stereo audio. The [preview script](../tools/press/preview.sh) takes the finished video as input. Use FFmpeg and the WebP utilities (`img2webp` and `webpmux`). Run from the repository root.
+
+```sh
+bash tools/press/preview.sh dist/press/PatchPanel-Trailer.mp4
+webpmux -info docs/media/trailer.webp | head
+```
+
+The preview uses a 768 × 432 canvas at 10 fps. It holds a readable opening shot through the initial fade. Check that the first frame shows the office and the last title remains legible. Commit only the preview and source changes. Attach the full MP4 and screenshots ZIP to the release and verify the download links with an account that can access it.

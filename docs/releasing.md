@@ -1,25 +1,45 @@
 # Desktop distribution
 
-The game uses `1.0.0-rc.2` in [project.godot](../client/project.godot). The Python package retains its independent version. Candidate tags start with `v`. Keep the game version, platform metadata in [export_presets.cfg](../client/export_presets.cfg), notes and archive names aligned.
+[Download RC2](https://github.com/0xBrdn/PatchPanel/releases/tag/v1.0.0-rc.2) · [Native checks for RC2](https://github.com/0xBrdn/PatchPanel/actions/runs/49129362203) · [Release history](https://github.com/0xBrdn/PatchPanel/releases)
 
-## Recommended path · GitHub Actions
+Use `main` for integrated work. Each published build belongs to an immutable annotated tag. The version in [project.godot](../client/project.godot) identifies the game. The Python package has an independent version. **RC2 already exists.** New commits on `main` do not update previously published binaries.
 
-1. **Choose the audience.** Releases inherit repository access. Use the private project for internal testing. For public downloads with private source, review distribution rights and create a separate public releases repository. The Windows and Linux packages contain the Python simulation source and all builds contain scenario data. Review this before sharing any binary.
-2. **Integrate the candidate.** Review the commits on a branch and merge them into the default branch. The [workflow](../.github/workflows/release.yml) must exist on that branch. Keep the archives out of the Git history.
-3. **Run a rehearsal.** In **Actions → Desktop release candidate → Run workflow**, select the reviewed branch and leave **draft** off. The build job downloads the pinned editor and templates, checks their SHA-512 digests, runs the source tests and produces the desktop archives. A second job extracts each archive on the matching OS and starts all 28 missions and three sandbox maps. Download the **PatchPanel-desktop** artifact to inspect the results.
-4. **Tag the reviewed revision.** From a clean checkout of that exact commit, create and push the annotated tag below. If a candidate already exists, bump the version and issue a new tag. Preserve every previously distributed tag.
-5. **Create the draft.** Trigger the workflow on the tag using the command below. After the native checks, the final job checks the tag against the game version and commit. It creates a draft prerelease with the [notes](release-notes.md), the three archives and SHA256SUMS. This job needs repository contents write permission. It never clicks Publish.
-6. **Review and distribute.** In **Releases → Edit**, confirm that the selected tag, notes, asset sizes and checksums match. Leave **Set as a pre-release** selected. Click **Publish release** only when testers should receive the candidate. A draft is visible to maintainers with the appropriate permission.
-7. **Promote separately.** After the checks in the [audit](audit.md), set the game to `1.0.0`, update the platform versions, sign the builds and regenerate checksums after signing. Run the workflow with **draft** off. Verify the signed final archives again. Use a new `v1.0.0` tag and a separate draft without the prerelease flag. The automated draft job deliberately accepts RC tags only.
+## Keep the history tidy
+
+1. Start a short-lived topic branch from up-to-date `main`. Keep source, tests and related documentation together. A local `git fetch --prune` clears stale tracking references.
+2. Run the [regressions](architecture.md#regressions) and review the diff. Merge the reviewed change into `main`. A squash merge suits a series of small work-in-progress commits.
+3. Before deleting a branch, check `git log --oneline origin/main..origin/<branch>`. For a squash merge, verify the merged pull request and resulting diff, since the original commit IDs will differ.
+4. Delete the integrated branch from GitHub and run `git fetch --prune` again. Keep release tags. If a checkout predates a history rewrite, save any local work and compare it with a fresh clone before integrating changes.
+
+## Rehearse a desktop build
+
+Run the [desktop workflow](../.github/workflows/release.yml) on the reviewed revision with **draft** off. This uploads the three packages and SHA256SUMS as the **PatchPanel-desktop** Actions artifact. The native jobs unpack the archives and load the 28 missions and three sandbox maps. A rehearsal leaves the release list untouched.
 
 ```sh
-git status --short
-git log -1 --oneline
-git tag -a v1.0.0-rc.2 -m "PatchPanel 1.0.0 release candidate 2"
-git push origin refs/tags/v1.0.0-rc.2
-gh workflow run release.yml --ref v1.0.0-rc.2 -f draft=true
+gh workflow run release.yml --ref main -f draft=false
 gh run list --workflow release.yml --limit 3
 ```
+
+## Publish a new candidate
+
+Update the game version, [platform metadata](../client/export_presets.cfg), [notes](release-notes.md) and links for the new build. Rehearse that revision, review the [acceptance checks](audit.md) and confirm the commit in Actions. From the clean checkout of that revision, run the following in Bash with an authenticated GitHub CLI.
+
+```bash
+set -euo pipefail
+git fetch origin --tags --prune
+test -z "$(git status --porcelain)"
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+version=$(sed -n 's|^config/version="\(.*\)"$|\1|p' client/project.godot)
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]
+tag="v$version"
+git tag -a "$tag" -m "PatchPanel $version"
+git push origin "refs/tags/$tag"
+gh workflow run release.yml --ref "$tag" -f draft=true
+```
+
+An existing tag stops this sequence. The workflow checks the tag, commit, version, native launches and checksums before creating a **draft prerelease**. Add the [press assets](trailer.md) separately if the cut changed. Review the tag, notes, audience and attached files in GitHub before publishing. Private releases inherit repository access.
+
+SHA256SUMS covers the three game archives. Use `Get-FileHash -Algorithm SHA256 <archive>` in PowerShell, `shasum -a 256 <archive>` on macOS or `sha256sum <archive>` on Linux. Compare the result with the line for that archive.
 
 ## Local build
 
@@ -45,30 +65,15 @@ The [builder](../tools/build_release.py) stages files in a temporary directory, 
 The [archive checker](../tools/smoke_clean_install.py) requires a maintainer's Python 3.12 installation. **Players need only the extracted game.** Keep SHA256SUMS next to the file while checking it. Use a clean test account. On each target system run the checker with the archive for that system.
 
 ```sh
-python tools/smoke_clean_install.py dist/releases/PatchPanel-1.0.0-rc.2-Linux-x86_64.tar.gz
-python tools/smoke_clean_install.py dist/releases/PatchPanel-1.0.0-rc.2-Windows-x86_64.zip
+python tools/smoke_clean_install.py dist/releases/PatchPanel-*-Linux-x86_64.tar.gz
+python tools/smoke_clean_install.py dist/releases/PatchPanel-*-Windows-x86_64.zip
 ```
 
 Each native test runs the exported executable with `--headless -- --verify-package` from outside the game folder. Success requires a fresh world and matching role for every scenario, plus all sandbox presets. The final marker is `PATCHPANEL_PACKAGE_OK 31`. The `--contents-only` switch checks a foreign Windows or Linux archive without starting it. It cannot certify playability.
 
-## Manual GitHub draft
-
-Use this route if the packages have already been checked on each native OS. In a checkout matching the pushed tag, run the following once. Do not combine this with the workflow's draft option.
-
-```sh
-(cd dist/releases && shasum -a 256 -c SHA256SUMS)
-gh release create v1.0.0-rc.2 \
-  dist/releases/PatchPanel-1.0.0-rc.2-macOS-arm64.zip \
-  dist/releases/PatchPanel-1.0.0-rc.2-Windows-x86_64.zip \
-  dist/releases/PatchPanel-1.0.0-rc.2-Linux-x86_64.tar.gz \
-  dist/releases/SHA256SUMS \
-  --draft --prerelease --verify-tag \
-  --title "PatchPanel 1.0.0-rc.2" --notes-file docs/release-notes.md
-```
-
-On Windows use `Get-FileHash -Algorithm SHA256 <archive>` and compare against SHA256SUMS. On Linux use `sha256sum --check SHA256SUMS`. Never replace a published archive silently. Document the fix and make a fresh release.
-
 ## Public distribution
+
+The automated draft job accepts RC tags only. For a stable build, use a new version, repeat the native checks on the final signed packages, regenerate the hashes and create a separate release. Review its audience before publishing. Windows and Linux archives include simulation source. All builds include scenario data.
 
 For an external Mac release sign bundled code and the application with Developer ID, enable the hardened runtime as appropriate, notarize, staple and verify on a clean Mac. Sign Windows executables with Authenticode where available. Do not ask players to disable OS protections. Review all redistributable components and service notices. If your source must stay private, the portable runtime layout needs a separate code-distribution review.
 

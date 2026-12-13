@@ -1,26 +1,31 @@
 <p align="center">
-  <img src="client/brand/patchpanel-logo.png" width="820" alt="PatchPanel">
+  <img src="client/brand/patchpanel-logo.png" width="510" alt="PatchPanel">
 </p>
 
 <h1 align="center">One tower. Two teams. Every connection counts.</h1>
 
 <p align="center">
-  <strong>Isometric network simulation · Single player · 28 missions · 3 sandbox maps</strong><br>
-  <a href="https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Trailer.mp4">Watch the trailer</a> ·
-  <a href="https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Screenshots.zip">Screenshots</a> ·
-  <a href="https://github.com/0xBrdn/PatchPanel/releases">Releases</a> ·
+  <strong>Single-player 3D network simulation · 28 missions · 3 sandbox maps</strong><br>
+  <a href="#play-a-desktop-build">Download</a> ·
   <a href="docs/gameplay.md">Field guide</a> ·
-  <a href="docs/terminal.md">Terminal reference</a> ·
+  <a href="docs/terminal.md">Terminal commands</a> ·
+  <a href="#run-from-source">Run from source</a> ·
   <a href="docs/architecture.md">Architecture</a>
 </p>
 
-A support desk goes dark. Upstairs, a courier is waiting for a seal. The clock keeps running while you wait for the lift.
+<p align="center">
+  <a href="https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Trailer.mp4"><img src="docs/media/trailer.webp" width="768" alt="PatchPanel trailer. Connect the office rack, restore a service with Sentinel and ride the lift to the gallery with Phantom."></a>
+</p>
+<p align="center">
+  <strong><a href="https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Trailer.mp4">▶ Trailer with sound · 1080p MP4 · 40 s</a></strong> ·
+  <a href="docs/trailer.md#cut-sheet">Scene guide</a> ·
+  <a href="https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Screenshots.zip">16 screenshots</a><br>
+  <sub>The inline preview loops silently. Select the image for the full soundtrack.</sub>
+</p>
 
-**PatchPanel** puts you on the floor of a working network. Walk a cable from a desk to a wall jack, open the rack and watch the link come alive. A switch setting can change which machines communicate. A workstation taken offline can save an incident response or cost you a checkpoint.
+A support desk goes dark. A sealed assignment waits upstairs. The clock keeps running while you wait for the lift.
 
-<!-- Gameplay GIF slot 1. Add docs/media/patching.gif and uncomment the image.
-![A patch lead clicks into J1 and the rack lights up](docs/media/patching.gif)
--->
+In **PatchPanel**, you walk the network. Carry a cable from a workstation to a wall jack, open the rack and watch the link come alive. Change a VLAN and the devices that can reach each other change with it. Your next move depends on whose shift you picked.
 
 ## Choose your shift
 
@@ -33,24 +38,25 @@ A support desk goes dark. Upstairs, a courier is waiting for a seal. The clock k
 
 Each track has six missions and its own progression. The opposing team is part of the scenario. **Classics** preserves the eight original chapters and eight skirmishes. Prefer to experiment? Take a sandbox apart, save it and try a different layout.
 
-<!-- Gameplay GIF slot 2. Add docs/media/sentinel.gif and docs/media/phantom.gif.
-<p align="center">
-  <img src="docs/media/sentinel.gif" width="48%" alt="Sentinel restoring a workstation">
-  <img src="docs/media/phantom.gif" width="48%" alt="Phantom returning from the gallery">
-</p>
--->
-
 ## Play a desktop build
 
-**1.0.0-rc.2** is a test build. Choose the archive for your system under [Releases → Assets](https://github.com/0xBrdn/PatchPanel/releases). Extract the entire archive into a new folder. Godot, Python and the scenarios are included. Keep the files together.
+[**1.0.0-rc.2**](https://github.com/0xBrdn/PatchPanel/releases/tag/v1.0.0-rc.2) is the current **prerelease**. Downloads require access to this private repository. Godot, Python and the scenarios are bundled. Extract the whole archive into a new folder and keep the files together.
 
-| Platform | Archive ending | Launch |
-| --- | --- | --- |
-| Windows x64 | `Windows-x86_64.zip` | Select **Extract All** and open `PatchPanel.exe`. |
-| macOS Apple Silicon | `macOS-arm64.zip` | Unzip and open `PatchPanel.app`. This test build has a local signature only. Gatekeeper may block downloaded copies. |
-| Linux x64 | `Linux-x86_64.tar.gz` | Extract with `tar -xzf <archive>`, enter the `PatchPanel` directory and run `./PatchPanel.x86_64`. |
+| Download | Start the game |
+| --- | --- |
+| [Windows x64 · ZIP](https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-1.0.0-rc.2-Windows-x86_64.zip) | Select **Extract All** and open `PatchPanel.exe` inside the PatchPanel folder. |
+| [macOS Apple Silicon · ZIP](https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-1.0.0-rc.2-macOS-arm64.zip) | Unzip and open `PatchPanel.app`. |
+| [Linux x64 · tar.gz](https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-1.0.0-rc.2-Linux-x86_64.tar.gz) | Extract with your archive manager, enter the PatchPanel directory and run `./PatchPanel.x86_64`. |
 
-For your first cable, select **Missions → Classics → Day one**. Walk with **WASD**, **ZQSD** or the arrow keys. Press **E** to interact, **Tab** to complete a command and **Esc** to return to the floor. **G** opens the team tools. Configure keys, operator appearance, audio and accessibility under **Settings**.
+Windows builds are unsigned. The macOS build has an ad hoc signature and has not been notarized. Your OS may block a downloaded copy. [Archive checksums](https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/SHA256SUMS) · [Release notes](docs/release-notes.md) · [What was tested](docs/audit.md)
+
+### First five minutes
+
+1. Select **Missions → Classics → Day one** for the wiring tutorial, or **Continue** to start your team's next operation.
+2. Walk with **WASD**, **ZQSD** or the arrow keys. Press **E** near the highlighted station. Connect a lead by clicking a port.
+3. Press **Tab** to complete a terminal command and **Enter** to run it. **Esc** returns you to the floor. **G** opens the team tools.
+
+Use **Settings** to rebind controls, customize your operator and adjust audio, lighting and accessibility. The [field guide](docs/gameplay.md) covers the lifts, mission clocks and sandbox saves.
 
 ## Run from source
 

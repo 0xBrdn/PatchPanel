@@ -1,8 +1,10 @@
-# Desktop readiness · RC1 baseline and RC2 checks
+# Desktop readiness
 
-**13 December 2026 · Recommendation — internal release candidate.** The source game has working end-to-end paths for both teams and the original campaign. The three RC1 desktop exports each started every mission and sandbox in the [native launch matrix](https://github.com/0xBrdn/PatchPanel/actions/runs/49099330538). This automated run does not cover graphics quality or the final mix on player hardware.
+**1.0.0-rc.2 · Private prerelease · 13 December 2026**
 
-## Evidence
+The [published candidate](https://github.com/0xBrdn/PatchPanel/releases/tag/v1.0.0-rc.2) was built from `ed365b9`. Its [desktop workflow](https://github.com/0xBrdn/PatchPanel/actions/runs/49129362203) passed the build, three native launch jobs and draft creation. Each launch job checked 28 missions and three sandboxes. These are startup checks. Completing every mission with a player at the keyboard is a separate release gate.
+
+## Evidence for the tagged candidate
 
 | Area | Result | What this establishes |
 | --- | --- | --- |
@@ -18,14 +20,11 @@
 | RC2 press capture | 16 stills and 6 gameplay takes | The capture scripts require the Forward+ rendering path. The Linux runner uses Vulkan. [Reproduction steps](trailer.md). |
 | RC2 launch | Shared splash color and shader | A scene assertion checks the panel color and the logo material. Inspect the exported launch frame against the solid navy background. |
 
-RC2 changes the launch presentation, player license and capture pipeline. Use the [desktop workflow runs](https://github.com/0xBrdn/PatchPanel/actions/workflows/release.yml) on the RC2 tag for build-specific evidence. The player license replaces the previous project-wide license on maintained references. Licenses for dependencies and prior grants remain separate.
+## Changes on main since RC2
 
-## Fixed during review
+The client now creates rooms and equipment from mission data only. It no longer allocates a hidden office, demo cables and three extra lights. The operator waits for the first snapshot. Production scene tests cover device lighting, room reloads, floor actors, input prompts and movement. Isolated prototype tests were retired with their unused modules. The [resource check](../tests/test_client_resources.py) follows scene and script references from the game entry point.
 
-- Standalone exports previously looked for a repository virtual environment and scenario tree. Runtime paths now follow the installed executable. All three builds include the simulation and its data.
-- The previous smoke check exchanged messages over a test socket. The replacement extracts an archive and starts the game against all bundled scenarios. A nonzero exit, an engine error or missing completion marker fails the native check.
-- The macOS build now carries an arm64 engine and a matching directory-based simulation. This avoids the temporary single-file bootstrap that failed in the local environment.
-- Mission cards now display the actual countdown from scenario YAML, including 90-second skirmishes. Existing objectives and unlock conditions stay unchanged.
+The [desktop workflow](https://github.com/0xBrdn/PatchPanel/actions/workflows/release.yml) records results per revision. None of these source changes replace the RC2 archives.
 
 ## Before marking v1.0 stable
 

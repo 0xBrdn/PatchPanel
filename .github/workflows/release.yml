@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - .github/workflows/release.yml
+      - README.md
+      - CREDITS.md
+      - docs/**
       - client/**
       - src/**
       - scenarios/**

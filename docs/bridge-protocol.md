@@ -19,7 +19,9 @@ Every message carries `type`, `schema_version` (`1`), and a nonnegative monotoni
 | Server → Client | `event` | `name`: `str`, `fields`: `dict` (V2 `EventBus` events, terminal output and assistance, `ActionFeedback`, `CommandRejected`) |
 | Client → Server | `command` | `action`: `move_intent`, `interact`, `plug`, `unplug`, `open_device`, `terminal_input`, `terminal_complete`, `terminal_help`, `game_action` |
 
-The `mission/current` entity carries objectives, time remaining, detection and outcome. The `telemetry/current` entity carries bounded lists of accounts, directory events, captured frames and alerts. `game_action` accepts an operation (`lock_account`, `isolate_host`, `use_gadget`, `save_sandbox` or `take_lift`), a `target_id` and an optional `domain`. The client renders confirmed changes from the next diff.
+The `mission/current` entity carries objectives, time remaining, detection and outcome. The `telemetry/current` entity carries bounded lists of accounts, directory events, captured frames and alerts. `game_action` accepts an operation (`lock_account`, `isolate_host`, `use_gadget`, `save_sandbox`, `select_kit` or `take_lift`), a `target_id` and an optional `domain`. The client renders confirmed changes from the next diff.
+
+The [command schema](../src/patchpanel/bridge/schema.py) defines the wire format. [Gameplay](../src/patchpanel/bridge/gameplay.py) checks the selected role and current mission. For `select_kit`, `target_id` is `courier` or `scout`. Only Phantom can change kits while the choice is open. The `operation` field on a mission carries the team report used by the board. The command line and the board share simulation state.
 
 A room supplies its `floor`, tile `bounds` and interior `obstacles`. The client can draw movement inside the current tile immediately and request one cardinal step as the player crosses a tile boundary. The player’s `move_seq` acknowledges the most recent movement command, including a blocked step. The reported room and tile remain authoritative.
 
