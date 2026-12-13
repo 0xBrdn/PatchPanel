@@ -106,6 +106,7 @@ var toasts: AlertToastStack
 var top_bar: HudTopBar
 var fx: FxService
 var _started_msec: int = 0
+var _connection_timeout_msec := 8000
 
 
 func _exit_tree() -> void:
@@ -754,7 +755,7 @@ func _process(delta: float) -> void:
 		_debug_overlay.set_frame_time_ms(delta * 1000)
 	if sidecar.pid > 0 and not sidecar.is_running() and not _failed:
 		_connection_failed("The simulation stopped. Check the mission files and try again.")
-	if _connecting and (Time.get_ticks_msec() - _started_msec) > 8000:
+	if _connecting and (Time.get_ticks_msec() - _started_msec) > _connection_timeout_msec:
 		_connection_failed("The simulation did not respond. Restart the mission or check the installation.")
 	if lift.busy:
 		ride.step(delta, model)

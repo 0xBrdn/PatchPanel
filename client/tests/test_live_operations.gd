@@ -4,7 +4,7 @@ extends "res://tests/test_live_mission.gd"
 
 func launch(team: String, code: String) -> void:
 	Session.begin_mission("", team, "scenarios/operations/" + code + ".yaml")
-	main = preload("res://scenes/main.tscn").instantiate()
+	main = create_mission()
 	root.add_child(main)
 	current_scene = main
 	await wait_for(func(): return main._mission.has("operation"), "operation snapshot")

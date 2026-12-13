@@ -27,7 +27,7 @@ func run() -> void:
 		await launch("red", "r01-visitor")
 	else:
 		Session.begin_mission("", "blue", "scenarios/campaign/01-small-office-lan-and-cabling.yaml")
-		main = preload("res://scenes/main.tscn").instantiate()
+		main = create_mission()
 		root.add_child(main)
 		current_scene = main
 		await wait_for(func(): return main.store.last_seq >= 0, "office")
@@ -40,6 +40,7 @@ func run() -> void:
 		"rack":
 			await connect_desk()
 			await move_to(7, 8)
+	print("Framing ", take)
 	await create_timer(.6).timeout
 	if take != "rack":
 		main.get_node("HUD").hide()

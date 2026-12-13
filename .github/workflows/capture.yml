@@ -39,8 +39,8 @@ jobs:
         run: |
           godot --headless --path client --import
           mkdir -p build/trailer
-          xvfb-run -a -s '-screen 0 2720x1536x24' godot --path client --resolution 2560x1440 \
-            --disable-render-loop --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --script res://tests/capture_trailer.gd
+          timeout --kill-after=10s 420s xvfb-run -a -s '-screen 0 2720x1536x24' godot --path client --resolution 2560x1440 \
+            --disable-render-loop --fixed-fps 30 --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --script res://tests/capture_trailer.gd
           test "$(find build/trailer -name '*.png' | wc -l)" = 16
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

@@ -10,8 +10,17 @@ func _initialize() -> void:
 	run.call_deferred()
 
 
+func create_mission() -> Node:
+	var scene := preload("res://scenes/main.tscn").instantiate()
+	if not RenderingServer.is_render_loop_enabled():
+		scene._connection_timeout_msec = 60000
+	return scene
+
+
 func wait_for(predicate: Callable, label: String) -> void:
-	var deadline := Time.get_ticks_msec() + 8000
+	# First-use shader compilation on CPU Vulkan can take longer than a game action.
+	var timeout := 8000 if RenderingServer.is_render_loop_enabled() else 60000
+	var deadline := Time.get_ticks_msec() + timeout
 	while not predicate.call():
 		if Time.get_ticks_msec() >= deadline:
 			push_error("Live mission stalled at " + label)
@@ -59,7 +68,7 @@ func run() -> void:
 	OS.set_environment("PATCHPANEL_SIDECAR", "1")
 	# A blank progress key keeps the player's actual campaign untouched.
 	Session.begin_mission("", "blue", "scenarios/campaign/01-small-office-lan-and-cabling.yaml")
-	main = preload("res://scenes/main.tscn").instantiate()
+	main = create_mission()
 	root.add_child(main)
 	current_scene = main
 	await wait_for(func(): return main.store.last_seq >= 0, "initial snapshot")

@@ -6,6 +6,7 @@ var rehearse := "--rehearse" in OS.get_cmdline_user_args()
 
 
 func shot(stem: String, delay := .48) -> void:
+	print("Preparing ", stem)
 	await create_timer(delay).timeout
 	if not rehearse:
 		if RenderingServer.is_render_loop_enabled():
@@ -45,7 +46,7 @@ func run() -> void:
 	boot.queue_free()
 	await process_frame
 	Session.begin_mission("", "blue", "scenarios/campaign/01-small-office-lan-and-cabling.yaml")
-	main = preload("res://scenes/main.tscn").instantiate()
+	main = create_mission()
 	root.add_child(main)
 	current_scene = main
 	await wait_for(func(): return main.store.last_seq >= 0, "office")
