@@ -8,14 +8,19 @@
 </p>
 
 <p align="center">
-  <a href="https://media.githubusercontent.com/media/0xBrdn/PatchPanel/main/docs/media/PatchPanel-Pulse.mp4"><img src="docs/media/pulse.webp" width="768" alt="Pulse gameplay trailer. A cable clicks into place, four operator outfits rotate into view and Phantom slips past a camera."></a>
+  <a href="https://media.githubusercontent.com/media/0xBrdn/PatchPanel/main/docs/media/PatchPanel-Pulse.mp4">
+    <picture>
+      <source type="image/webp" srcset="docs/media/pulse-40s.webp">
+      <img src="docs/media/pulse-40s.gif" width="768" alt="PatchPanel — Pulse. Full 40-second gameplay trailer featuring Sentinel, Phantom, operator customization, patching and surveillance.">
+    </picture>
+  </a>
 </p>
 
 <p align="center">
   <a href="https://media.githubusercontent.com/media/0xBrdn/PatchPanel/main/docs/media/PatchPanel-Pulse.mp4"><strong>↓ Download Pulse · MP4 with sound</strong></a> &nbsp;·&nbsp;
   <a href="#play-a-desktop-build"><strong>Download the game</strong></a> &nbsp;·&nbsp;
   <a href="#inside-the-project"><strong>Explore the code</strong></a><br>
-  <sub>40 seconds · 1080p · Stereo &nbsp; | &nbsp; <a href="https://media.githubusercontent.com/media/0xBrdn/PatchPanel/main/docs/media/pulse-preview.gif">Shareable GIF</a> · <a href="https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Screenshots.zip">16 screenshots</a></sub>
+  <sub>Silent loop above · MP4 in 1080p stereo &nbsp; | &nbsp; <a href="https://media.githubusercontent.com/media/0xBrdn/PatchPanel/main/docs/media/pulse-40s.gif">Full GIF · 40 s</a> · <a href="https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Screenshots.zip">16 screenshots</a></sub>
 </p>
 
 ## One tower, two shifts

@@ -47,18 +47,18 @@ The [edit](../tools/press/Trailer.swift) uses the native 1080p motion frames and
 
 ## Refresh the README preview
 
-The [README](../README.md) embeds a silent, 9.6-second [WebP loop](media/pulse.webp) from [Pulse](#pulse). Both the image and the play link open the same full-length MP4. Only the MP4 and the downloadable GIF use Git LFS, so the preview works in a source checkout without LFS.
+The [README](../README.md) embeds the full 40 seconds of [Pulse](#pulse) as a silent loop. The [WebP](media/pulse-40s.webp) and [GIF](media/pulse-40s.gif) cover the same timeline. Select the animation to download the MP4 with sound. Only the MP4 and the downloadable GIF use Git LFS, so the preview works in a source checkout without LFS.
 
 To regenerate the preview and GIF, install FFmpeg, the WebP tools and Git LFS. From the repository root, run
 
 ```sh
 git lfs pull --include="docs/media/PatchPanel-Pulse.mp4"
 bash tools/press/preview.sh
-webpmux -info docs/media/pulse.webp | head
+webpmux -info docs/media/pulse-40s.webp | head
 git lfs ls-files
 ```
 
-The [preview script](../tools/press/preview.sh) samples five sequences at 10 fps. It writes 96 frames at 768 × 432 for the page and 640 × 360 for the GIF. When replacing Pulse, copy the finished MP4 to `docs/media/PatchPanel-Pulse.mp4` before rebuilding the previews. The original RC2 video and screenshots remain on the tagged release.
+The [preview script](../tools/press/preview.sh) samples the entire film at 10 fps. It writes 400 frames at 768 × 432 for the page and 640 × 360 for the GIF. When replacing Pulse, copy the finished MP4 to `docs/media/PatchPanel-Pulse.mp4` before rebuilding the previews. The original RC2 video and screenshots remain on the tagged release.
 
 ## After Hours · alternate cut
 

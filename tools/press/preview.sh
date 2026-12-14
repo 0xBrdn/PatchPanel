@@ -6,16 +6,16 @@ source_file=${1:-docs/media/PatchPanel-Pulse.mp4}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p docs/media
-# Cut on bars at 150 BPM. Keep the camera moving during the whole loop.
+# Sample the entire timeline. Do not select or concatenate highlights.
 ffmpeg -v error -i "$source_file" -filter_complex "
-  [0:v]fps=10,select='between(n,0,15)+between(n,32,47)+between(n,64,95)+between(n,240,255)+between(n,352,367)',
-  setpts=N/(10*TB),scale=768:432:flags=lanczos,split[inline][gif];
+  [0:v]fps=10,scale=768:432:flags=lanczos,split[inline][gif];
   [gif]scale=640:360:flags=lanczos,split[video][colors];
   [colors]palettegen=stats_mode=full[pal];
   [video][pal]paletteuse=dither=bayer:bayer_scale=4[out]" \
   -map '[inline]' "$tmp/%03d.png" \
-  -map '[out]' -loop 0 "$tmp/pulse-preview.gif"
-test "$(ffprobe -v error -show_entries stream=nb_frames -of csv=p=0 "$tmp/pulse-preview.gif")" = 96
-img2webp -loop 0 -lossy -q 64 -m 5 -d 100 "$tmp"/*.png -o "$tmp/pulse.webp"
-mv "$tmp/pulse.webp" docs/media/pulse.webp
-mv "$tmp/pulse-preview.gif" docs/media/pulse-preview.gif
+  -map '[out]' -loop 0 "$tmp/pulse-40s.gif"
+test "$(ffprobe -v error -show_entries stream=nb_frames -of csv=p=0 "$tmp/pulse-40s.gif")" = 400
+img2webp -loop 0 -lossy -q 64 -m 5 -d 100 "$tmp"/*.png -o "$tmp/pulse-40s.webp"
+webpmux -info "$tmp/pulse-40s.webp" | awk '/^ *[0-9]+:/ { ms += $7 } END { exit (ms != 40000) }'
+mv "$tmp/pulse-40s.webp" docs/media/pulse-40s.webp
+mv "$tmp/pulse-40s.gif" docs/media/pulse-40s.gif

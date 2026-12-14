@@ -56,13 +56,27 @@ def test_readme_trailer_and_release_assets():
     for name in ("SHA256SUMS", "PatchPanel-Screenshots.zip"):
         assert release + name in links
     media = "https://media.githubusercontent.com/media/0xBrdn/PatchPanel/main/docs/media/"
-    for name in ("PatchPanel-Pulse.mp4", "pulse-preview.gif"):
+    for name in ("PatchPanel-Pulse.mp4", "pulse-40s.gif"):
         assert media + name in links
         assert (DOCS / "media" / name).is_file()
     video = media + "PatchPanel-Pulse.mp4"
-    assert f'<a href="{video}"><img src="docs/media/pulse.webp"' in readme
     assert readme.count(f'href="{video}"') == 2
-    assert (DOCS / "media/pulse.webp").stat().st_size < 3 * 1024 * 1024
-    with (DOCS / "media/pulse.webp").open("rb") as stream:
-        header = stream.read(64)
-    assert header[8:12] == b"WEBP" and b"ANIM" in header
+    assert 'src="docs/media/pulse-40s.gif"' in readme
+    assert 'srcset="docs/media/pulse-40s.webp"' in readme
+
+
+def test_readme_animation_covers_full_trailer():
+    # WebP animation frames can merge when adjacent images are identical.
+    # Check elapsed time in milliseconds instead of assuming a frame count.
+    data = (DOCS / "media/pulse-40s.webp").read_bytes()
+    assert data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    offset = 12
+    duration = 0
+    while offset < len(data):
+        kind = data[offset : offset + 4]
+        size = int.from_bytes(data[offset + 4 : offset + 8], "little")
+        if kind == b"ANMF":
+            duration += int.from_bytes(data[offset + 20 : offset + 23], "little")
+        offset += 8 + size + size % 2
+    assert offset == len(data)
+    assert duration == 40_000
