@@ -93,9 +93,12 @@ var photos = [String: CGImage]()
 func crop(_ frame: CGImage, _ z: Double, _ x: Double = 0.5, _ y: Double = 0.5) {
   draw(frame, 1920 * (1 - z) * x, 1080 * (1 - z) * y, 1920 * z, 1080 * z)
 }
-func still(_ name: String, _ z: Double = 1, _ x: Double = 0.5, _ y: Double = 0.5) {
+func imageForStill(_ name: String) -> CGImage {
   if photos[name] == nil { photos[name] = image(root + name + ".png") }
-  crop(photos[name]!, z, x, y)
+  return photos[name]!
+}
+func still(_ name: String, _ z: Double = 1, _ x: Double = 0.5, _ y: Double = 0.5) {
+  crop(imageForStill(name), z, x, y)
 }
 func take(_ name: String, _ f: Int, _ zoom: Double = 1, _ x: Double = 0.5, _ y: Double = 0.5) {
   let frame = String(format: "%03d.jpg", min(83, max(0, f)))
@@ -620,7 +623,10 @@ func walkthrough(_ f: Int) {
 
 let alternate = ProcessInfo.processInfo.environment["PATCHPANEL_CUT"] == "after-hours"
 
+let pulse = ProcessInfo.processInfo.environment["PATCHPANEL_CUT"] == "pulse"
+
 func compose(_ f: Int) {
+  if pulse { Pulse.render(f); return }
   if showcase { walkthrough(f); return }
   if alternate { afterHours(f); return }
   let t = Double(f) / 30
@@ -678,7 +684,11 @@ func compose(_ f: Int) {
 ctx.interpolationQuality = .high
 if CommandLine.arguments.count > 1 {
   for s in CommandLine.arguments.dropFirst() {
-    compose(Int((Double(s)! * 30).rounded()))
+    if pulse && s == "cover" {
+      Pulse.cover()
+    } else {
+      compose(Int((Double(s)! * 30).rounded()))
+    }
     let url = URL(fileURLWithPath: root + "preview-" + s + ".png")
     let dst = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)!
     CGImageDestinationAddImage(dst, ctx.makeImage()!, nil)

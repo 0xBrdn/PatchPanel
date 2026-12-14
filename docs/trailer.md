@@ -73,3 +73,15 @@ bash tools/press/render.sh showcase
 The output is `dist/press/PatchPanel-Deux-Camps.mp4` (2,070 frames). The opening compares the two roles. The operator sequence crops the in-game settings screen. Small Office demonstrates a workstation connection, wall jack and rack check. First Shift shows recovery. Camera Blind Spot Run shows the camera and its viewing cone. Midnight Protocol supplies the three suspicion readings. Visitor ends with the lift, retrieval and return to reception. The labels, enlarged gauge and cone outline are editorial overlays. The three floors appear together before the closing logo.
 
 The original and After Hours edits remain available via their existing render commands. The README preview script targets the original 40-second edit only.
+
+## Pulse · English gameplay trailer
+
+[Pulse](../tools/press/Pulse.swift) is a 40-second montage of PatchPanel’s hardware, operators and environments. It combines recorded gameplay and interface crops with [seven cinematic takes](../client/tests/capture_details.gd) staged inside Godot. The close-ups use the game’s models and shaders with a separate camera. The split screens, wardrobe labels, enlarged command lines, surveillance graphics and suspicion meter are editorial overlays. The three readings come from actual Midnight Protocol captures.
+
+Run **Gameplay footage** once with `reel=gameplay` and once with `reel=details`. The latter also supports a single retake via `detail`. Extract each of the 13 motion artifacts to its own directory as described above. Run **Trailer captures** with `chapter=sentinel` and again with `chapter=showcase`. Extract the PNGs into `build/trailer/`. This edit uses `05-restore`, `socket`, `connected`, `cone`, `watch`, `alert` and `critical`.
+
+```sh
+bash tools/press/render.sh pulse
+```
+
+The [stereo score](../tools/press/pulse.py) runs at 150 BPM, with 12 video frames per beat. It mixes synthesized instruments with original game sounds from `client/audio/`. The outputs are `dist/press/PatchPanel-Pulse.mp4` (1080p, 30 fps, 48 kHz stereo) and `dist/press/PatchPanel-Pulse.png` (full-size thumbnail). To check the thumbnail and individual frames after compilation, run `PATCHPANEL_CUT=pulse build/trailer/cut cover 1.3 7.6 15.8 28.9 38.5`.
