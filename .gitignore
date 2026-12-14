@@ -8,3 +8,6 @@ dist/
 .DS_Store
 
 /generated_images/
+
+# Full-resolution GIF master. Only the compact preview is published.
+/docs/media/PatchPanel-Pulse.gif

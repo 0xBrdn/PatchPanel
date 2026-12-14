@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# Create a silent, inline version of the published 40-second trailer.
+# Build the README loop from Pulse. Keep the high-resolution master intact.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-source_file=${1:-dist/press/PatchPanel-Trailer.mp4}
+source_file=${1:-docs/media/PatchPanel-Pulse.mp4}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-
-# Hold a readable opening frame instead of the black fade-in. Preserve
-# the time of every other cut and keep the last title until the loop.
-ffmpeg -v error -i "$source_file" \
-  -vf "trim=start=0.7:end=39.7,setpts=PTS-STARTPTS,tpad=start_mode=clone:start_duration=0.7:stop_mode=clone:stop_duration=0.3,fps=10,scale=768:432:flags=lanczos" \
-  -frames:v 400 "$tmp/%03d.png"
-test -f "$tmp/400.png"
-img2webp -loop 0 -lossy -q 62 -m 5 -d 100 "$tmp"/*.png -o "$tmp/trailer.webp"
 mkdir -p docs/media
+# Cut on bars at 150 BPM. Keep the camera moving during the whole loop.
+ffmpeg -v error -i "$source_file" -filter_complex "
+  [0:v]fps=10,select='between(n,0,15)+between(n,32,47)+between(n,64,95)+between(n,240,255)+between(n,352,367)',
+  setpts=N/(10*TB),scale=768:432:flags=lanczos,split[inline][gif];
+  [gif]scale=640:360:flags=lanczos,split[video][colors];
+  [colors]palettegen=stats_mode=full[pal];
+  [video][pal]paletteuse=dither=bayer:bayer_scale=4[out]" \
+  -map '[inline]' "$tmp/%03d.png" \
+  -map '[out]' -loop 0 "$tmp/pulse-preview.gif"
+test "$(ffprobe -v error -show_entries stream=nb_frames -of csv=p=0 "$tmp/pulse-preview.gif")" = 96
+img2webp -loop 0 -lossy -q 64 -m 5 -d 100 "$tmp"/*.png -o "$tmp/trailer.webp"
 mv "$tmp/trailer.webp" docs/media/trailer.webp
+mv "$tmp/pulse-preview.gif" docs/media/pulse-preview.gif
