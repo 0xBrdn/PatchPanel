@@ -16,6 +16,6 @@ ffmpeg -v error -i "$source_file" -filter_complex "
   -map '[inline]' "$tmp/%03d.png" \
   -map '[out]' -loop 0 "$tmp/pulse-preview.gif"
 test "$(ffprobe -v error -show_entries stream=nb_frames -of csv=p=0 "$tmp/pulse-preview.gif")" = 96
-img2webp -loop 0 -lossy -q 64 -m 5 -d 100 "$tmp"/*.png -o "$tmp/trailer.webp"
-mv "$tmp/trailer.webp" docs/media/trailer.webp
+img2webp -loop 0 -lossy -q 64 -m 5 -d 100 "$tmp"/*.png -o "$tmp/pulse.webp"
+mv "$tmp/pulse.webp" docs/media/pulse.webp
 mv "$tmp/pulse-preview.gif" docs/media/pulse-preview.gif

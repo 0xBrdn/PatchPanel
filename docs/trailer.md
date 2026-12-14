@@ -47,14 +47,14 @@ The [edit](../tools/press/Trailer.swift) uses the native 1080p motion frames and
 
 ## Refresh the README preview
 
-The [README](../README.md) embeds a silent, 9.6-second [WebP loop](media/trailer.webp) from [Pulse](#pulse). Both the image and the play link open the same full-length MP4. Only the MP4 and the downloadable GIF use Git LFS, so the preview works in a source checkout without LFS.
+The [README](../README.md) embeds a silent, 9.6-second [WebP loop](media/pulse.webp) from [Pulse](#pulse). Both the image and the play link open the same full-length MP4. Only the MP4 and the downloadable GIF use Git LFS, so the preview works in a source checkout without LFS.
 
 To regenerate the preview and GIF, install FFmpeg, the WebP tools and Git LFS. From the repository root, run
 
 ```sh
 git lfs pull --include="docs/media/PatchPanel-Pulse.mp4"
 bash tools/press/preview.sh
-webpmux -info docs/media/trailer.webp | head
+webpmux -info docs/media/pulse.webp | head
 git lfs ls-files
 ```
 

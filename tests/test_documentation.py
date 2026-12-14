@@ -60,9 +60,9 @@ def test_readme_trailer_and_release_assets():
         assert media + name in links
         assert (DOCS / "media" / name).is_file()
     video = media + "PatchPanel-Pulse.mp4"
-    assert f'<a href="{video}"><img src="docs/media/trailer.webp"' in readme
+    assert f'<a href="{video}"><img src="docs/media/pulse.webp"' in readme
     assert readme.count(f'href="{video}"') == 2
-    assert (DOCS / "media/trailer.webp").stat().st_size < 3 * 1024 * 1024
-    with (DOCS / "media/trailer.webp").open("rb") as stream:
+    assert (DOCS / "media/pulse.webp").stat().st_size < 3 * 1024 * 1024
+    with (DOCS / "media/pulse.webp").open("rb") as stream:
         header = stream.read(64)
     assert header[8:12] == b"WEBP" and b"ANIM" in header
