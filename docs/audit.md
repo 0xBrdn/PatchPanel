@@ -1,6 +1,6 @@
 # Desktop readiness
 
-**1.0.0-rc.2 · Private prerelease · 13 December 2026**
+**1.0.0-rc.2 · Prerelease · 13 December 2026**
 
 The [published candidate](https://github.com/0xBrdn/PatchPanel/releases/tag/v1.0.0-rc.2) was built from `ed365b9`. Its [desktop workflow](https://github.com/0xBrdn/PatchPanel/actions/runs/49129362203) passed the build, three native launch jobs and draft creation. Each launch job checked 28 missions and three sandboxes. These are startup checks. Completing every mission with a player at the keyboard is a separate release gate.
 

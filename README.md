@@ -1,46 +1,43 @@
 <p align="center">
-  <img src="client/brand/patchpanel-logo.png" width="510" alt="PatchPanel">
-</p>
-
-<h1 align="center">One tower. Two teams. Every connection counts.</h1>
-
-<p align="center">
-  <strong>Single-player 3D network simulation · 28 missions · 3 sandbox maps</strong><br>
-  <a href="#play-a-desktop-build">Download</a> ·
-  <a href="docs/gameplay.md">Field guide</a> ·
-  <a href="docs/terminal.md">Terminal commands</a> ·
-  <a href="#run-from-source">Run from source</a> ·
-  <a href="docs/architecture.md">Architecture</a>
+  <img src="client/brand/patchpanel-logo.png" width="420" alt="PatchPanel">
 </p>
 
 <p align="center">
-  <a href="https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Trailer.mp4"><img src="docs/media/trailer.webp" width="768" alt="PatchPanel trailer. Connect the office rack, restore a service with Sentinel and ride the lift to the gallery with Phantom."></a>
+  <strong>A single-player 3D network simulator built with Godot and Python</strong><br>
+  28 missions &nbsp;·&nbsp; 3 sandbox maps &nbsp;·&nbsp; Windows, macOS &amp; Linux
 </p>
+
 <p align="center">
-  <strong><a href="https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Trailer.mp4">▶ Trailer with sound · 1080p MP4 · 40 s</a></strong> ·
-  <a href="docs/trailer.md#cut-sheet">Scene guide</a> ·
-  <a href="https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Screenshots.zip">16 screenshots</a><br>
-  <sub>The inline preview loops silently. Select the image for the full soundtrack.</sub>
+  <a href="https://media.githubusercontent.com/media/0xBrdn/PatchPanel/main/docs/media/PatchPanel-Pulse.mp4"><img src="docs/media/trailer.webp" width="768" alt="Pulse gameplay trailer. A cable clicks into place, four operator outfits rotate into view and Phantom slips past a camera."></a>
 </p>
 
-A support desk goes dark. A sealed assignment waits upstairs. The clock keeps running while you wait for the lift.
+<p align="center">
+  <a href="https://media.githubusercontent.com/media/0xBrdn/PatchPanel/main/docs/media/PatchPanel-Pulse.mp4"><strong>▶ Watch Pulse with sound</strong></a> &nbsp;·&nbsp;
+  <a href="#play-a-desktop-build"><strong>Download the game</strong></a> &nbsp;·&nbsp;
+  <a href="#inside-the-project"><strong>Explore the code</strong></a><br>
+  <sub>40 seconds · 1080p · Stereo &nbsp; | &nbsp; <a href="https://media.githubusercontent.com/media/0xBrdn/PatchPanel/main/docs/media/pulse-preview.gif">Shareable GIF</a> · <a href="https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/PatchPanel-Screenshots.zip">16 screenshots</a></sub>
+</p>
 
-In **PatchPanel**, you walk the network. Carry a cable from a workstation to a wall jack, open the rack and watch the link come alive. Change a VLAN and the devices that can reach each other change with it. Your next move depends on whose shift you picked.
+## One tower, two shifts
 
-## Choose your shift
+A workstation goes offline. You can trace the cable across the room, follow the wiring through a patch panel and check the switch from its console. In **PatchPanel**, the cable in your hand and the port in your terminal belong to the same simulated network.
 
-| | Blue Team · Sentinel | Red Team · Phantom |
+| | 🔵 Sentinel · Blue Team | 🔴 Phantom · Red Team |
 | --- | --- | --- |
-| Your job | Keep four services online during a cascade of incidents. | Carry a sealed assignment through the tower and return to reception. |
-| Your tools | Dispatch, incident reports, local repairs and the `soc` console | Field kit, checkpoint map, limited charges and the `op` console |
-| Your trade-off | Isolating a station buys time but lowers uptime. | Running saves time but increases suspicion. |
-| First assignment | **First Shift** · Get the support desk back online. | **Visitor** · Retrieve the gallery seal and bring it home. |
+| **Goal** | Keep services running as incidents unfold. | Carry a sealed assignment through the tower and get back out. |
+| **Tools** | Dispatch, incident logs, local repairs and the `soc` console | Scout and courier kits, checkpoint map and the `op` console |
+| **Trade-off** | Isolating a workstation buys time but cuts uptime. | Sprinting saves time but raises suspicion. |
+| **First mission** | *First Shift* — restore the support desk. | *Visitor* — retrieve a seal from the gallery. |
 
-Each track has six missions and its own progression. The opposing team is part of the scenario. **Classics** preserves the eight original chapters and eight skirmishes. Prefer to experiment? Take a sandbox apart, save it and try a different layout.
+Each role has **six solo operations**. Classics adds eight campaign chapters and eight skirmishes. Three untimed sandboxes let you experiment with layouts, save the network and revisit it later.
+
+[Mission directory](docs/gameplay.md) · [Terminal reference](docs/terminal.md) · [Behind the trailer](docs/trailer.md#pulse)
 
 ## Play a desktop build
 
-[**1.0.0-rc.2**](https://github.com/0xBrdn/PatchPanel/releases/tag/v1.0.0-rc.2) is the current **prerelease**. Download the archive for your platform below. No GitHub account is required. Godot, Python and the scenarios are bundled. Extract the whole archive into a new folder and keep the files together.
+**[v1.0.0-rc.2](https://github.com/0xBrdn/PatchPanel/releases/tag/v1.0.0-rc.2) · Public prerelease**
+
+The desktop builds include Godot, Python and the scenarios. Extract the entire archive and keep its contents together.
 
 | Download | Start the game |
 | --- | --- |
@@ -50,15 +47,30 @@ Each track has six missions and its own progression. The opposing team is part o
 
 Windows builds are unsigned. The macOS build has an ad hoc signature and has not been notarized. Your OS may block a downloaded copy. [Archive checksums](https://github.com/0xBrdn/PatchPanel/releases/download/v1.0.0-rc.2/SHA256SUMS) · [Release notes](docs/release-notes.md) · [What was tested](docs/audit.md)
 
-### First five minutes
+**New to networking?** Start with **Missions → Classics → Day one**. Move with **WASD**, **ZQSD** or the arrow keys. Press **E** near a station and click a port to connect a lead. In a terminal, **Tab** completes a command and **Enter** runs it. **Esc** returns to the floor.
 
-1. Select **Missions → Classics → Day one** for the wiring tutorial, or **Continue** to start your team's next operation.
-2. Walk with **WASD**, **ZQSD** or the arrow keys. Press **E** near the highlighted station. Connect a lead by clicking a port.
-3. Press **Tab** to complete a terminal command and **Enter** to run it. **Esc** returns you to the floor. **G** opens the team tools.
+## Inside the project
 
-Use **Settings** to rebind controls, customize your operator and adjust audio, lighting and accessibility. The [field guide](docs/gameplay.md) covers the lifts, mission clocks and sandbox saves.
+**What happens when you plug in a cable?** Godot sends the selected endpoints to Python. The simulation follows the rear wiring, updates link state and checks the mission objectives. The rack lights, terminal output and score all reflect that decision.
+
+[Follow the wiring model](src/patchpanel/core/cabling.py) → [Read the scenario](scenarios/campaign/01-small-office-lan-and-cabling.yaml) → [Inspect the integration test](tests/test_campaign_chapter_one.py)
+
+| Engineering area | Implementation |
+| --- | --- |
+| **3D client** | [Godot and GDScript](client/) render the cutaway floors, animated operators and [traffic on routed cables](client/cables/routed_cable.gd). |
+| **Network simulation** | [Python models](src/patchpanel/network/) handle switching, VLANs and routing. The [command interpreters](src/patchpanel/cli/) read and modify those same device models. |
+| **Client communication** | A [local WebSocket bridge](docs/bridge-protocol.md) sends an initial snapshot and incremental updates at 30 Hz. A pipe transport handles restricted environments. |
+| **Scenario design** | [YAML missions](scenarios/operations/) define objectives and layouts. [Role rules](src/patchpanel/core/operations.py) track uptime, checkpoints and suspicion. |
+
+### Release verification
+
+The [RC2 audit](docs/audit.md) records **1,094 passing Python tests** and **121 passing Godot scripts**. The desktop builds launched all 28 missions and three sandbox maps on each target platform. Three scripted playthroughs reached the debrief in the game client.
+
+[Architecture](docs/architecture.md) · [Rendering decisions](docs/decisions/0001-renderer.md) · [Desktop build workflow](.github/workflows/release.yml) · [Release guide](docs/releasing.md)
 
 ## Run from source
+
+The game runs locally. Git LFS is only needed to download the full trailer and GIF. To skip those files in a POSIX shell, clone with `GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/0xBrdn/PatchPanel.git`.
 
 Use **Godot 4.7.2 stable** and **Python 3.12**. From the repository root on macOS or Linux, run
 
@@ -78,16 +90,7 @@ godot --headless --path client --import
 godot --path client
 ```
 
-You can also open [project.godot](client/project.godot) in Godot and press **F5**. The client starts a local simulation for each mission. In-game devices, commands, traffic and files live in the simulation. No external targets or accounts are required.
-
-## Inside the project
-
-Godot draws the cutaway tower, animates the operator and renders traffic on physical cables. The Python simulation owns switching, mission rules, packet captures and scoring. A local bridge sends confirmed changes back to the client.
-
-- [Player guide and all 28 missions](docs/gameplay.md) · [Terminal commands](docs/terminal.md)
-- [Architecture and tests](docs/architecture.md) · [Bridge protocol](docs/bridge-protocol.md) · [Rendering](docs/decisions/0001-renderer.md)
-- [Release audit](docs/audit.md) · [Build and distribution](docs/releasing.md) · [Release notes](docs/release-notes.md)
-- [40-second trailer and capture instructions](docs/trailer.md) · [Brand assets](client/brand/)
+Open [project.godot](client/project.godot) in the editor and press **F5** to debug. The client starts a local simulation for each mission. Devices, commands and packets stay inside the simulation.
 
 ## Player license
 

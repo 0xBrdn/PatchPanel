@@ -53,9 +53,16 @@ def test_readme_trailer_and_release_assets():
     for platform in ("Linux-x86_64.tar.gz", "macOS-arm64.zip", "Windows-x86_64.zip"):
         archive = f"PatchPanel-{version}-{platform}"
         assert archive in notes and release + archive in links
-    for name in ("SHA256SUMS", "PatchPanel-Trailer.mp4", "PatchPanel-Screenshots.zip"):
+    for name in ("SHA256SUMS", "PatchPanel-Screenshots.zip"):
         assert release + name in links
-    assert 'src="docs/media/trailer.webp"' in readme
+    media = "https://media.githubusercontent.com/media/0xBrdn/PatchPanel/main/docs/media/"
+    for name in ("PatchPanel-Pulse.mp4", "pulse-preview.gif"):
+        assert media + name in links
+        assert (DOCS / "media" / name).is_file()
+    video = media + "PatchPanel-Pulse.mp4"
+    assert f'<a href="{video}"><img src="docs/media/trailer.webp"' in readme
+    assert readme.count(f'href="{video}"') == 2
+    assert (DOCS / "media/trailer.webp").stat().st_size < 3 * 1024 * 1024
     with (DOCS / "media/trailer.webp").open("rb") as stream:
         header = stream.read(64)
     assert header[8:12] == b"WEBP" and b"ANIM" in header

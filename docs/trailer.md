@@ -47,14 +47,18 @@ The [edit](../tools/press/Trailer.swift) uses the native 1080p motion frames and
 
 ## Refresh the README preview
 
-The [README](../README.md) embeds the silent 40-second [animated WebP](media/trailer.webp). Selecting the image opens the full MP4 asset with stereo audio. The [preview script](../tools/press/preview.sh) takes the finished video as input. Use FFmpeg and the WebP utilities (`img2webp` and `webpmux`). Run from the repository root.
+The [README](../README.md) embeds a silent, 9.6-second [WebP loop](media/trailer.webp) from [Pulse](#pulse). Both the image and the play link open the same full-length MP4. Only the MP4 and the downloadable GIF use Git LFS, so the preview works in a source checkout without LFS.
+
+To regenerate the preview and GIF, install FFmpeg, the WebP tools and Git LFS. From the repository root, run
 
 ```sh
-bash tools/press/preview.sh dist/press/PatchPanel-Trailer.mp4
+git lfs pull --include="docs/media/PatchPanel-Pulse.mp4"
+bash tools/press/preview.sh
 webpmux -info docs/media/trailer.webp | head
+git lfs ls-files
 ```
 
-The preview uses a 768 × 432 canvas at 10 fps. It holds a readable opening shot through the initial fade. Check that the first frame shows the office and the last title remains legible. Commit only the preview and source changes. Attach the full MP4 and screenshots ZIP to the release and verify the download links with an account that can access it.
+The [preview script](../tools/press/preview.sh) samples five sequences at 10 fps. It writes 96 frames at 768 × 432 for the page and 640 × 360 for the GIF. When replacing Pulse, copy the finished MP4 to `docs/media/PatchPanel-Pulse.mp4` before rebuilding the previews. The original RC2 video and screenshots remain on the tagged release.
 
 ## After Hours · alternate cut
 
@@ -72,9 +76,9 @@ bash tools/press/render.sh showcase
 
 The output is `dist/press/PatchPanel-Deux-Camps.mp4` (2,070 frames). The opening compares the two roles. The operator sequence crops the in-game settings screen. Small Office demonstrates a workstation connection, wall jack and rack check. First Shift shows recovery. Camera Blind Spot Run shows the camera and its viewing cone. Midnight Protocol supplies the three suspicion readings. Visitor ends with the lift, retrieval and return to reception. The labels, enlarged gauge and cone outline are editorial overlays. The three floors appear together before the closing logo.
 
-The original and After Hours edits remain available via their existing render commands. The README preview script targets the original 40-second edit only.
+The original and After Hours edits remain available via their existing render commands.
 
-## Pulse · English gameplay trailer
+## Pulse
 
 [Pulse](../tools/press/Pulse.swift) is a 40-second montage of PatchPanel’s hardware, operators and environments. It combines recorded gameplay and interface crops with [seven cinematic takes](../client/tests/capture_details.gd) staged inside Godot. The close-ups use the game’s models and shaders with a separate camera. The split screens, wardrobe labels, enlarged command lines, surveillance graphics and suspicion meter are editorial overlays. The three readings come from actual Midnight Protocol captures.
 
